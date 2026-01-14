@@ -65,9 +65,9 @@ const alertStyles = {
     icon: "text-destructive",
   },
   warning: {
-    container: "border-l-warning bg-warning/5",
-    badge: "bg-warning text-warning-foreground",
-    icon: "text-warning",
+    container: "border-l-accent bg-accent/5",
+    badge: "bg-accent text-accent-foreground",
+    icon: "text-accent",
   },
   info: {
     container: "border-l-info bg-info/5",
@@ -78,18 +78,18 @@ const alertStyles = {
 
 export function CriticalAlerts() {
   return (
-    <div className="bg-card rounded-xl border border-border overflow-hidden">
-      <div className="p-4 border-b border-border bg-destructive/5">
+    <div className="card-dashboard overflow-hidden">
+      <div className="p-4 border-b border-border/50 bg-destructive/5">
         <div className="flex items-center gap-2">
           <AlertTriangle className="w-5 h-5 text-destructive animate-pulse" />
-          <h3 className="font-heading font-semibold">Critical Alerts</h3>
-          <Badge variant="destructive" className="ml-auto">
+          <h3 className="font-heading font-bold text-foreground">Critical Alerts</h3>
+          <Badge variant="destructive" className="ml-auto font-bold">
             {alerts.filter((a) => a.type === "critical").length} Critical
           </Badge>
         </div>
       </div>
 
-      <div className="divide-y divide-border">
+      <div className="divide-y divide-border/50">
         {alerts.map((alert) => {
           const styles = alertStyles[alert.type];
           const Icon = alert.icon;
@@ -105,8 +105,7 @@ export function CriticalAlerts() {
               <div className="flex items-start gap-3">
                 <div
                   className={cn(
-                    "w-10 h-10 rounded-full flex items-center justify-center",
-                    alert.type === "critical" ? "bg-destructive/10" : "bg-warning/10"
+                    "w-10 h-10 rounded-xl flex items-center justify-center bg-white shadow-sm"
                   )}
                 >
                   <Icon className={cn("w-5 h-5", styles.icon)} />
@@ -114,8 +113,8 @@ export function CriticalAlerts() {
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h4 className="text-sm font-semibold">{alert.title}</h4>
-                    <Badge className={cn("text-[10px]", styles.badge)}>
+                    <h4 className="text-sm font-bold text-foreground">{alert.title}</h4>
+                    <Badge className={cn("text-[10px] font-bold", styles.badge)}>
                       {alert.type.toUpperCase()}
                     </Badge>
                   </div>
@@ -124,7 +123,7 @@ export function CriticalAlerts() {
                     <span className="font-mono text-xs">({alert.mrn})</span>
                   </p>
                   <div className="flex items-center gap-4 mt-2">
-                    <span className="text-lg font-heading font-bold">
+                    <span className="text-lg font-heading font-bold text-foreground">
                       {alert.value}
                       <span className="text-xs font-normal text-muted-foreground ml-1">
                         {alert.unit}
@@ -138,7 +137,7 @@ export function CriticalAlerts() {
                 </div>
 
                 <div className="flex items-center gap-1">
-                  <Button size="sm" variant="outline" className="h-8 text-xs">
+                  <Button size="sm" variant="outline" className="h-8 text-xs font-semibold">
                     View
                   </Button>
                   <Button size="icon" variant="ghost" className="h-8 w-8">
@@ -151,8 +150,8 @@ export function CriticalAlerts() {
         })}
       </div>
 
-      <div className="p-3 bg-muted/30 text-center">
-        <Button variant="ghost" size="sm" className="text-xs text-primary">
+      <div className="p-3 bg-muted/30 text-center border-t border-border/50">
+        <Button variant="ghost" size="sm" className="text-xs text-primary font-semibold">
           View All Alerts
         </Button>
       </div>

@@ -71,16 +71,16 @@ const statusStyles = {
 
 export function AppointmentsToday() {
   return (
-    <div className="bg-card rounded-xl border border-border overflow-hidden">
-      <div className="p-6 border-b border-border">
+    <div className="card-dashboard overflow-hidden">
+      <div className="p-6 border-b border-border/50">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="font-heading font-semibold text-lg">Today's Schedule</h3>
+            <h3 className="font-heading font-bold text-lg text-foreground">Today's Schedule</h3>
             <p className="text-sm text-muted-foreground">
               {appointments.length} appointments
             </p>
           </div>
-          <Button variant="ghost" size="sm" className="text-primary">
+          <Button variant="ghost" size="sm" className="text-primary font-semibold">
             Full Calendar
             <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
@@ -92,14 +92,14 @@ export function AppointmentsToday() {
           <div
             key={apt.id}
             className={cn(
-              "p-3 rounded-lg border-l-4 transition-all hover:shadow-sm cursor-pointer",
+              "p-3 rounded-xl border-l-4 transition-all hover:shadow-sm cursor-pointer",
               statusStyles[apt.status]
             )}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium">{apt.patient}</span>
+                  <span className="text-sm font-semibold text-foreground">{apt.patient}</span>
                   {apt.type === "video" ? (
                     <Video className="w-3.5 h-3.5 text-info" />
                   ) : (
@@ -111,12 +111,12 @@ export function AppointmentsToday() {
                 </p>
               </div>
               <div className="text-right flex-shrink-0">
-                <div className="flex items-center gap-1 text-sm font-mono font-medium">
+                <div className="flex items-center gap-1 text-sm font-mono font-semibold text-foreground">
                   <Clock className="w-3.5 h-3.5 text-muted-foreground" />
                   {apt.time}
                 </div>
                 {apt.status === "ongoing" && (
-                  <Badge className="mt-1 bg-primary/10 text-primary border-0 text-[10px]">
+                  <Badge className="mt-1 bg-primary/10 text-primary border-0 text-[10px] font-semibold">
                     In Session
                   </Badge>
                 )}
@@ -127,20 +127,20 @@ export function AppointmentsToday() {
       </div>
 
       {/* Quick Stats */}
-      <div className="px-6 py-4 bg-muted/30 border-t border-border">
+      <div className="px-6 py-4 bg-muted/30 border-t border-border/50">
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-success" />
-              <span className="text-muted-foreground">Completed: 2</span>
+              <span className="text-muted-foreground font-medium">Completed: 2</span>
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-              <span className="text-muted-foreground">Ongoing: 1</span>
+              <span className="text-muted-foreground font-medium">Ongoing: 1</span>
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-muted-foreground/30" />
-              <span className="text-muted-foreground">Upcoming: 3</span>
+              <span className="text-muted-foreground font-medium">Upcoming: 3</span>
             </span>
           </div>
         </div>

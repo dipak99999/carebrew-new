@@ -7,7 +7,7 @@ interface StatsCardProps {
   change?: number;
   changeLabel?: string;
   icon: LucideIcon;
-  variant?: "default" | "primary" | "success" | "warning" | "destructive";
+  variant?: "default" | "primary" | "success" | "warning" | "accent";
 }
 
 export function StatsCard({
@@ -25,8 +25,8 @@ export function StatsCard({
     default: "bg-muted",
     primary: "bg-primary/10",
     success: "bg-success/10",
-    warning: "bg-warning/10",
-    destructive: "bg-destructive/10",
+    warning: "bg-warning/15",
+    accent: "bg-accent/15",
   };
 
   const iconClasses = {
@@ -34,7 +34,7 @@ export function StatsCard({
     primary: "text-primary",
     success: "text-success",
     warning: "text-warning",
-    destructive: "text-destructive",
+    accent: "text-accent",
   };
 
   return (
@@ -42,13 +42,13 @@ export function StatsCard({
       <div className="flex items-start justify-between">
         <div className="space-y-1">
           <p className="text-sm text-muted-foreground font-medium">{title}</p>
-          <p className="text-3xl font-heading font-bold tracking-tight animate-count-up">
+          <p className="text-3xl font-heading font-bold tracking-tight text-foreground animate-count-up">
             {value}
           </p>
         </div>
         <div
           className={cn(
-            "w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110",
+            "w-12 h-12 rounded-2xl flex items-center justify-center transition-transform duration-300 group-hover:scale-110",
             iconBgClasses[variant]
           )}
         >
@@ -56,10 +56,10 @@ export function StatsCard({
         </div>
       </div>
       {change !== undefined && (
-        <div className="flex items-center gap-2 mt-4 pt-4 border-t border-border">
+        <div className="flex items-center gap-2 mt-4 pt-4 border-t border-border/50">
           <span
             className={cn(
-              "flex items-center gap-1 text-sm font-medium",
+              "flex items-center gap-1 text-sm font-semibold",
               isPositive && "text-success",
               isNegative && "text-destructive",
               !isPositive && !isNegative && "text-muted-foreground"

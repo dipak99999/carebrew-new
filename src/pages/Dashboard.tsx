@@ -1,4 +1,4 @@
-import { Users, Calendar, BedDouble, DollarSign } from "lucide-react";
+import { Users, Calendar, BedDouble, DollarSign, Shield, Award, CheckCircle } from "lucide-react";
 import { StatsCard } from "@/components/dashboard/StatsCard";
 import { BedOccupancy } from "@/components/dashboard/BedOccupancy";
 import { RecentPatients } from "@/components/dashboard/RecentPatients";
@@ -10,48 +10,79 @@ import { CriticalAlerts } from "@/components/dashboard/CriticalAlerts";
 export default function Dashboard() {
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Page Header */}
-      <div className="flex items-center justify-between">
+      {/* Page Header with Trust Badges */}
+      <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-heading font-bold tracking-tight">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-success/10 border border-success/20 text-success text-sm font-medium mb-3">
+            <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
+            Trusted by 500+ Healthcare Providers
+          </div>
+          <h1 className="text-3xl font-heading font-bold tracking-tight text-primary">
             Good morning, Dr. Chen
           </h1>
           <p className="text-muted-foreground mt-1">
             Here's what's happening at MedCore Hospital today
           </p>
         </div>
+        
+        {/* Verified Badge */}
+        <div className="verified-badge">
+          <div className="w-8 h-8 rounded-full bg-success/10 flex items-center justify-center">
+            <CheckCircle className="w-5 h-5 text-success" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-foreground">Verified Provider</p>
+            <p className="text-xs text-muted-foreground">HIPAA Compliant</p>
+          </div>
+        </div>
       </div>
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatsCard
-          title="Total Patients"
-          value="1,284"
-          change={12.5}
+          title="Active Patients"
+          value="2,847"
+          change={12}
           icon={Users}
           variant="primary"
         />
         <StatsCard
-          title="Appointments"
+          title="Consultations"
           value="156"
-          change={8.2}
+          change={8}
           icon={Calendar}
           variant="success"
         />
         <StatsCard
           title="Bed Occupancy"
           value="82%"
-          change={-2.4}
+          change={-2}
           icon={BedDouble}
-          variant="warning"
+          variant="accent"
         />
         <StatsCard
-          title="Revenue Today"
-          value="₹4.2L"
-          change={15.3}
+          title="Revenue"
+          value="$48.2K"
+          change={23}
           icon={DollarSign}
-          variant="default"
+          variant="success"
         />
+      </div>
+
+      {/* Trust Badges Row */}
+      <div className="flex items-center gap-4">
+        <div className="trust-badge">
+          <Shield className="w-4 h-4 text-success" />
+          HIPAA Compliant
+        </div>
+        <div className="trust-badge">
+          <Award className="w-4 h-4 text-primary" />
+          ISO 27001
+        </div>
+        <div className="trust-badge">
+          <CheckCircle className="w-4 h-4 text-success" />
+          NABH Ready
+        </div>
       </div>
 
       {/* Quick Actions */}

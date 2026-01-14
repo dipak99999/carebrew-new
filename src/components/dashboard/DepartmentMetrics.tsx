@@ -26,7 +26,7 @@ const departments: DepartmentMetric[] = [
     patients: 48,
     change: 12,
     color: "text-rose-500",
-    bgColor: "bg-rose-500/10",
+    bgColor: "bg-rose-500/10 border-rose-500/20",
   },
   {
     name: "Neurology",
@@ -34,7 +34,7 @@ const departments: DepartmentMetric[] = [
     patients: 32,
     change: -5,
     color: "text-violet-500",
-    bgColor: "bg-violet-500/10",
+    bgColor: "bg-violet-500/10 border-violet-500/20",
   },
   {
     name: "Orthopedics",
@@ -42,7 +42,7 @@ const departments: DepartmentMetric[] = [
     patients: 41,
     change: 8,
     color: "text-amber-500",
-    bgColor: "bg-amber-500/10",
+    bgColor: "bg-amber-500/10 border-amber-500/20",
   },
   {
     name: "Pediatrics",
@@ -50,15 +50,15 @@ const departments: DepartmentMetric[] = [
     patients: 27,
     change: 15,
     color: "text-sky-500",
-    bgColor: "bg-sky-500/10",
+    bgColor: "bg-sky-500/10 border-sky-500/20",
   },
   {
     name: "General",
     icon: Stethoscope,
     patients: 56,
     change: 3,
-    color: "text-emerald-500",
-    bgColor: "bg-emerald-500/10",
+    color: "text-primary",
+    bgColor: "bg-primary/10 border-primary/20",
   },
   {
     name: "Emergency",
@@ -66,7 +66,7 @@ const departments: DepartmentMetric[] = [
     patients: 18,
     change: 22,
     color: "text-red-500",
-    bgColor: "bg-red-500/10",
+    bgColor: "bg-red-500/10 border-red-500/20",
   },
 ];
 
@@ -74,15 +74,15 @@ export function DepartmentMetrics() {
   const totalPatients = departments.reduce((sum, d) => sum + d.patients, 0);
 
   return (
-    <div className="bg-card rounded-xl border border-border p-6">
+    <div className="card-dashboard p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h3 className="font-heading font-semibold text-lg">Department Overview</h3>
+          <h3 className="font-heading font-bold text-lg text-foreground">Department Overview</h3>
           <p className="text-sm text-muted-foreground">Patient distribution today</p>
         </div>
         <div className="flex items-center gap-2 text-sm">
           <Users className="w-4 h-4 text-muted-foreground" />
-          <span className="font-semibold">{totalPatients}</span>
+          <span className="font-bold text-foreground">{totalPatients}</span>
           <span className="text-muted-foreground">total</span>
         </div>
       </div>
@@ -95,15 +95,18 @@ export function DepartmentMetrics() {
           return (
             <div
               key={dept.name}
-              className="group p-4 rounded-xl border border-border hover:border-primary/30 hover:shadow-sm transition-all cursor-pointer"
+              className={cn(
+                "group p-4 rounded-2xl border transition-all cursor-pointer hover:shadow-lg",
+                dept.bgColor
+              )}
             >
               <div className="flex items-start justify-between mb-3">
-                <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center", dept.bgColor)}>
+                <div className="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center">
                   <Icon className={cn("w-5 h-5", dept.color)} />
                 </div>
                 <span
                   className={cn(
-                    "flex items-center gap-0.5 text-xs font-medium",
+                    "flex items-center gap-0.5 text-xs font-bold",
                     isPositive ? "text-success" : "text-destructive"
                   )}
                 >
@@ -115,8 +118,8 @@ export function DepartmentMetrics() {
                 </span>
               </div>
               <div>
-                <p className="text-2xl font-heading font-bold">{dept.patients}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{dept.name}</p>
+                <p className="text-2xl font-heading font-bold text-foreground">{dept.patients}</p>
+                <p className="text-xs text-muted-foreground font-medium mt-0.5">{dept.name}</p>
               </div>
             </div>
           );
