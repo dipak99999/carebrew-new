@@ -75,7 +75,7 @@ const patients: Patient[] = [
 ];
 
 const statusStyles = {
-  waiting: "bg-warning/10 text-warning border-warning/20",
+  waiting: "bg-accent/15 text-amber-700 border-accent/30",
   "in-progress": "bg-info/10 text-info border-info/20",
   completed: "bg-success/10 text-success border-success/20",
 };
@@ -88,21 +88,21 @@ const statusLabels = {
 
 export function RecentPatients() {
   return (
-    <div className="bg-card rounded-xl border border-border overflow-hidden">
-      <div className="p-6 border-b border-border">
+    <div className="card-dashboard overflow-hidden">
+      <div className="p-6 border-b border-border/50">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="font-heading font-semibold text-lg">Recent Patients</h3>
+            <h3 className="font-heading font-bold text-lg text-foreground">Recent Patients</h3>
             <p className="text-sm text-muted-foreground">Today's OPD queue</p>
           </div>
-          <Button variant="ghost" size="sm" className="text-primary">
+          <Button variant="ghost" size="sm" className="text-primary font-semibold">
             View All
             <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
         </div>
       </div>
 
-      <div className="divide-y divide-border">
+      <div className="divide-y divide-border/50">
         {patients.map((patient) => (
           <div
             key={patient.id}
@@ -111,7 +111,7 @@ export function RecentPatients() {
             <div className="flex items-center gap-4">
               {/* Avatar */}
               <Avatar className="w-11 h-11 border-2 border-border">
-                <AvatarFallback className="bg-primary/10 text-primary font-medium text-sm">
+                <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm">
                   {patient.name
                     .split(" ")
                     .map((n) => n[0])
@@ -122,8 +122,8 @@ export function RecentPatients() {
               {/* Patient Info */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <h4 className="font-medium text-sm truncate">{patient.name}</h4>
-                  <span className="text-xs text-muted-foreground">
+                  <h4 className="font-semibold text-sm text-foreground truncate">{patient.name}</h4>
+                  <span className="text-xs text-muted-foreground font-mono">
                     {patient.age}{patient.gender} • {patient.mrn}
                   </span>
                 </div>
@@ -142,7 +142,7 @@ export function RecentPatients() {
               <div className="text-right">
                 <Badge
                   variant="outline"
-                  className={cn("text-[10px] font-medium", statusStyles[patient.status])}
+                  className={cn("text-[10px] font-semibold", statusStyles[patient.status])}
                 >
                   {statusLabels[patient.status]}
                 </Badge>

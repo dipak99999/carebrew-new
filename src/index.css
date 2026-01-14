@@ -6,131 +6,133 @@
 
 @layer base {
   :root {
-    /* Healthcare Professional Theme */
-    --background: 210 20% 98%;
-    --foreground: 215 25% 15%;
+    /* CareBrew+ Theme - Clean Healthcare */
+    --background: 165 30% 98%;
+    --foreground: 192 70% 15%;
 
     --card: 0 0% 100%;
-    --card-foreground: 215 25% 15%;
+    --card-foreground: 192 70% 15%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 215 25% 15%;
+    --popover-foreground: 192 70% 15%;
 
-    /* Deep Teal - Healthcare Trust */
-    --primary: 168 80% 30%;
+    /* Deep Teal - Primary brand color */
+    --primary: 192 70% 22%;
     --primary-foreground: 0 0% 100%;
 
-    /* Secondary - Soft Teal */
-    --secondary: 168 30% 94%;
-    --secondary-foreground: 168 80% 25%;
+    /* Secondary - Light teal */
+    --secondary: 168 40% 94%;
+    --secondary-foreground: 192 70% 22%;
 
-    /* Muted - Soft grays */
-    --muted: 210 20% 96%;
-    --muted-foreground: 215 15% 50%;
+    /* Muted - Soft grays with teal undertone */
+    --muted: 168 20% 96%;
+    --muted-foreground: 192 20% 45%;
 
-    /* Accent - Warm Coral for CTAs */
-    --accent: 24 95% 53%;
-    --accent-foreground: 0 0% 100%;
+    /* Accent - Golden/Amber for CTAs */
+    --accent: 43 96% 56%;
+    --accent-foreground: 192 70% 15%;
 
     /* Destructive */
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    /* Success */
-    --success: 142 71% 45%;
+    /* Success - Teal green */
+    --success: 168 70% 40%;
     --success-foreground: 0 0% 100%;
 
     /* Warning */
-    --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 100%;
+    --warning: 43 96% 56%;
+    --warning-foreground: 192 70% 15%;
 
-    /* Info */
-    --info: 199 89% 48%;
+    /* Info - Lighter teal */
+    --info: 192 60% 45%;
     --info-foreground: 0 0% 100%;
 
-    --border: 214 20% 90%;
-    --input: 214 20% 90%;
-    --ring: 168 80% 30%;
+    --border: 168 25% 90%;
+    --input: 168 25% 90%;
+    --ring: 192 70% 22%;
 
-    --radius: 0.625rem;
+    --radius: 0.75rem;
 
-    /* Sidebar */
-    --sidebar-background: 215 25% 15%;
-    --sidebar-foreground: 210 20% 90%;
-    --sidebar-primary: 168 80% 45%;
+    /* Sidebar - Dark teal */
+    --sidebar-background: 192 70% 15%;
+    --sidebar-foreground: 168 20% 90%;
+    --sidebar-primary: 168 60% 50%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 215 25% 22%;
-    --sidebar-accent-foreground: 210 20% 90%;
-    --sidebar-border: 215 25% 25%;
-    --sidebar-ring: 168 80% 45%;
+    --sidebar-accent: 192 60% 22%;
+    --sidebar-accent-foreground: 168 20% 90%;
+    --sidebar-border: 192 50% 25%;
+    --sidebar-ring: 168 60% 50%;
 
     /* Healthcare specific tokens */
     --triage-critical: 0 84% 60%;
-    --triage-urgent: 24 95% 53%;
-    --triage-standard: 38 92% 50%;
-    --triage-minor: 142 71% 45%;
+    --triage-urgent: 43 96% 56%;
+    --triage-standard: 43 80% 50%;
+    --triage-minor: 168 70% 40%;
     
     /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(168, 80%, 30%) 0%, hsl(168, 70%, 40%) 100%);
-    --gradient-accent: linear-gradient(135deg, hsl(24, 95%, 53%) 0%, hsl(16, 90%, 55%) 100%);
-    --gradient-dark: linear-gradient(180deg, hsl(215, 25%, 15%) 0%, hsl(215, 30%, 10%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(0, 0%, 100%) 0%, hsl(210, 20%, 98%) 100%);
+    --gradient-primary: linear-gradient(135deg, hsl(192, 70%, 22%) 0%, hsl(192, 60%, 30%) 100%);
+    --gradient-accent: linear-gradient(135deg, hsl(43, 96%, 56%) 0%, hsl(38, 92%, 52%) 100%);
+    --gradient-hero: linear-gradient(135deg, hsl(168, 30%, 98%) 0%, hsl(168, 40%, 95%) 50%, hsl(168, 35%, 97%) 100%);
+    --gradient-card: linear-gradient(145deg, hsl(0, 0%, 100%) 0%, hsl(168, 20%, 99%) 100%);
+    --gradient-soft-teal: linear-gradient(180deg, hsl(168, 40%, 96%) 0%, hsl(168, 30%, 98%) 100%);
 
     /* Shadows */
-    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.05);
-    --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.05);
-    --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06);
-    --shadow-card-hover: 0 10px 20px -5px rgb(0 0 0 / 0.1), 0 4px 6px -2px rgb(0 0 0 / 0.05);
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.06), 0 2px 4px -2px rgb(0 0 0 / 0.04);
+    --shadow-lg: 0 10px 25px -5px rgb(0 0 0 / 0.08), 0 4px 10px -4px rgb(0 0 0 / 0.04);
+    --shadow-xl: 0 20px 35px -10px rgb(0 0 0 / 0.1), 0 8px 16px -6px rgb(0 0 0 / 0.05);
+    --shadow-card: 0 2px 8px 0 rgb(0 0 0 / 0.05), 0 1px 2px -1px rgb(0 0 0 / 0.04);
+    --shadow-card-hover: 0 12px 28px -8px rgb(0 0 0 / 0.12), 0 4px 8px -2px rgb(0 0 0 / 0.05);
+    --shadow-soft: 0 4px 20px -4px hsl(192 70% 22% / 0.08);
   }
 
   .dark {
-    --background: 215 30% 8%;
-    --foreground: 210 20% 95%;
+    --background: 192 50% 8%;
+    --foreground: 168 20% 95%;
 
-    --card: 215 25% 12%;
-    --card-foreground: 210 20% 95%;
+    --card: 192 45% 12%;
+    --card-foreground: 168 20% 95%;
 
-    --popover: 215 25% 12%;
-    --popover-foreground: 210 20% 95%;
+    --popover: 192 45% 12%;
+    --popover-foreground: 168 20% 95%;
 
-    --primary: 168 70% 45%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 168 60% 50%;
+    --primary-foreground: 192 70% 10%;
 
-    --secondary: 215 25% 18%;
-    --secondary-foreground: 168 60% 70%;
+    --secondary: 192 40% 18%;
+    --secondary-foreground: 168 50% 70%;
 
-    --muted: 215 25% 18%;
-    --muted-foreground: 215 15% 60%;
+    --muted: 192 35% 18%;
+    --muted-foreground: 168 15% 60%;
 
-    --accent: 24 90% 55%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 43 90% 55%;
+    --accent-foreground: 192 70% 10%;
 
     --destructive: 0 70% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 142 60% 45%;
+    --success: 168 55% 45%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 38 85% 50%;
-    --warning-foreground: 0 0% 100%;
+    --warning: 43 85% 55%;
+    --warning-foreground: 192 70% 10%;
 
-    --info: 199 80% 50%;
+    --info: 192 55% 50%;
     --info-foreground: 0 0% 100%;
 
-    --border: 215 25% 20%;
-    --input: 215 25% 20%;
-    --ring: 168 70% 45%;
+    --border: 192 35% 20%;
+    --input: 192 35% 20%;
+    --ring: 168 60% 50%;
 
-    --sidebar-background: 215 30% 6%;
-    --sidebar-foreground: 210 20% 90%;
-    --sidebar-primary: 168 70% 50%;
+    --sidebar-background: 192 55% 6%;
+    --sidebar-foreground: 168 20% 90%;
+    --sidebar-primary: 168 55% 50%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 215 25% 15%;
-    --sidebar-accent-foreground: 210 20% 90%;
-    --sidebar-border: 215 25% 15%;
-    --sidebar-ring: 168 70% 50%;
+    --sidebar-accent: 192 40% 15%;
+    --sidebar-accent-foreground: 168 20% 90%;
+    --sidebar-border: 192 35% 15%;
+    --sidebar-ring: 168 55% 50%;
   }
 }
 
@@ -146,7 +148,7 @@
 
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    @apply font-semibold tracking-tight;
+    @apply font-bold tracking-tight text-primary;
   }
 
   code, pre, .font-mono {
@@ -155,18 +157,30 @@
 }
 
 @layer components {
+  /* Hero gradient background */
+  .bg-hero-gradient {
+    background: var(--gradient-hero);
+  }
+
   /* Card variants */
   .card-elevated {
-    @apply bg-card rounded-xl shadow-card-hover border border-border/50;
+    @apply bg-card rounded-2xl shadow-lg border border-border/50;
     background: var(--gradient-card);
   }
 
   .card-stats {
-    @apply bg-card rounded-xl shadow-card border border-border/50 p-5 transition-all duration-300;
+    @apply bg-card rounded-2xl shadow-card border border-border/30 p-6 transition-all duration-300;
+    background: var(--gradient-card);
   }
 
   .card-stats:hover {
-    @apply shadow-card-hover -translate-y-0.5;
+    @apply shadow-card-hover -translate-y-1;
+  }
+
+  /* Dashboard card style from CareBrew */
+  .card-dashboard {
+    @apply bg-card rounded-2xl shadow-soft border border-border/40 overflow-hidden;
+    background: linear-gradient(145deg, hsl(0, 0%, 100%) 0%, hsl(168, 15%, 99%) 100%);
   }
 
   /* Healthcare specific styles */
@@ -175,7 +189,7 @@
   }
 
   .triage-urgent {
-    @apply bg-accent/10 text-accent border-accent/20;
+    @apply bg-accent/10 text-accent border-accent/30;
   }
 
   .triage-standard {
@@ -195,13 +209,23 @@
     background: var(--gradient-accent);
   }
 
-  .bg-gradient-dark {
-    background: var(--gradient-dark);
+  .bg-gradient-soft-teal {
+    background: var(--gradient-soft-teal);
   }
 
   /* Glass effect */
   .glass {
     @apply bg-white/80 backdrop-blur-lg border border-white/20;
+  }
+
+  /* Trust badge style */
+  .trust-badge {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/80 border border-border/40 text-sm font-medium text-muted-foreground shadow-sm;
+  }
+
+  /* Verified badge style */
+  .verified-badge {
+    @apply inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white shadow-lg border border-success/20;
   }
 
   /* Pulse animation for alerts */
@@ -233,7 +257,7 @@
 
   /* Status dots */
   .status-dot {
-    @apply w-2 h-2 rounded-full;
+    @apply w-2.5 h-2.5 rounded-full;
   }
 
   .status-online {
@@ -264,6 +288,15 @@
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
     @apply bg-muted-foreground/50;
   }
+
+  /* Chart bar colors */
+  .chart-bar-primary {
+    @apply fill-primary;
+  }
+
+  .chart-bar-secondary {
+    @apply fill-info;
+  }
 }
 
 @layer utilities {
@@ -273,13 +306,13 @@
 
   /* Fade in animation */
   .animate-fade-in {
-    animation: fade-in 0.3s ease-out;
+    animation: fade-in 0.4s ease-out;
   }
 
   @keyframes fade-in {
     from {
       opacity: 0;
-      transform: translateY(10px);
+      transform: translateY(12px);
     }
     to {
       opacity: 1;
@@ -303,15 +336,29 @@
     }
   }
 
+  /* Float animation for dashboard cards */
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+
   /* Number counter animation */
   .animate-count-up {
-    animation: count-up 1s ease-out;
+    animation: count-up 0.8s ease-out;
   }
 
   @keyframes count-up {
     from {
       opacity: 0;
-      transform: translateY(10px);
+      transform: translateY(8px);
     }
     to {
       opacity: 1;
