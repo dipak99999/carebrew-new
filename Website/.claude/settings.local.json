@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(tree:*)",
+      "Bash(wc:*)",
+      "Bash(xcopy:*)",
+      "Bash(powershell -Command \"Copy-Item -Path ''src\\\\components'' -Destination ''components'' -Recurse -Force\")",
+      "Bash(powershell -Command:*)",
+      "Bash(powershell -Command \"Copy-Item -Path ''src\\\\lib'' -Destination ''lib'' -Recurse -Force\")",
+      "Bash(powershell -ExecutionPolicy Bypass -File add-use-client.ps1:*)",
+      "Bash(npm install:*)",
+      "Bash(npm run build:*)"
+    ]
+  }
+}
