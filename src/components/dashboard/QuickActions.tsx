@@ -36,15 +36,15 @@ const actions: QuickAction[] = [
   {
     label: "Admit Patient",
     icon: BedDouble,
-    color: "text-accent",
-    bgColor: "bg-accent/10 hover:bg-accent/15 border-accent/30",
+    color: "text-primary",
+    bgColor: "bg-primary/10 hover:bg-primary/15 border-primary/20",
     href: "/ipd/admit",
   },
   {
     label: "Lab Order",
     icon: FlaskConical,
-    color: "text-violet-600",
-    bgColor: "bg-violet-500/10 hover:bg-violet-500/15 border-violet-500/20",
+    color: "text-purple",
+    bgColor: "bg-purple/10 hover:bg-purple/15 border-purple/20",
     href: "/lab/order",
   },
   {
@@ -57,15 +57,15 @@ const actions: QuickAction[] = [
   {
     label: "Generate Bill",
     icon: CreditCard,
-    color: "text-amber-600",
-    bgColor: "bg-amber-500/10 hover:bg-amber-500/15 border-amber-500/20",
+    color: "text-warning",
+    bgColor: "bg-warning/10 hover:bg-warning/15 border-warning/20",
     href: "/billing/new",
   },
   {
     label: "Reports",
     icon: FileText,
-    color: "text-slate-600",
-    bgColor: "bg-slate-500/10 hover:bg-slate-500/15 border-slate-500/20",
+    color: "text-muted-foreground",
+    bgColor: "bg-muted hover:bg-muted/80 border-border",
     href: "/reports",
   },
   {
@@ -81,7 +81,7 @@ export function QuickActions() {
   return (
     <div className="card-dashboard p-6">
       <h3 className="font-heading font-bold text-lg text-foreground mb-5">Quick Actions</h3>
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
         {actions.map((action) => {
           const Icon = action.icon;
           return (

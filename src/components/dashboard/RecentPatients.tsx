@@ -75,7 +75,7 @@ const patients: Patient[] = [
 ];
 
 const statusStyles = {
-  waiting: "bg-accent/15 text-amber-700 border-accent/30",
+  waiting: "bg-warning/15 text-warning border-warning/30",
   "in-progress": "bg-info/10 text-info border-info/20",
   completed: "bg-success/10 text-success border-success/20",
 };

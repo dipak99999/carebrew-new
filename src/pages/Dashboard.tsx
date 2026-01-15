@@ -1,4 +1,4 @@
-import { Users, Calendar, BedDouble, DollarSign, Shield, Award, CheckCircle } from "lucide-react";
+import { Users, Calendar, BedDouble, DollarSign, Shield, Award, CheckCircle, Stethoscope } from "lucide-react";
 import { StatsCard } from "@/components/dashboard/StatsCard";
 import { BedOccupancy } from "@/components/dashboard/BedOccupancy";
 import { RecentPatients } from "@/components/dashboard/RecentPatients";
@@ -6,6 +6,8 @@ import { AppointmentsToday } from "@/components/dashboard/AppointmentsToday";
 import { DepartmentMetrics } from "@/components/dashboard/DepartmentMetrics";
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { CriticalAlerts } from "@/components/dashboard/CriticalAlerts";
+import { RevenueChart } from "@/components/dashboard/RevenueChart";
+import { StaffOnDuty } from "@/components/dashboard/StaffOnDuty";
 
 export default function Dashboard() {
   return (
@@ -17,11 +19,11 @@ export default function Dashboard() {
             <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
             Trusted by 500+ Healthcare Providers
           </div>
-          <h1 className="text-3xl font-heading font-bold tracking-tight text-primary">
+          <h1 className="text-3xl font-heading font-bold tracking-tight text-primary leading-tight">
             Good morning, Dr. Chen
           </h1>
           <p className="text-muted-foreground mt-1">
-            Here's what's happening at MedCore Hospital today
+            Here's what's happening at CareBrew+ Hospital today
           </p>
         </div>
         
@@ -37,8 +39,8 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Stats Grid - 5 cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         <StatsCard
           title="Active Patients"
           value="2,847"
@@ -47,25 +49,32 @@ export default function Dashboard() {
           variant="primary"
         />
         <StatsCard
-          title="Consultations"
+          title="OPD Today"
           value="156"
           change={8}
-          icon={Calendar}
+          icon={Stethoscope}
           variant="success"
+        />
+        <StatsCard
+          title="Appointments"
+          value="48"
+          change={5}
+          icon={Calendar}
+          variant="info"
         />
         <StatsCard
           title="Bed Occupancy"
           value="82%"
           change={-2}
           icon={BedDouble}
-          variant="accent"
+          variant="warning"
         />
         <StatsCard
-          title="Revenue"
-          value="$48.2K"
+          title="Today's Revenue"
+          value="₹4.8L"
           change={23}
           icon={DollarSign}
-          variant="success"
+          variant="purple"
         />
       </div>
 
@@ -91,7 +100,7 @@ export default function Dashboard() {
       {/* Critical Alerts */}
       <CriticalAlerts />
 
-      {/* Main Content Grid */}
+      {/* Main Content Grid - Row 1 */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column - 2/3 width */}
         <div className="lg:col-span-2 space-y-6">
@@ -103,6 +112,19 @@ export default function Dashboard() {
         <div className="space-y-6">
           <AppointmentsToday />
           <BedOccupancy />
+        </div>
+      </div>
+
+      {/* Main Content Grid - Row 2 */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left Column - 2/3 width */}
+        <div className="lg:col-span-2">
+          <RevenueChart />
+        </div>
+
+        {/* Right Column - 1/3 width */}
+        <div>
+          <StaffOnDuty />
         </div>
       </div>
     </div>

@@ -65,9 +65,9 @@ const alertStyles = {
     icon: "text-destructive",
   },
   warning: {
-    container: "border-l-accent bg-accent/5",
-    badge: "bg-accent text-accent-foreground",
-    icon: "text-accent",
+    container: "border-l-warning bg-warning/5",
+    badge: "bg-warning text-white",
+    icon: "text-warning",
   },
   info: {
     container: "border-l-info bg-info/5",

@@ -7,7 +7,7 @@ interface StatsCardProps {
   change?: number;
   changeLabel?: string;
   icon: LucideIcon;
-  variant?: "default" | "primary" | "success" | "warning" | "accent";
+  variant?: "default" | "primary" | "success" | "warning" | "info" | "purple";
 }
 
 export function StatsCard({
@@ -26,7 +26,8 @@ export function StatsCard({
     primary: "bg-primary/10",
     success: "bg-success/10",
     warning: "bg-warning/15",
-    accent: "bg-accent/15",
+    info: "bg-info/10",
+    purple: "bg-purple/10",
   };
 
   const iconClasses = {
@@ -34,7 +35,8 @@ export function StatsCard({
     primary: "text-primary",
     success: "text-success",
     warning: "text-warning",
-    accent: "text-accent",
+    info: "text-info",
+    purple: "text-purple",
   };
 
   return (

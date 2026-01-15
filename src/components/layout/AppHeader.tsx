@@ -1,4 +1,4 @@
-import { Bell, Search, Settings, HelpCircle, LogOut } from "lucide-react";
+import { Bell, Search, Settings, HelpCircle, Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -10,8 +10,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
+import { useTheme } from "next-themes";
 
 export function AppHeader() {
+  const { theme, setTheme } = useTheme();
+
   return (
     <header className="h-16 border-b border-border bg-card/50 backdrop-blur-sm px-6 flex items-center justify-between sticky top-0 z-40">
       {/* Search */}
@@ -36,7 +39,7 @@ export function AppHeader() {
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="relative">
               <Bell className="w-5 h-5 text-muted-foreground" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-accent rounded-full animate-pulse-subtle" />
+              <span className="absolute top-1.5 right-1.5 notification-dot animate-pulse-subtle" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80">
@@ -71,6 +74,18 @@ export function AppHeader() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+
+        {/* Theme Toggle */}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          className="relative"
+        >
+          <Sun className="w-5 h-5 text-muted-foreground rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+          <Moon className="absolute w-5 h-5 text-muted-foreground rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+          <span className="sr-only">Toggle theme</span>
+        </Button>
 
         {/* Help */}
         <Button variant="ghost" size="icon">
@@ -112,15 +127,15 @@ function NotificationItem({
   type: "critical" | "info" | "success";
 }) {
   const dotColors = {
-    critical: "bg-destructive",
+    critical: "status-critical-glow",
     info: "bg-info",
-    success: "bg-success",
+    success: "status-online-glow",
   };
 
   return (
     <div className="px-4 py-3 hover:bg-muted/50 cursor-pointer transition-colors">
       <div className="flex gap-3">
-        <span className={`w-2 h-2 rounded-full mt-2 ${dotColors[type]}`} />
+        <span className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${dotColors[type]}`} />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium truncate">{title}</p>
           <p className="text-xs text-muted-foreground truncate">{description}</p>
