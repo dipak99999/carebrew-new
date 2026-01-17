@@ -4,7 +4,10 @@
       "Bash(git remote:*)",
       "Bash(git push:*)",
       "Bash(git add:*)",
-      "Bash(git commit:*)"
+      "Bash(git commit:*)",
+      "Bash(ls:*)",
+      "Bash(git -C \"d:/Personal/carebrew\" log --oneline -10)",
+      "Bash(wc:*)"
     ]
   }
 }

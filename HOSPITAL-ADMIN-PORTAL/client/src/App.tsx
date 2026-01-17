@@ -1,0 +1,130 @@
+import { Routes, Route } from 'react-router-dom'
+import AppLayout from '@/components/layout/AppLayout'
+
+// Dashboard
+import Dashboard from '@/pages/Dashboard'
+
+// Patients
+import AllPatients from '@/pages/patients/AllPatients'
+import NewInquiries from '@/pages/patients/NewInquiries'
+import ActiveAdmissions from '@/pages/patients/ActiveAdmissions'
+import PatientDetails from '@/pages/patients/PatientDetails'
+import PatientJourney from '@/pages/patients/PatientJourney'
+
+// Doctors
+import DoctorDirectory from '@/pages/doctors/DoctorDirectory'
+import AddDoctor from '@/pages/doctors/AddDoctor'
+import DoctorDetails from '@/pages/doctors/DoctorDetails'
+import CredentialVerification from '@/pages/doctors/CredentialVerification'
+
+// Treatments
+import TreatmentProposals from '@/pages/treatments/TreatmentProposals'
+import CreateProposal from '@/pages/treatments/CreateProposal'
+import ProposalDetails from '@/pages/treatments/ProposalDetails'
+import ApprovalPipeline from '@/pages/treatments/ApprovalPipeline'
+import CostConfiguration from '@/pages/treatments/CostConfiguration'
+
+// Medical Records
+import RecordRequests from '@/pages/records/RecordRequests'
+import UploadRecords from '@/pages/records/UploadRecords'
+import FHIRIntegration from '@/pages/records/FHIRIntegration'
+import AuditTrail from '@/pages/records/AuditTrail'
+
+// Billing
+import Invoices from '@/pages/billing/Invoices'
+import CreateInvoice from '@/pages/billing/CreateInvoice'
+import InvoiceDetails from '@/pages/billing/InvoiceDetails'
+import PaymentTracking from '@/pages/billing/PaymentTracking'
+import InsuranceClaims from '@/pages/billing/InsuranceClaims'
+import RevenueReports from '@/pages/billing/RevenueReports'
+
+// Compliance
+import HospitalCredentials from '@/pages/compliance/HospitalCredentials'
+import VerificationStatus from '@/pages/compliance/VerificationStatus'
+import ComplianceChecklist from '@/pages/compliance/ComplianceChecklist'
+import AuditReports from '@/pages/compliance/AuditReports'
+
+// Analytics
+import PatientAnalytics from '@/pages/analytics/PatientAnalytics'
+import ConversionFunnel from '@/pages/analytics/ConversionFunnel'
+import RevenueAnalytics from '@/pages/analytics/RevenueAnalytics'
+import SatisfactionScores from '@/pages/analytics/SatisfactionScores'
+
+// Settings
+import HospitalProfile from '@/pages/settings/HospitalProfile'
+import UserManagement from '@/pages/settings/UserManagement'
+import RolePermissions from '@/pages/settings/RolePermissions'
+import IntegrationSettings from '@/pages/settings/IntegrationSettings'
+import NotificationSettings from '@/pages/settings/NotificationSettings'
+
+// Error
+import NotFound from '@/pages/NotFound'
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<AppLayout />}>
+        {/* Dashboard */}
+        <Route index element={<Dashboard />} />
+
+        {/* Patients */}
+        <Route path="patients" element={<AllPatients />} />
+        <Route path="patients/inquiries" element={<NewInquiries />} />
+        <Route path="patients/admissions" element={<ActiveAdmissions />} />
+        <Route path="patients/:id" element={<PatientDetails />} />
+        <Route path="patients/:id/journey" element={<PatientJourney />} />
+
+        {/* Doctors */}
+        <Route path="doctors" element={<DoctorDirectory />} />
+        <Route path="doctors/add" element={<AddDoctor />} />
+        <Route path="doctors/:id" element={<DoctorDetails />} />
+        <Route path="doctors/credentials" element={<CredentialVerification />} />
+
+        {/* Treatments */}
+        <Route path="treatments" element={<TreatmentProposals />} />
+        <Route path="treatments/create" element={<CreateProposal />} />
+        <Route path="treatments/:id" element={<ProposalDetails />} />
+        <Route path="treatments/pipeline" element={<ApprovalPipeline />} />
+        <Route path="treatments/costs" element={<CostConfiguration />} />
+
+        {/* Medical Records */}
+        <Route path="records" element={<RecordRequests />} />
+        <Route path="records/upload" element={<UploadRecords />} />
+        <Route path="records/fhir" element={<FHIRIntegration />} />
+        <Route path="records/audit" element={<AuditTrail />} />
+
+        {/* Billing */}
+        <Route path="billing" element={<Invoices />} />
+        <Route path="billing/create" element={<CreateInvoice />} />
+        <Route path="billing/:id" element={<InvoiceDetails />} />
+        <Route path="billing/payments" element={<PaymentTracking />} />
+        <Route path="billing/insurance" element={<InsuranceClaims />} />
+        <Route path="billing/reports" element={<RevenueReports />} />
+
+        {/* Compliance */}
+        <Route path="compliance" element={<HospitalCredentials />} />
+        <Route path="compliance/verification" element={<VerificationStatus />} />
+        <Route path="compliance/checklist" element={<ComplianceChecklist />} />
+        <Route path="compliance/audit" element={<AuditReports />} />
+
+        {/* Analytics */}
+        <Route path="analytics" element={<PatientAnalytics />} />
+        <Route path="analytics/funnel" element={<ConversionFunnel />} />
+        <Route path="analytics/revenue" element={<RevenueAnalytics />} />
+        <Route path="analytics/satisfaction" element={<SatisfactionScores />} />
+
+        {/* Settings */}
+        <Route path="settings" element={<HospitalProfile />} />
+        <Route path="settings/users" element={<UserManagement />} />
+        <Route path="settings/roles" element={<RolePermissions />} />
+        <Route path="settings/integrations" element={<IntegrationSettings />} />
+        <Route path="settings/notifications" element={<NotificationSettings />} />
+
+        {/* 404 */}
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  )
+}
+
+export default App

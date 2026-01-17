@@ -1,0 +1,188 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Forest Green Theme - CareBrew+ Official */
+    --background: 145 25% 97%;
+    --foreground: 160 30% 10%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 160 30% 10%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 160 30% 10%;
+
+    /* Primary - Forest Green */
+    --primary: 152 55% 32%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary - Lighter Green */
+    --secondary: 158 60% 42%;
+    --secondary-foreground: 0 0% 100%;
+
+    /* Accent - Mint/Teal */
+    --accent: 165 70% 38%;
+    --accent-foreground: 0 0% 100%;
+
+    --muted: 150 20% 94%;
+    --muted-foreground: 155 15% 45%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    --info: 199 89% 48%;
+    --info-foreground: 0 0% 100%;
+
+    --border: 150 20% 88%;
+    --input: 150 20% 88%;
+    --ring: 152 55% 32%;
+
+    --radius: 0.75rem;
+
+    /* Sidebar */
+    --sidebar: 152 35% 98%;
+    --sidebar-foreground: 160 30% 10%;
+    --sidebar-border: 150 20% 90%;
+  }
+
+  .dark {
+    --background: 160 30% 6%;
+    --foreground: 150 20% 95%;
+
+    --card: 160 25% 9%;
+    --card-foreground: 150 20% 95%;
+
+    --popover: 160 25% 9%;
+    --popover-foreground: 150 20% 95%;
+
+    /* Primary - Lighter green for dark mode */
+    --primary: 152 60% 45%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary */
+    --secondary: 158 50% 35%;
+    --secondary-foreground: 0 0% 100%;
+
+    /* Accent */
+    --accent: 165 60% 40%;
+    --accent-foreground: 0 0% 100%;
+
+    --muted: 160 20% 15%;
+    --muted-foreground: 155 15% 60%;
+
+    --destructive: 0 70% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 142 70% 40%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 85% 55%;
+    --warning-foreground: 0 0% 100%;
+
+    --info: 199 80% 55%;
+    --info-foreground: 0 0% 100%;
+
+    --border: 160 20% 18%;
+    --input: 160 20% 18%;
+    --ring: 152 60% 45%;
+
+    /* Sidebar */
+    --sidebar: 160 30% 8%;
+    --sidebar-foreground: 150 20% 95%;
+    --sidebar-border: 160 20% 15%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+@layer components {
+  .card-dashboard {
+    @apply bg-card rounded-xl border border-border shadow-sm;
+  }
+
+  .card-stats {
+    @apply bg-card rounded-xl border border-border shadow-sm hover:shadow-md transition-shadow;
+  }
+
+  .sidebar-theme {
+    @apply bg-sidebar text-sidebar-foreground;
+  }
+
+  .bg-gradient-primary {
+    @apply bg-gradient-to-br from-primary to-accent;
+  }
+
+  .blockchain-badge {
+    @apply inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary;
+  }
+
+  .verified-badge {
+    @apply inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-success/10 text-success;
+  }
+
+  .status-active {
+    @apply bg-success/10 text-success border-success/30;
+  }
+
+  .status-pending {
+    @apply bg-warning/10 text-warning border-warning/30;
+  }
+
+  .status-completed {
+    @apply bg-info/10 text-info border-info/30;
+  }
+
+  .priority-high {
+    @apply bg-destructive/10 text-destructive;
+  }
+
+  .priority-medium {
+    @apply bg-warning/10 text-warning;
+  }
+
+  .priority-low {
+    @apply bg-muted text-muted-foreground;
+  }
+}
+
+@layer utilities {
+  .animate-fade-in {
+    animation: fade-in 0.3s ease-out;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted)) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--muted-foreground) / 0.3);
+    border-radius: 3px;
+  }
+}
