@@ -3,21 +3,23 @@
 import { motion } from "framer-motion";
 import { Linkedin, Twitter, Youtube, Facebook, Mail, ArrowRight, Sparkles, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 const footerLinks = {
   products: [
-    { name: "CareBrew+ Platform", href: "#" },
-    { name: "CareFlow HMS", href: "#" },
-    { name: "Mobile Apps", href: "#" },
-    { name: "API Platform", href: "#" },
-    { name: "Integrations", href: "#" },
+    { name: "Patient Portal", href: "/portals/patient-portal" },
+    { name: "Doctor Portal", href: "/portals/doctor-portal" },
+    { name: "Hospital Admin Portal", href: "/portals/hospital-admin-portal" },
+    { name: "Agency Portal", href: "/portals/agency-portal" },
+    { name: "Insurance Portal", href: "/portals/insurance-portal" },
+    { name: "Super Admin Portal", href: "/portals/super-admin-portal" },
   ],
   solutions: [
-    { name: "For Hospitals", href: "#" },
-    { name: "For Clinics", href: "#" },
-    { name: "For Medical Tourism", href: "#" },
-    { name: "For Insurance", href: "#" },
-    { name: "For Pharmacies", href: "#" },
+    { name: "For Hospitals", href: "/portals/hospital-admin-portal" },
+    { name: "For Doctors", href: "/portals/doctor-portal" },
+    { name: "For Medical Tourism", href: "/portals/agency-portal" },
+    { name: "For Insurance", href: "/portals/insurance-portal" },
+    { name: "For Patients", href: "/portals/patient-portal" },
   ],
   resources: [
     { name: "Documentation", href: "#" },
@@ -193,31 +195,32 @@ export function Footer() {
                     viewport={{ once: true }}
                     transition={{ duration: 0.3, delay: 0.1 * linkIndex }}
                   >
-                    <motion.a
-                      href={link.href}
-                      className="text-muted-foreground hover:text-primary transition-colors text-sm inline-flex items-center gap-2 group"
-                      whileHover={{ x: 5 }}
-                    >
+                    <Link href={link.href}>
                       <motion.span
-                        className="w-0 h-px bg-primary group-hover:w-2 transition-all duration-300"
-                      />
-                      {link.name}
-                      {link.badge && (
+                        className="text-muted-foreground hover:text-primary transition-colors text-sm inline-flex items-center gap-2 group cursor-pointer"
+                        whileHover={{ x: 5 }}
+                      >
                         <motion.span
-                          className="px-2 py-0.5 text-xs rounded-full bg-gradient-to-r from-primary to-secondary text-white"
-                          animate={{
-                            boxShadow: [
-                              '0 0 10px rgba(34, 197, 94, 0.3)',
-                              '0 0 20px rgba(34, 197, 94, 0.5)',
-                              '0 0 10px rgba(34, 197, 94, 0.3)',
-                            ]
-                          }}
-                          transition={{ duration: 2, repeat: Infinity }}
-                        >
-                          {link.badge}
-                        </motion.span>
-                      )}
-                    </motion.a>
+                          className="w-0 h-px bg-primary group-hover:w-2 transition-all duration-300"
+                        />
+                        {link.name}
+                        {link.badge && (
+                          <motion.span
+                            className="px-2 py-0.5 text-xs rounded-full bg-gradient-to-r from-primary to-secondary text-white"
+                            animate={{
+                              boxShadow: [
+                                '0 0 10px rgba(34, 197, 94, 0.3)',
+                                '0 0 20px rgba(34, 197, 94, 0.5)',
+                                '0 0 10px rgba(34, 197, 94, 0.3)',
+                              ]
+                            }}
+                            transition={{ duration: 2, repeat: Infinity }}
+                          >
+                            {link.badge}
+                          </motion.span>
+                        )}
+                      </motion.span>
+                    </Link>
                   </motion.li>
                 ))}
               </ul>
