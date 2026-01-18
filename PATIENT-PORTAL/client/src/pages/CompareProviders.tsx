@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { formatCurrency } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -5,11 +6,46 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Progress } from '@/components/ui/progress'
 import { ArrowLeft, Plus, CheckCircle, Star, Award, User, Building2 } from 'lucide-react'
+import { findCareService } from '@/services/find-care.service'
+import { toast } from 'sonner'
 
 export default function CompareProviders() {
   const [searchParams] = useSearchParams()
+  const [providers, setProviders] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const mockProviders = [
+  useEffect(() => {
+    loadProviders()
+  }, [searchParams])
+
+  const loadProviders = async () => {
+    try {
+      setLoading(true)
+      // Get provider IDs from query params (e.g., ?ids=1,2,3)
+      const idsParam = searchParams.get('ids')
+      if (idsParam) {
+        const ids = idsParam.split(',')
+        const data = await findCareService.compareProviders(ids)
+        setProviders(data)
+      }
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load providers for comparison:', error)
+      toast.error('Failed to load providers')
+      setLoading(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
+
+  // Fallback mock data if no providers loaded
+  const mockProviders = providers.length > 0 ? providers : [
     {
       id: '1',
       name: 'Dr. Rajesh Patel',

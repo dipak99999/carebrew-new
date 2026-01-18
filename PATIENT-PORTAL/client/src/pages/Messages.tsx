@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { cn, getRelativeTime } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,8 @@ import {
   Clock,
   Plus,
 } from 'lucide-react'
+import { messagesService } from '@/services/messages.service'
+import { toast } from 'sonner'
 
 type ConversationType = 'doctor' | 'hospital' | 'agency'
 
@@ -33,55 +35,7 @@ interface Conversation {
   specialty?: string
 }
 
-const mockConversations: Conversation[] = [
-  {
-    id: '1',
-    name: 'Dr. Rajesh Patel',
-    type: 'doctor',
-    lastMessage: 'Your test results look good. Let me know if you have any questions.',
-    lastMessageTime: '2024-01-16T14:30:00',
-    unreadCount: 2,
-    isOnline: true,
-    specialty: 'Cardiologist',
-  },
-  {
-    id: '2',
-    name: 'Apollo Hospital Support',
-    type: 'hospital',
-    lastMessage: 'Your appointment has been confirmed for Feb 15th at 10:00 AM.',
-    lastMessageTime: '2024-01-16T12:00:00',
-    unreadCount: 0,
-    isOnline: true,
-  },
-  {
-    id: '3',
-    name: 'MedTravel Agency',
-    type: 'agency',
-    lastMessage: 'We have arranged your airport pickup. The driver will contact you.',
-    lastMessageTime: '2024-01-15T18:45:00',
-    unreadCount: 1,
-    isOnline: false,
-  },
-  {
-    id: '4',
-    name: 'Dr. Somchai Kumar',
-    type: 'doctor',
-    lastMessage: 'Please upload your latest blood reports before the consultation.',
-    lastMessageTime: '2024-01-14T09:20:00',
-    unreadCount: 0,
-    isOnline: false,
-    specialty: 'Dental Surgeon',
-  },
-  {
-    id: '5',
-    name: 'Fortis Hospital',
-    type: 'hospital',
-    lastMessage: 'Your treatment package details have been updated.',
-    lastMessageTime: '2024-01-13T16:00:00',
-    unreadCount: 0,
-    isOnline: true,
-  },
-]
+// Conversations will be loaded from API
 
 const typeConfig = {
   doctor: { label: 'Doctors', icon: User, color: 'primary' },
@@ -92,17 +46,44 @@ const typeConfig = {
 export default function Messages() {
   const [searchQuery, setSearchQuery] = useState('')
   const [activeTab, setActiveTab] = useState('all')
+  const [conversations, setConversations] = useState<Conversation[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const filteredConversations = mockConversations.filter((conv) => {
+  useEffect(() => {
+    loadConversations()
+  }, [])
+
+  const loadConversations = async () => {
+    try {
+      setLoading(true)
+      const data = await messagesService.getConversations()
+      setConversations(data)
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load conversations:', error)
+      toast.error('Failed to load conversations')
+      setLoading(false)
+    }
+  }
+
+  const filteredConversations = conversations.filter((conv) => {
     const matchesSearch = conv.name.toLowerCase().includes(searchQuery.toLowerCase())
     const matchesTab = activeTab === 'all' || conv.type === activeTab
     return matchesSearch && matchesTab
   })
 
-  const totalUnread = mockConversations.reduce((sum, c) => sum + c.unreadCount, 0)
-  const doctorUnread = mockConversations.filter(c => c.type === 'doctor').reduce((sum, c) => sum + c.unreadCount, 0)
-  const hospitalUnread = mockConversations.filter(c => c.type === 'hospital').reduce((sum, c) => sum + c.unreadCount, 0)
-  const agencyUnread = mockConversations.filter(c => c.type === 'agency').reduce((sum, c) => sum + c.unreadCount, 0)
+  const totalUnread = conversations.reduce((sum, c) => sum + c.unreadCount, 0)
+  const doctorUnread = conversations.filter(c => c.type === 'doctor').reduce((sum, c) => sum + c.unreadCount, 0)
+  const hospitalUnread = conversations.filter(c => c.type === 'hospital').reduce((sum, c) => sum + c.unreadCount, 0)
+  const agencyUnread = conversations.filter(c => c.type === 'agency').reduce((sum, c) => sum + c.unreadCount, 0)
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">

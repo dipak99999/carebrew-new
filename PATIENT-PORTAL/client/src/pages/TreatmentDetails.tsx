@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -17,64 +18,50 @@ import {
   DollarSign,
   Shield,
 } from 'lucide-react'
-
-const mockTreatment = {
-  id: '1',
-  procedure: 'Cardiac Bypass Surgery (CABG)',
-  hospital: 'Apollo Hospital',
-  location: 'Chennai, India',
-  doctor: 'Dr. Rajesh Patel',
-  specialty: 'Interventional Cardiologist',
-  status: 'pending',
-  proposedDate: '2024-02-15',
-  contractAddress: '0x8a7b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b',
-  breakdown: [
-    { item: 'Surgery & Surgeon Fee', cost: 5500 },
-    { item: 'Anesthesia', cost: 800 },
-    { item: 'Hospital Stay (7 days)', cost: 2800 },
-    { item: 'ICU Charges (2 days)', cost: 1200 },
-    { item: 'Medications & Consumables', cost: 1500 },
-    { item: 'Pre-op Investigations', cost: 400 },
-    { item: 'Post-op Physiotherapy', cost: 300 },
-  ],
-  timeline: [
-    { phase: 'Confirm', date: 'Today', status: 'current' },
-    { phase: 'Arrive', date: 'Feb 12', status: 'pending' },
-    { phase: 'Pre-op', date: 'Feb 13', status: 'pending' },
-    { phase: 'Surgery', date: 'Feb 15', status: 'pending' },
-    { phase: 'Recovery', date: 'Feb 15-22', status: 'pending' },
-    { phase: 'Discharge', date: 'Feb 22', status: 'pending' },
-  ],
-  procedureSteps: [
-    {
-      phase: 'Pre-operative',
-      steps: [
-        'Consultation & assessment - Day 1',
-        'Pre-op tests (blood, echo, angio) - Day 1-2',
-        'Anesthesia evaluation - Day 2',
-      ],
-    },
-    {
-      phase: 'Surgery',
-      steps: [
-        'Triple vessel CABG - Day 3 (4-6 hours)',
-        'ICU stay - Day 3-5 (48-72 hours)',
-      ],
-    },
-    {
-      phase: 'Post-operative',
-      steps: [
-        'Ward stay - Day 5-10',
-        'Physiotherapy & rehabilitation',
-        'Discharge & follow-up plan - Day 10',
-      ],
-    },
-  ],
-}
+import { treatmentsService } from '@/services/treatments.service'
+import { toast } from 'sonner'
 
 export default function TreatmentDetails() {
   const { id } = useParams()
-  const totalCost = mockTreatment.breakdown.reduce((sum, item) => sum + item.cost, 0)
+  const [treatment, setTreatment] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    loadTreatment()
+  }, [id])
+
+  const loadTreatment = async () => {
+    try {
+      setLoading(true)
+      const data = await treatmentsService.getTreatment(id!)
+      setTreatment(data)
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load treatment:', error)
+      toast.error('Failed to load treatment details')
+      setLoading(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
+
+  if (!treatment) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <p>Treatment not found</p>
+      </div>
+    )
+  }
+
+  // Use treatment data loaded from API
+  const mockTreatment = treatment
+  const totalCost = mockTreatment.breakdown?.reduce((sum: number, item: any) => sum + item.cost, 0) || 0
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 animate-fade-in">

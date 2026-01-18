@@ -18,6 +18,8 @@ import {
   Calendar,
   Tag,
 } from 'lucide-react'
+import { healthWalletService } from '@/services/health-wallet.service'
+import { toast } from 'sonner'
 
 type UploadMethod = 'file' | 'camera' | 'fhir'
 type DocumentType = 'lab' | 'imaging' | 'prescription' | 'discharge' | 'vaccination' | 'other'
@@ -91,16 +93,50 @@ export default function UploadRecords() {
   }
 
   const handleSubmit = async () => {
-    setUploading(true)
-    // Simulate upload progress
-    for (let i = 0; i <= 100; i += 10) {
-      await new Promise(resolve => setTimeout(resolve, 200))
-      setUploadProgress(i)
+    try {
+      setUploading(true)
+      setUploadProgress(10)
+
+      // Get the actual file from the input
+      const fileInput = document.getElementById('file-input') as HTMLInputElement
+      if (!fileInput?.files || fileInput.files.length === 0) {
+        toast.error('Please select files to upload')
+        setUploading(false)
+        return
+      }
+
+      setUploadProgress(30)
+
+      // Upload each file
+      for (let i = 0; i < fileInput.files.length; i++) {
+        const file = fileInput.files[i]
+        const formData = new FormData()
+        formData.append('file', file)
+        formData.append('category', documentType)
+        formData.append('documentDate', documentDate)
+        formData.append('provider', provider)
+        formData.append('description', description)
+        formData.append('tags', JSON.stringify(tags))
+        formData.append('anchorOnBlockchain', String(anchorOnBlockchain))
+        formData.append('availableForInsurance', String(availableForInsurance))
+
+        setUploadProgress(50 + (i / fileInput.files.length) * 30)
+
+        await healthWalletService.uploadRecord(formData)
+      }
+
+      setUploadProgress(100)
+      toast.success('Records uploaded successfully!')
+
+      setTimeout(() => {
+        navigate('/health-wallet')
+      }, 500)
+    } catch (error: any) {
+      console.error('Failed to upload records:', error)
+      toast.error('Failed to upload records')
+      setUploading(false)
+      setUploadProgress(0)
     }
-    // Navigate back after upload
-    setTimeout(() => {
-      navigate('/health-wallet')
-    }, 500)
   }
 
   const formatFileSize = (bytes: number) => {

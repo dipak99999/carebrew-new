@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { cn, getRelativeTime } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -14,6 +14,8 @@ import {
   Trash2,
   Check,
 } from 'lucide-react'
+import { notificationsService } from '@/services/notifications.service'
+import { toast } from 'sonner'
 
 type NotificationType = 'all' | 'appointments' | 'documents' | 'messages' | 'billing'
 
@@ -28,53 +30,7 @@ interface Notification {
   actionLink?: string
 }
 
-const mockNotifications: Notification[] = [
-  {
-    id: '1',
-    type: 'appointment',
-    title: 'Appointment Reminder',
-    description: 'Your consultation with Dr. Patel is tomorrow at 10 AM IST',
-    timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-    unread: true,
-    actionLabel: 'View Appointment',
-  },
-  {
-    id: '2',
-    type: 'document',
-    title: 'Document Request',
-    description: 'Apollo Hospital needs your CT scan report for pre-surgery assessment',
-    timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
-    unread: true,
-    actionLabel: 'Upload Now',
-  },
-  {
-    id: '3',
-    type: 'billing',
-    title: 'Insurance Claim Approved',
-    description: 'Your claim #INS-2024-001 has been approved for $8,750',
-    timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-    unread: false,
-    actionLabel: 'View Details',
-  },
-  {
-    id: '4',
-    type: 'message',
-    title: 'New Message',
-    description: 'Dr. Rajesh Patel sent you a message about your treatment plan',
-    timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    unread: false,
-    actionLabel: 'Read Message',
-  },
-  {
-    id: '5',
-    type: 'treatment',
-    title: 'Treatment Update',
-    description: 'Apollo Hospital has updated your treatment proposal',
-    timestamp: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-    unread: false,
-    actionLabel: 'View Update',
-  },
-]
+// Notifications will be loaded from API
 
 const typeIcons = {
   appointment: Calendar,
@@ -93,8 +49,26 @@ const typeColors = {
 }
 
 export default function Notifications() {
-  const [notifications, setNotifications] = useState(mockNotifications)
+  const [notifications, setNotifications] = useState<Notification[]>([])
   const [activeTab, setActiveTab] = useState<NotificationType>('all')
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    loadNotifications()
+  }, [])
+
+  const loadNotifications = async () => {
+    try {
+      setLoading(true)
+      const data = await notificationsService.getNotifications()
+      setNotifications(data)
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load notifications:', error)
+      toast.error('Failed to load notifications')
+      setLoading(false)
+    }
+  }
 
   const unreadCount = notifications.filter(n => n.unread).length
 
@@ -107,18 +81,46 @@ export default function Notifications() {
     return true
   })
 
-  const markAllAsRead = () => {
-    setNotifications(notifications.map(n => ({ ...n, unread: false })))
+  const markAllAsRead = async () => {
+    try {
+      await notificationsService.markAllAsRead()
+      setNotifications(notifications.map(n => ({ ...n, unread: false })))
+      toast.success('All notifications marked as read')
+    } catch (error: any) {
+      console.error('Failed to mark all as read:', error)
+      toast.error('Failed to mark notifications as read')
+    }
   }
 
-  const markAsRead = (id: string) => {
-    setNotifications(notifications.map(n =>
-      n.id === id ? { ...n, unread: false } : n
-    ))
+  const markAsRead = async (id: string) => {
+    try {
+      await notificationsService.markAsRead(id)
+      setNotifications(notifications.map(n =>
+        n.id === id ? { ...n, unread: false } : n
+      ))
+    } catch (error: any) {
+      console.error('Failed to mark as read:', error)
+      toast.error('Failed to mark notification as read')
+    }
   }
 
-  const deleteNotification = (id: string) => {
-    setNotifications(notifications.filter(n => n.id !== id))
+  const deleteNotification = async (id: string) => {
+    try {
+      await notificationsService.deleteNotification(id)
+      setNotifications(notifications.filter(n => n.id !== id))
+      toast.success('Notification deleted')
+    } catch (error: any) {
+      console.error('Failed to delete notification:', error)
+      toast.error('Failed to delete notification')
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
   }
 
   return (

@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Platform Overview - CareBrew+</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; }
+
+        header {
+            background: white;
+            padding: 50px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 3.5em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+        }
+
+        .tagline {
+            font-size: 1.4em;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .section {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .section-title {
+            font-size: 2.5em;
+            color: #667eea;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 30px;
+            border-radius: 15px;
+            border-left: 5px solid #667eea;
+        }
+
+        .card h3 {
+            color: #333;
+            font-size: 1.8em;
+            margin-bottom: 15px;
+        }
+
+        .card p {
+            color: #555;
+            line-height: 1.8;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .stat-number {
+            font-size: 3.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            font-size: 1.1em;
+            opacity: 0.95;
+        }
+
+        .tech-stack {
+            background: #f5f7fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .tech-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            margin: 5px;
+            font-weight: 500;
+        }
+
+        .architecture-diagram {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            margin: 30px 0;
+            border: 2px solid #667eea;
+        }
+
+        .layer {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 25px;
+            margin: 15px 0;
+            border-radius: 10px;
+            border-left: 5px solid #667eea;
+        }
+
+        .layer h4 {
+            color: #667eea;
+            font-size: 1.5em;
+            margin-bottom: 15px;
+        }
+
+        .layer-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .layer-item {
+            background: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+            flex: 1 1 200px;
+        }
+
+        .arrow-down {
+            text-align: center;
+            font-size: 3em;
+            color: #667eea;
+            margin: 15px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 25px 0;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        .feature-list {
+            list-style: none;
+            margin-top: 20px;
+        }
+
+        .feature-list li {
+            padding: 12px 0;
+            padding-left: 30px;
+            position: relative;
+            font-size: 1.05em;
+        }
+
+        .feature-list li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+            font-size: 1.5em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">← Back to Home</a>
+
+        <header>
+            <h1>🏥 CareBrew+ Platform</h1>
+            <p class="tagline">Blockchain-Powered Healthcare Platform for Medical Tourism</p>
+            <p style="color: #999; margin-top: 10px; font-size: 1.1em;">
+                Bridging Healthcare Across Borders with Trust, Transparency, and Technology
+            </p>
+        </header>
+
+        <!-- Problem Statement -->
+        <div class="section">
+            <h2 class="section-title">🎯 Problem Statement</h2>
+
+            <div class="grid-2">
+                <div class="card">
+                    <h3>Primary Problem 1: Trust & Experience Gap</h3>
+                    <p>
+                        Foreign patients traveling for healthcare from countries with different healthcare
+                        infrastructures face significant barriers in verifying provider credentials, understanding
+                        treatment costs, and maintaining care continuity—leading to fear, fraud risk, and poor outcomes.
+                    </p>
+                </div>
+
+                <div class="card">
+                    <h3>Primary Problem 2: Data Interoperability</h3>
+                    <p>
+                        Medical records and health data cannot flow seamlessly between patients and healthcare
+                        systems—whether within a country or across borders—due to fragmented standards, incompatible
+                        formats, and lack of consent-driven data exchange mechanisms.
+                    </p>
+                </div>
+            </div>
+
+            <div style="margin-top: 40px;">
+                <h3 style="color: #667eea; font-size: 2em; margin-bottom: 20px;">Sub-Problems Breakdown</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Sub-Problem</th>
+                            <th>Description</th>
+                            <th>Impact</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1.1</td>
+                            <td>No reliable provider verification</td>
+                            <td>Cannot verify doctor licenses, hospital accreditations</td>
+                            <td>Patient fear, wrong choices</td>
+                        </tr>
+                        <tr>
+                            <td>1.2</td>
+                            <td>Hidden costs and surprise billing</td>
+                            <td>Opaque pricing, unexpected charges</td>
+                            <td>Financial stress</td>
+                        </tr>
+                        <tr>
+                            <td>1.3</td>
+                            <td>No post-treatment continuity</td>
+                            <td>Disconnected from doctor after returning home</td>
+                            <td>Poor outcomes</td>
+                        </tr>
+                        <tr>
+                            <td>1.4</td>
+                            <td>Insurance claim disputes</td>
+                            <td>Cannot prove what treatment was done</td>
+                            <td>Reimbursement denied</td>
+                        </tr>
+                        <tr>
+                            <td>2.1</td>
+                            <td>Incompatible medical record formats</td>
+                            <td>Different file types, systems don't communicate</td>
+                            <td>Repeated tests</td>
+                        </tr>
+                        <tr>
+                            <td>2.2</td>
+                            <td>No patient-controlled data sharing</td>
+                            <td>Don't know who accesses records</td>
+                            <td>Privacy concerns</td>
+                        </tr>
+                        <tr>
+                            <td>2.3</td>
+                            <td>No audit trail for medical events</td>
+                            <td>Cannot trace what happened when</td>
+                            <td>Accountability gap</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Solution Overview -->
+        <div class="section">
+            <h2 class="section-title">💡 CareBrew+ Solution</h2>
+
+            <p style="font-size: 1.2em; color: #555; margin-bottom: 30px;">
+                CareBrew+ provides a comprehensive blockchain-powered platform that addresses all healthcare coordination
+                challenges for cross-border patients through five key solution layers:
+            </p>
+
+            <div style="margin-top: 40px;">
+                <div class="layer">
+                    <h4>Layer 1: Trust Layer</h4>
+                    <p style="color: #666;">Provider verification through blockchain-anchored credentials</p>
+                    <div class="layer-content">
+                        <div class="layer-item">
+                            <strong>Credential Registry</strong><br>
+                            Blockchain-verified doctor licenses, hospital accreditations
+                        </div>
+                        <div class="layer-item">
+                            <strong>Outcome Metrics</strong><br>
+                            Transparent success rates and patient reviews
+                        </div>
+                        <div class="layer-item">
+                            <strong>Verifiable Profiles</strong><br>
+                            Public profiles with verification badges
+                        </div>
+                    </div>
+                </div>
+
+                <div class="arrow-down">⬇</div>
+
+                <div class="layer">
+                    <h4>Layer 2: Health Wallet</h4>
+                    <p style="color: #666;">FHIR-based patient-controlled medical record management</p>
+                    <div class="layer-content">
+                        <div class="layer-item">
+                            <strong>FHIR Standardization</strong><br>
+                            Universal healthcare data format (FHIR R4)
+                        </div>
+                        <div class="layer-item">
+                            <strong>Encrypted Storage</strong><br>
+                            AWS S3 + KMS encryption (AES-256)
+                        </div>
+                        <div class="layer-item">
+                            <strong>Consent Control</strong><br>
+                            Patient grants/revokes access with time limits
+                        </div>
+                        <div class="layer-item">
+                            <strong>Portable Records</strong><br>
+                            Access from anywhere, share with any provider
+                        </div>
+                    </div>
+                </div>
+
+                <div class="arrow-down">⬇</div>
+
+                <div class="layer">
+                    <h4>Layer 3: Smart Contracts</h4>
+                    <p style="color: #666;">Transparent treatment planning and cost breakdown</p>
+                    <div class="layer-content">
+                        <div class="layer-item">
+                            <strong>Cost Transparency</strong><br>
+                            Itemized breakdown anchored on blockchain
+                        </div>
+                        <div class="layer-item">
+                            <strong>Version Tracking</strong><br>
+                            All changes tracked with full history
+                        </div>
+                        <div class="layer-item">
+                            <strong>Digital Signatures</strong><br>
+                            Both patient and provider sign treatment agreement
+                        </div>
+                        <div class="layer-item">
+                            <strong>Blockchain Anchoring</strong><br>
+                            Immutable proof of agreement
+                        </div>
+                    </div>
+                </div>
+
+                <div class="arrow-down">⬇</div>
+
+                <div class="layer">
+                    <h4>Layer 4: Claims Anchoring</h4>
+                    <p style="color: #666;">Verifiable insurance claim proofs</p>
+                    <div class="layer-content">
+                        <div class="layer-item">
+                            <strong>Procedure Proof</strong><br>
+                            Blockchain timestamp of what was done
+                        </div>
+                        <div class="layer-item">
+                            <strong>Document Authentication</strong><br>
+                            Hash verification for all documents
+                        </div>
+                        <div class="layer-item">
+                            <strong>Fraud Prevention</strong><br>
+                            AI-powered anomaly detection
+                        </div>
+                        <div class="layer-item">
+                            <strong>Tamper-Proof Audit</strong><br>
+                            Complete immutable trail
+                        </div>
+                    </div>
+                </div>
+
+                <div class="arrow-down">⬇</div>
+
+                <div class="layer">
+                    <h4>Layer 5: Telehealth</h4>
+                    <p style="color: #666;">Post-care continuity and cross-border consultations</p>
+                    <div class="layer-content">
+                        <div class="layer-item">
+                            <strong>Follow-up Consults</strong><br>
+                            Scheduled video calls with original doctor
+                        </div>
+                        <div class="layer-item">
+                            <strong>Medication Tracking</strong><br>
+                            Reminders and prescription management
+                        </div>
+                        <div class="layer-item">
+                            <strong>Recovery Milestones</strong><br>
+                            Track progress against expected timeline
+                        </div>
+                        <div class="layer-item">
+                            <strong>Local Doctor Access</strong><br>
+                            Share records with home country physician
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Platform Stats -->
+        <div class="section">
+            <h2 class="section-title">📊 Platform Statistics</h2>
+
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <div class="stat-number">7</div>
+                    <div class="stat-label">User Portals</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">4</div>
+                    <div class="stat-label">Smart Contracts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">15+</div>
+                    <div class="stat-label">Microservices</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">100%</div>
+                    <div class="stat-label">Blockchain Verified</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">97%</div>
+                    <div class="stat-label">Faster Claims</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">70%</div>
+                    <div class="stat-label">Fewer Rejections</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Technology Stack -->
+        <div class="section">
+            <h2 class="section-title">🛠️ Technology Stack</h2>
+
+            <div class="tech-stack">
+                <h3 style="color: #667eea; margin-bottom: 15px;">Frontend</h3>
+                <span class="tech-badge">React 18</span>
+                <span class="tech-badge">TypeScript</span>
+                <span class="tech-badge">Vite 5</span>
+                <span class="tech-badge">Next.js 15</span>
+                <span class="tech-badge">Flutter</span>
+                <span class="tech-badge">Tailwind CSS</span>
+                <span class="tech-badge">shadcn/ui</span>
+                <span class="tech-badge">Radix UI</span>
+                <span class="tech-badge">Framer Motion</span>
+            </div>
+
+            <div class="tech-stack">
+                <h3 style="color: #667eea; margin-bottom: 15px;">Backend</h3>
+                <span class="tech-badge">NestJS</span>
+                <span class="tech-badge">MongoDB Atlas</span>
+                <span class="tech-badge">Redis</span>
+                <span class="tech-badge">Kafka</span>
+                <span class="tech-badge">RabbitMQ</span>
+                <span class="tech-badge">Kong API Gateway</span>
+                <span class="tech-badge">AWS S3</span>
+                <span class="tech-badge">AWS KMS</span>
+            </div>
+
+            <div class="tech-stack">
+                <h3 style="color: #667eea; margin-bottom: 15px;">Blockchain</h3>
+                <span class="tech-badge">Hyperledger Fabric</span>
+                <span class="tech-badge">Quorum (Enterprise Ethereum)</span>
+                <span class="tech-badge">Solidity / Chaincode</span>
+            </div>
+
+            <div class="tech-stack">
+                <h3 style="color: #667eea; margin-bottom: 15px;">Healthcare Standards</h3>
+                <span class="tech-badge">FHIR R4</span>
+                <span class="tech-badge">HL7 v2</span>
+                <span class="tech-badge">DICOM</span>
+                <span class="tech-badge">ICD-10</span>
+                <span class="tech-badge">CPT</span>
+            </div>
+
+            <div class="tech-stack">
+                <h3 style="color: #667eea; margin-bottom: 15px;">Security & Compliance</h3>
+                <span class="tech-badge">HIPAA</span>
+                <span class="tech-badge">GDPR</span>
+                <span class="tech-badge">AES-256 Encryption</span>
+                <span class="tech-badge">OAuth 2.0</span>
+                <span class="tech-badge">JWT</span>
+                <span class="tech-badge">2FA</span>
+            </div>
+
+            <div class="tech-stack">
+                <h3 style="color: #667eea; margin-bottom: 15px;">DevOps & Infrastructure</h3>
+                <span class="tech-badge">Docker</span>
+                <span class="tech-badge">Kubernetes</span>
+                <span class="tech-badge">AWS / GCP</span>
+                <span class="tech-badge">GitHub Actions</span>
+                <span class="tech-badge">Prometheus</span>
+                <span class="tech-badge">Grafana</span>
+                <span class="tech-badge">ELK Stack</span>
+            </div>
+        </div>
+
+        <!-- Key Benefits -->
+        <div class="section">
+            <h2 class="section-title">✨ Key Benefits</h2>
+
+            <div class="grid-2">
+                <div>
+                    <h3 style="color: #667eea; margin-bottom: 20px; font-size: 1.8em;">For Patients</h3>
+                    <ul class="feature-list">
+                        <li>Verified, blockchain-certified providers</li>
+                        <li>Complete control over medical records</li>
+                        <li>Transparent, itemized pricing</li>
+                        <li>Care continuity after returning home</li>
+                        <li>Fast, fraud-proof insurance claims</li>
+                        <li>Secure video consultations</li>
+                        <li>Multi-language support</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3 style="color: #667eea; margin-bottom: 20px; font-size: 1.8em;">For Providers</h3>
+                    <ul class="feature-list">
+                        <li>Access to complete patient history</li>
+                        <li>Blockchain-verified credentials</li>
+                        <li>Digital treatment workflows</li>
+                        <li>Built-in consultation tools</li>
+                        <li>Qualified international patient leads</li>
+                        <li>Reduced administrative burden</li>
+                        <li>Compliance automation</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3 style="color: #667eea; margin-bottom: 20px; font-size: 1.8em;">For Insurance Companies</h3>
+                    <ul class="feature-list">
+                        <li>Verifiable claim proofs (blockchain)</li>
+                        <li>AI-powered fraud detection</li>
+                        <li>97% faster claim processing</li>
+                        <li>70% fewer rejections</li>
+                        <li>Standardized documentation (FHIR)</li>
+                        <li>Real-time provider verification</li>
+                        <li>Significant cost savings</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3 style="color: #667eea; margin-bottom: 20px; font-size: 1.8em;">For Medical Tourism Agencies</h3>
+                    <ul class="feature-list">
+                        <li>Verified hospital partner network</li>
+                        <li>End-to-end case management tools</li>
+                        <li>Travel & logistics coordination</li>
+                        <li>Automated commission tracking</li>
+                        <li>Multi-hospital comparison</li>
+                        <li>24/7 support infrastructure</li>
+                        <li>Better patient satisfaction</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Success Metrics -->
+        <div class="section">
+            <h2 class="section-title">🎯 Success Metrics</h2>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>Current Baseline</th>
+                        <th>Target with CareBrew+</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Provider Verification Time</strong></td>
+                        <td>Days/Weeks</td>
+                        <td>Instant (< 2 seconds)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Record Collection Time</strong></td>
+                        <td>1-2 weeks</td>
+                        <td>Same day</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Cost Transparency</strong></td>
+                        <td>Low (hidden fees common)</td>
+                        <td>100% itemized</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Claim Rejection Rate</strong></td>
+                        <td>30-40%</td>
+                        <td>< 10%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Claim Processing Time</strong></td>
+                        <td>30-45 days</td>
+                        <td>1-2 days</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Follow-up Completion</strong></td>
+                        <td>< 20%</td>
+                        <td>> 80%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Patient Satisfaction</strong></td>
+                        <td>Variable</td>
+                        <td>> 90%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Fraud Detection</strong></td>
+                        <td>Reactive</td>
+                        <td>Proactive (99% accuracy)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Competitive Advantage -->
+        <div class="section">
+            <h2 class="section-title">🏆 Competitive Advantage</h2>
+
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 40px; border-radius: 15px; margin-top: 30px;">
+                <h3 style="font-size: 2em; margin-bottom: 30px; text-align: center;">Why CareBrew+ is Different</h3>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px;">
+                    <div style="background: rgba(255,255,255,0.15); padding: 30px; border-radius: 10px;">
+                        <h4 style="font-size: 1.5em; margin-bottom: 15px;">🔗 Blockchain-First</h4>
+                        <p>First healthcare platform to use blockchain for complete trust infrastructure - not just marketing</p>
+                    </div>
+
+                    <div style="background: rgba(255,255,255,0.15); padding: 30px; border-radius: 10px;">
+                        <h4 style="font-size: 1.5em; margin-bottom: 15px;">🌐 Complete Ecosystem</h4>
+                        <p>7 integrated portals covering all stakeholders - patients, providers, agencies, and insurers</p>
+                    </div>
+
+                    <div style="background: rgba(255,255,255,0.15); padding: 30px; border-radius: 10px;">
+                        <h4 style="font-size: 1.5em; margin-bottom: 15px;">📊 FHIR-Native</h4>
+                        <p>Built on FHIR R4 standard from day one - true healthcare data interoperability</p>
+                    </div>
+
+                    <div style="background: rgba(255,255,255,0.15); padding: 30px; border-radius: 10px;">
+                        <h4 style="font-size: 1.5em; margin-bottom: 15px;">🛡️ Fraud-Proof Claims</h4>
+                        <p>AI + blockchain combination makes insurance fraud virtually impossible</p>
+                    </div>
+
+                    <div style="background: rgba(255,255,255,0.15); padding: 30px; border-radius: 10px;">
+                        <h4 style="font-size: 1.5em; margin-bottom: 15px;">🔒 Patient-Controlled</h4>
+                        <p>True patient ownership and control of medical data with granular consent</p>
+                    </div>
+
+                    <div style="background: rgba(255,255,255,0.15); padding: 30px; border-radius: 10px;">
+                        <h4 style="font-size: 1.5em; margin-bottom: 15px;">⚡ Real-Time Verification</h4>
+                        <p>Instant credential and document verification through blockchain - no delays</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Implementation Roadmap -->
+        <div class="section">
+            <h2 class="section-title">🗺️ Implementation Roadmap</h2>
+
+            <div style="margin-top: 30px;">
+                <div class="layer">
+                    <h4>Phase 1: Foundation (Months 1-3)</h4>
+                    <div class="layer-content">
+                        <div class="layer-item">Patient Portal (Mobile + Web)</div>
+                        <div class="layer-item">Health Wallet with record upload</div>
+                        <div class="layer-item">Basic provider search</div>
+                        <div class="layer-item">Messaging system</div>
+                        <div class="layer-item">Blockchain infrastructure setup</div>
+                    </div>
+                </div>
+
+                <div class="layer">
+                    <h4>Phase 2: Trust Layer (Months 4-6)</h4>
+                    <div class="layer-content">
+                        <div class="layer-item">Blockchain credential verification</div>
+                        <div class="layer-item">Provider profiles with credentials</div>
+                        <div class="layer-item">Hospital onboarding</div>
+                        <div class="layer-item">Doctor Portal launch</div>
+                        <div class="layer-item">Hospital Admin Portal launch</div>
+                    </div>
+                </div>
+
+                <div class="layer">
+                    <h4>Phase 3: Treatment Workflow (Months 7-9)</h4>
+                    <div class="layer-content">
+                        <div class="layer-item">Treatment proposal system</div>
+                        <div class="layer-item">Cost builder</div>
+                        <div class="layer-item">Smart contract integration</div>
+                        <div class="layer-item">Digital consent</div>
+                        <div class="layer-item">Agency Portal launch</div>
+                    </div>
+                </div>
+
+                <div class="layer">
+                    <h4>Phase 4: Insurance & Analytics (Months 10-12)</h4>
+                    <div class="layer-content">
+                        <div class="layer-item">Claims management</div>
+                        <div class="layer-item">Blockchain proof generation</div>
+                        <div class="layer-item">Fraud detection (AI)</div>
+                        <div class="layer-item">Insurance Portal launch</div>
+                        <div class="layer-item">Analytics dashboards</div>
+                        <div class="layer-item">Super Admin Portal complete</div>
+                    </div>
+                </div>
+
+                <div class="layer">
+                    <h4>Phase 5: Advanced Features (Months 13+)</h4>
+                    <div class="layer-content">
+                        <div class="layer-item">Video consultations</div>
+                        <div class="layer-item">AI document classification</div>
+                        <div class="layer-item">Multi-language support</div>
+                        <div class="layer-item">Advanced analytics</div>
+                        <div class="layer-item">Mobile app enhancements</div>
+                        <div class="layer-item">API marketplace</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

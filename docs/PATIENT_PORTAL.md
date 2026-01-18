@@ -268,4 +268,4 @@
 - Modern browsers (Chrome, Firefox, Safari, Edge)
 - Responsive design
 - WebRTC for video consultations
-- Progressive Web App (PWA) support
+- Progressive Web App (PWA) support=

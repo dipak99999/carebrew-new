@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
+import { notificationsService } from '@/services/notifications.service'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -65,11 +67,86 @@ export default function Settings() {
   const [selectedCurrency, setSelectedCurrency] = useState('USD')
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [vibrationEnabled, setVibrationEnabled] = useState(true)
+  const [loading, setLoading] = useState(true)
 
-  const toggleNotification = (id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, enabled: !n.enabled } : n))
+  useEffect(() => {
+    loadPreferences()
+  }, [])
+
+  const loadPreferences = async () => {
+    try {
+      setLoading(true)
+      const prefs = await notificationsService.getPreferences()
+
+      // Update notification settings from backend
+      if (prefs) {
+        const updatedNotifications = notifications.map(n => ({
+          ...n,
+          enabled: (prefs as any)[n.id] !== false
+        }))
+        setNotifications(updatedNotifications)
+      }
+
+      // Load other preferences from localStorage
+      const savedLanguage = localStorage.getItem('language')
+      const savedCurrency = localStorage.getItem('currency')
+      const savedSound = localStorage.getItem('soundEnabled')
+      const savedVibration = localStorage.getItem('vibrationEnabled')
+
+      if (savedLanguage) setSelectedLanguage(savedLanguage)
+      if (savedCurrency) setSelectedCurrency(savedCurrency)
+      if (savedSound) setSoundEnabled(savedSound === 'true')
+      if (savedVibration) setVibrationEnabled(savedVibration === 'true')
+
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load preferences:', error)
+      setLoading(false)
+    }
+  }
+
+  const toggleNotification = async (id: string) => {
+    const updatedNotifications = notifications.map((n) =>
+      n.id === id ? { ...n, enabled: !n.enabled } : n
     )
+    setNotifications(updatedNotifications)
+
+    // Save to backend
+    try {
+      const prefsToSave = updatedNotifications.reduce((acc, n) => ({
+        ...acc,
+        [n.id]: n.enabled
+      }), {})
+
+      await notificationsService.updatePreferences(prefsToSave)
+    } catch (error: any) {
+      console.error('Failed to save notification preferences:', error)
+      toast.error('Failed to save preferences')
+    }
+  }
+
+  const handleLanguageChange = (lang: string) => {
+    setSelectedLanguage(lang)
+    localStorage.setItem('language', lang)
+    toast.success('Language preference saved')
+  }
+
+  const handleCurrencyChange = (curr: string) => {
+    setSelectedCurrency(curr)
+    localStorage.setItem('currency', curr)
+    toast.success('Currency preference saved')
+  }
+
+  const handleSoundToggle = () => {
+    const newValue = !soundEnabled
+    setSoundEnabled(newValue)
+    localStorage.setItem('soundEnabled', String(newValue))
+  }
+
+  const handleVibrationToggle = () => {
+    const newValue = !vibrationEnabled
+    setVibrationEnabled(newValue)
+    localStorage.setItem('vibrationEnabled', String(newValue))
   }
 
   return (

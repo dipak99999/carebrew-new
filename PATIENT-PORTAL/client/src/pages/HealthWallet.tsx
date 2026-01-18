@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { cn, formatDate, truncateHash } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -33,6 +33,8 @@ import {
   ChevronRight,
   FolderHeart,
 } from 'lucide-react'
+import { healthWalletService } from '@/services/health-wallet.service'
+import { toast } from 'sonner'
 
 type RecordCategory = 'all' | 'lab' | 'imaging' | 'prescription' | 'discharge' | 'vaccination'
 
@@ -57,95 +59,7 @@ const categories = [
   { id: 'vaccination', label: 'Vaccination', icon: Syringe, count: 1 },
 ]
 
-const mockRecords: MedicalRecord[] = [
-  {
-    id: '1',
-    name: 'Complete Blood Count (CBC)',
-    category: 'lab',
-    provider: 'Apollo Diagnostics',
-    date: '2024-01-15',
-    verified: true,
-    blockchainHash: '0x8f2a3b1c9d4e5f6a7b8c9d0e1f2a3b4c',
-    fileType: 'PDF',
-    fileSize: '245 KB',
-  },
-  {
-    id: '2',
-    name: 'Chest X-Ray',
-    category: 'imaging',
-    provider: 'City Hospital Radiology',
-    date: '2024-01-10',
-    verified: true,
-    blockchainHash: '0x7c1b9a2d8e3f4a5b6c7d8e9f0a1b2c3d',
-    fileType: 'DICOM',
-    fileSize: '2.4 MB',
-  },
-  {
-    id: '3',
-    name: 'Lipid Panel',
-    category: 'lab',
-    provider: 'Apollo Diagnostics',
-    date: '2024-01-05',
-    verified: true,
-    blockchainHash: '0x6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a',
-    fileType: 'PDF',
-    fileSize: '189 KB',
-  },
-  {
-    id: '4',
-    name: 'ECG Report',
-    category: 'lab',
-    provider: 'Heart Care Center',
-    date: '2024-01-01',
-    verified: true,
-    blockchainHash: '0x5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f',
-    fileType: 'PDF',
-    fileSize: '156 KB',
-  },
-  {
-    id: '5',
-    name: 'MRI Brain Scan',
-    category: 'imaging',
-    provider: 'Neuro Imaging Center',
-    date: '2023-12-20',
-    verified: true,
-    blockchainHash: '0x4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e',
-    fileType: 'DICOM',
-    fileSize: '15.6 MB',
-  },
-  {
-    id: '6',
-    name: 'Metformin Prescription',
-    category: 'prescription',
-    provider: 'Dr. Ahmed Hassan',
-    date: '2023-12-15',
-    verified: false,
-    fileType: 'PDF',
-    fileSize: '98 KB',
-  },
-  {
-    id: '7',
-    name: 'COVID-19 Vaccination Certificate',
-    category: 'vaccination',
-    provider: 'Ministry of Health',
-    date: '2023-06-10',
-    verified: true,
-    blockchainHash: '0x3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d',
-    fileType: 'PDF',
-    fileSize: '125 KB',
-  },
-  {
-    id: '8',
-    name: 'Hospital Discharge Summary',
-    category: 'discharge',
-    provider: 'Apollo Hospital Chennai',
-    date: '2023-05-20',
-    verified: true,
-    blockchainHash: '0x2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d',
-    fileType: 'PDF',
-    fileSize: '456 KB',
-  },
-]
+// Categories will be dynamically calculated from records
 
 const categoryIcons: Record<string, React.ElementType> = {
   lab: TestTube,
@@ -168,13 +82,55 @@ export default function HealthWallet() {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<RecordCategory>('all')
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list')
+  const [records, setRecords] = useState<MedicalRecord[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const filteredRecords = mockRecords.filter(record => {
+  useEffect(() => {
+    loadRecords()
+  }, [])
+
+  const loadRecords = async () => {
+    try {
+      setLoading(true)
+      const data = await healthWalletService.getRecords()
+      setRecords(data)
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load records:', error)
+      toast.error('Failed to load medical records')
+      setLoading(false)
+    }
+  }
+
+  const filteredRecords = records.filter(record => {
     const matchesSearch = record.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          record.provider.toLowerCase().includes(searchQuery.toLowerCase())
     const matchesCategory = selectedCategory === 'all' || record.category === selectedCategory
     return matchesSearch && matchesCategory
   })
+
+  // Calculate category counts dynamically
+  const categoryCounts = {
+    all: records.length,
+    lab: records.filter(r => r.category === 'lab').length,
+    imaging: records.filter(r => r.category === 'imaging').length,
+    prescription: records.filter(r => r.category === 'prescription').length,
+    discharge: records.filter(r => r.category === 'discharge').length,
+    vaccination: records.filter(r => r.category === 'vaccination').length,
+  }
+
+  const updatedCategories = categories.map(cat => ({
+    ...cat,
+    count: categoryCounts[cat.id as keyof typeof categoryCounts] || 0,
+  }))
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -234,7 +190,7 @@ export default function HealthWallet() {
 
       {/* Categories */}
       <div className="flex gap-2 overflow-x-auto pb-2">
-        {categories.map((category) => {
+        {updatedCategories.map((category) => {
           const Icon = category.icon
           const isActive = selectedCategory === category.id
           return (

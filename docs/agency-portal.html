@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agency Portal - CareBrew+ Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .portal-header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            color: white;
+        }
+
+        .portal-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+        .portal-header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .portal-type {
+            font-size: 1.2em;
+            opacity: 0.9;
+            margin-bottom: 20px;
+        }
+
+        .portal-description {
+            font-size: 1.1em;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.8;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 40px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            color: white;
+        }
+
+        .stat-number {
+            font-size: 3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .section {
+            margin: 50px 0;
+        }
+
+        .section-title {
+            font-size: 2.5em;
+            color: #667eea;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 4px solid #667eea;
+        }
+
+        .section-subtitle {
+            font-size: 2em;
+            color: #764ba2;
+            margin: 30px 0 20px 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #764ba2;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin: 30px 0;
+        }
+
+        .card {
+            background: #f8f9ff;
+            padding: 25px;
+            border-radius: 12px;
+            border-left: 5px solid #667eea;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        }
+
+        .card-icon {
+            font-size: 2.5em;
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 1.4em;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .card-description {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .feature-section {
+            background: #f8f9ff;
+            padding: 30px;
+            border-radius: 15px;
+            margin: 30px 0;
+            border: 2px solid #667eea;
+        }
+
+        .feature-title {
+            font-size: 1.8em;
+            color: #667eea;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .feature-icon {
+            font-size: 1.5em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        tr:hover {
+            background: #f8f9ff;
+        }
+
+        .workflow-container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin: 20px 0;
+            border: 2px solid #764ba2;
+        }
+
+        .workflow-title {
+            font-size: 1.4em;
+            color: #764ba2;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .workflow-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .workflow-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 15px;
+            background: #f8f9ff;
+            border-radius: 8px;
+            border-left: 4px solid #764ba2;
+        }
+
+        .step-number {
+            background: #764ba2;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .step-description {
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .interaction-box {
+            background: #fff4e6;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 5px solid #ff9800;
+        }
+
+        .interaction-title {
+            font-weight: bold;
+            color: #ff9800;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .interaction-list {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .interaction-list li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+            color: #666;
+        }
+
+        .interaction-list li:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: #ff9800;
+            font-weight: bold;
+        }
+
+        .problem-solution {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+            padding: 25px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .problem {
+            padding: 20px;
+            background: #ffebee;
+            border-radius: 10px;
+            border-left: 5px solid #f44336;
+        }
+
+        .solution {
+            padding: 20px;
+            background: #e8f5e9;
+            border-radius: 10px;
+            border-left: 5px solid #4caf50;
+        }
+
+        .problem-title, .solution-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .problem-title {
+            color: #f44336;
+        }
+
+        .solution-title {
+            color: #4caf50;
+        }
+
+        .tech-stack {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .tech-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #667eea;
+            text-align: center;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin: 30px 0;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: transform 0.3s;
+        }
+
+        .back-link:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin: 3px;
+        }
+
+        .status-p0 { background: #ffebee; color: #d32f2f; }
+        .status-p1 { background: #fff3e0; color: #f57c00; }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            padding: 25px;
+            border-radius: 12px;
+            margin: 20px 0;
+            border: 2px solid #667eea;
+        }
+
+        ul.feature-list {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        ul.feature-list li {
+            padding: 10px 0;
+            padding-left: 30px;
+            position: relative;
+            color: #333;
+        }
+
+        ul.feature-list li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #4caf50;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .checklist {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+
+        .checklist-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checklist-item:last-child {
+            border-bottom: none;
+        }
+
+        .checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #667eea;
+            border-radius: 4px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">← Back to Documentation Hub</a>
+
+        <div class="portal-header">
+            <div class="portal-icon">✈️</div>
+            <h1>Agency Portal</h1>
+            <div class="portal-type">Web Dashboard for Medical Tourism Coordinators</div>
+            <p class="portal-description">
+                Comprehensive platform for medical tourism agencies to manage patient journeys, coordinate with partner hospitals,
+                handle travel logistics, and track commissions. Streamline operations from initial inquiry through post-treatment
+                follow-up with unified patient management and transparent hospital network access.
+            </p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">9</div>
+                <div class="stat-label">Core Feature Modules</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">12</div>
+                <div class="stat-label">Patient Journey Stages</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">100%</div>
+                <div class="stat-label">End-to-End Visibility</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">6</div>
+                <div class="stat-label">Revenue Streams</div>
+            </div>
+        </div>
+
+        <!-- Target Users Section -->
+        <div class="section">
+            <h2 class="section-title">👥 Target Users</h2>
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-icon">🌍</div>
+                    <div class="card-title">Medical Tourism Agencies</div>
+                    <div class="card-description">
+                        Full-service medical tourism companies managing complete patient journeys
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🤝</div>
+                    <div class="card-title">Healthcare Facilitators</div>
+                    <div class="card-description">
+                        Organizations connecting patients with international healthcare providers
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">👔</div>
+                    <div class="card-title">International Patient Coordinators</div>
+                    <div class="card-description">
+                        Professional coordinators managing cross-border medical travel
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">✈️</div>
+                    <div class="card-title">Travel & Logistics Coordinators</div>
+                    <div class="card-description">
+                        Teams managing visa, flights, accommodation, and local transportation
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">⚙️</div>
+                    <div class="card-title">Agency Operations Managers</div>
+                    <div class="card-description">
+                        Managers overseeing multi-patient operations and hospital partnerships
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Core Features Section -->
+        <div class="section">
+            <h2 class="section-title">⚡ Core Features</h2>
+
+            <!-- Feature 1: Dashboard -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">🏠</span>
+                    1. Dashboard & Overview
+                </h3>
+                <p><strong>Overview:</strong> Centralized command center showing active patient journeys, pending bookings, revenue, and pipeline summary at a glance.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Dashboard Metrics:</h4>
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-title">Active Patient Journeys</div>
+                        <div class="card-description">Patients currently in various stages of treatment journey</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">New Inquiries This Week</div>
+                        <div class="card-description">Fresh patient inquiries requiring attention</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Pending Proposals</div>
+                        <div class="card-description">Awaiting hospital responses or patient decisions</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Upcoming Patient Arrivals</div>
+                        <div class="card-description">Patients scheduled to arrive for treatment</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Revenue (Monthly/Yearly)</div>
+                        <div class="card-description">Total revenue generated from all services</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Commission Earned</div>
+                        <div class="card-description">Commission from hospital partnerships</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Patient Satisfaction Score</div>
+                        <div class="card-description">Average satisfaction rating across all patients</div>
+                    </div>
+                </div>
+
+                <div class="interaction-box">
+                    <div class="interaction-title">🔔 Dashboard Alerts</div>
+                    <ul class="interaction-list">
+                        <li><strong>Patient Requests:</strong> New inquiries requiring immediate attention</li>
+                        <li><strong>Hospital Responses:</strong> Proposals received from partner hospitals</li>
+                        <li><strong>Travel Deadlines:</strong> Upcoming visa applications, flight bookings</li>
+                        <li><strong>Payment Reminders:</strong> Pending patient payments or hospital settlements</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 2: Patient Management -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">👥</span>
+                    2. Patient Management
+                </h3>
+                <p><strong>Overview:</strong> Complete patient lifecycle management from initial inquiry through case closure, with document collection and coordinator assignment.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Patient Management Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>All Patients</strong></td>
+                            <td>Comprehensive list of all agency's patients with filtering</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Add Patient</strong></td>
+                            <td>Register new patient with contact and medical information</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Patient Journey Tracker</strong></td>
+                            <td>Track end-to-end journey across 12 stages with visual timeline</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Document Collection</strong></td>
+                            <td>Gather and organize patient medical records</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Assign Coordinator</strong></td>
+                            <td>Allocate internal coordinator to manage patient case</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Patient Journey - 12 Stages:</h4>
+                <div class="workflow-steps">
+                    <div class="workflow-step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-title">Initial Inquiry</div>
+                            <div class="step-description">Patient reaches out via web, call, or email</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-title">Requirements Gathering</div>
+                            <div class="step-description">Collect medical needs, budget, timeline preferences</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-title">Hospital Matching</div>
+                            <div class="step-description">Identify suitable partner hospitals based on requirements</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <div class="step-title">Proposal Review</div>
+                            <div class="step-description">Receive and compare proposals from multiple hospitals</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">5</div>
+                        <div class="step-content">
+                            <div class="step-title">Booking Confirmed</div>
+                            <div class="step-description">Patient selects hospital; booking confirmed</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">6</div>
+                        <div class="step-content">
+                            <div class="step-title">Travel Arrangements</div>
+                            <div class="step-description">Visa, flights, accommodation, local transport coordination</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">7</div>
+                        <div class="step-content">
+                            <div class="step-title">Pre-Arrival</div>
+                            <div class="step-description">Final preparations, send arrival instructions</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">8</div>
+                        <div class="step-content">
+                            <div class="step-title">In-Country (Treatment)</div>
+                            <div class="step-description">Patient arrives, undergoes treatment, agency provides support</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">9</div>
+                        <div class="step-content">
+                            <div class="step-title">Post-Treatment Recovery</div>
+                            <div class="step-description">Recovery period before return travel</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">10</div>
+                        <div class="step-content">
+                            <div class="step-title">Return Travel</div>
+                            <div class="step-description">Coordinate return flight and journey home</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">11</div>
+                        <div class="step-content">
+                            <div class="step-title">Follow-Up Care</div>
+                            <div class="step-description">Remote monitoring and support post-return</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">12</div>
+                        <div class="step-content">
+                            <div class="step-title">Case Closed</div>
+                            <div class="step-description">Successful journey completion; collect feedback</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="interaction-box">
+                    <div class="interaction-title">🔗 Cross-Portal Interactions</div>
+                    <ul class="interaction-list">
+                        <li><strong>With Patient Portal:</strong> Patients registered via agency link; agency can track patient activity</li>
+                        <li><strong>With Hospital Portal:</strong> Submit inquiries, receive proposals, coordinate admissions</li>
+                        <li><strong>With Doctor Portal:</strong> Facilitate patient-doctor communication, schedule consultations</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 3: Hospital Network -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">🏥</span>
+                    3. Hospital Network & Partner Management
+                </h3>
+                <p><strong>Overview:</strong> Access to verified partner hospital network with profiles, credentials, pricing, and ability to submit inquiries on behalf of patients.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Hospital Network Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Partner Hospitals</strong></td>
+                            <td>List of all partner hospitals with filtering by specialty, location</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Hospital Profiles</strong></td>
+                            <td>View detailed profiles: credentials, specialties, doctors, pricing</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Send Inquiry</strong></td>
+                            <td>Submit treatment request on patient's behalf to selected hospitals</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Compare Hospitals</strong></td>
+                            <td>Side-by-side comparison of multiple hospitals</td>
+                            <td><span class="status-badge status-p1">P1</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Hospital Profile Information:</h4>
+                <div class="highlight-box">
+                    <ul class="feature-list">
+                        <li><strong>Hospital Profile & Accreditations:</strong> JCI, NABH, ISO certifications with blockchain verification</li>
+                        <li><strong>Specialties Offered:</strong> Cardiac, Orthopedic, Oncology, Cosmetic, Fertility, etc.</li>
+                        <li><strong>Doctor Profiles:</strong> Browse affiliated doctors with credentials and experience</li>
+                        <li><strong>Procedure Pricing:</strong> Transparent pricing for common procedures</li>
+                        <li><strong>Success Rates:</strong> Treatment success statistics and outcome metrics</li>
+                        <li><strong>Patient Reviews:</strong> Ratings and testimonials from previous patients</li>
+                        <li><strong>Commission Structure:</strong> Agency commission rates for referrals</li>
+                        <li><strong>Contact Persons:</strong> Dedicated coordinators for agency partnerships</li>
+                    </ul>
+                </div>
+
+                <div class="workflow-container">
+                    <div class="workflow-title">📋 Submitting Hospital Inquiry on Patient's Behalf</div>
+                    <div class="workflow-steps">
+                        <div class="workflow-step">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <div class="step-description">Gather patient medical records and requirements</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <div class="step-description">Browse partner hospital network and filter by specialty</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <div class="step-description">Select 2-3 suitable hospitals for comparison</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <div class="step-description">Submit inquiry with patient details and medical documents</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">5</div>
+                            <div class="step-content">
+                                <div class="step-description">Receive proposals from hospitals within 48-72 hours</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">6</div>
+                            <div class="step-content">
+                                <div class="step-description">Compare proposals and present options to patient</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature 4: Treatment Coordination -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">📋</span>
+                    4. Treatment Coordination
+                </h3>
+                <p><strong>Overview:</strong> Manage all treatment requests, track hospital proposals, monitor patient decisions, and coordinate treatment scheduling.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Treatment Coordination Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Treatment Requests</strong></td>
+                            <td>All outgoing requests to hospitals with status tracking</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Proposals Received</strong></td>
+                            <td>Hospital responses with treatment plans and pricing</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Patient Approvals</strong></td>
+                            <td>Track patient decisions: accepted, rejected, negotiating</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Treatment Scheduling</strong></td>
+                            <td>Coordinate treatment dates with hospitals and patients</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="workflow-container">
+                    <div class="workflow-title">🔄 Complete Proposal Workflow</div>
+                    <div class="workflow-steps">
+                        <div class="workflow-step">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <div class="step-title">Receive Patient Inquiry</div>
+                                <div class="step-description">Patient contacts agency with treatment needs</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <div class="step-title">Select Suitable Hospitals</div>
+                                <div class="step-description">Identify 2-3 partner hospitals matching requirements</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <div class="step-title">Submit Proposal Requests</div>
+                                <div class="step-description">Send patient case to selected hospitals</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <div class="step-title">Receive Proposals from Hospitals</div>
+                                <div class="step-description">Collect treatment plans with pricing and timelines</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">5</div>
+                            <div class="step-content">
+                                <div class="step-title">Compare and Shortlist</div>
+                                <div class="step-description">Create comparison matrix highlighting differences</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">6</div>
+                            <div class="step-content">
+                                <div class="step-title">Present Options to Patient</div>
+                                <div class="step-description">Share proposals with patient; answer questions</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">7</div>
+                            <div class="step-content">
+                                <div class="step-title">Handle Negotiations (if needed)</div>
+                                <div class="step-description">Negotiate pricing or terms on patient's behalf</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">8</div>
+                            <div class="step-content">
+                                <div class="step-title">Confirm Booking with Hospital</div>
+                                <div class="step-description">Finalize booking and initiate travel planning</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature 5: Travel & Logistics -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">✈️</span>
+                    5. Travel & Logistics Management
+                </h3>
+                <p><strong>Overview:</strong> Complete travel coordination including visa assistance, flight booking, accommodation, local transport, and itinerary building.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Travel & Logistics Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Visa Assistance</strong></td>
+                            <td>Track visa application status and requirements</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Flight Booking</strong></td>
+                            <td>Manage flight details and booking status</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Accommodation</strong></td>
+                            <td>Book and manage hotel/stay arrangements</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Local Transport</strong></td>
+                            <td>Arrange airport pickup and hospital transfers</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Itinerary Builder</strong></td>
+                            <td>Create comprehensive travel itinerary for patients</td>
+                            <td><span class="status-badge status-p1">P1</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Complete Logistics Checklist:</h4>
+                <div class="checklist">
+                    <div class="checklist-item">
+                        <span class="checkbox"></span>
+                        <span>Medical visa application submitted and approved</span>
+                    </div>
+                    <div class="checklist-item">
+                        <span class="checkbox"></span>
+                        <span>Outbound flight booked and confirmed</span>
+                    </div>
+                    <div class="checklist-item">
+                        <span class="checkbox"></span>
+                        <span>Travel insurance purchased with medical coverage</span>
+                    </div>
+                    <div class="checklist-item">
+                        <span class="checkbox"></span>
+                        <span>Accommodation booked near hospital</span>
+                    </div>
+                    <div class="checklist-item">
+                        <span class="checkbox"></span>
+                        <span>Airport pickup arranged with driver details</span>
+                    </div>
+                    <div class="checklist-item">
+                        <span class="checkbox"></span>
+                        <span>Hospital admission confirmed and coordinated</span>
+                    </div>
+                    <div class="checklist-item">
+                        <span class="checkbox"></span>
+                        <span>Local transportation for hospital visits scheduled</span>
+                    </div>
+                    <div class="checklist-item">
+                        <span class="checkbox"></span>
+                        <span>Interpreter arranged if language barrier exists</span>
+                    </div>
+                    <div class="checklist-item">
+                        <span class="checkbox"></span>
+                        <span>Return flight booked post-treatment</span>
+                    </div>
+                    <div class="checklist-item">
+                        <span class="checkbox"></span>
+                        <span>Follow-up accommodation booked if extended recovery needed</span>
+                    </div>
+                </div>
+
+                <div class="workflow-container">
+                    <div class="workflow-title">🌍 Coordinating Patient Travel</div>
+                    <div class="workflow-steps">
+                        <div class="workflow-step">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <div class="step-description">Patient confirms treatment booking with hospital</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <div class="step-description">Initiate medical visa application process with consulate</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <div class="step-description">Book flights coordinated with treatment dates</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <div class="step-description">Arrange accommodation near hospital</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">5</div>
+                            <div class="step-content">
+                                <div class="step-description">Set up airport pickup with driver details</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">6</div>
+                            <div class="step-content">
+                                <div class="step-description">Confirm hospital admission date and time</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">7</div>
+                            <div class="step-content">
+                                <div class="step-description">Arrange local transportation for hospital visits</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">8</div>
+                            <div class="step-content">
+                                <div class="step-description">Prepare and send comprehensive arrival information package</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">9</div>
+                            <div class="step-content">
+                                <div class="step-description">Patient arrives and begins treatment phase</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">10</div>
+                            <div class="step-content">
+                                <div class="step-description">Coordinate return travel post-treatment completion</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature 6: Billing -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">💳</span>
+                    6. Billing & Commission Tracking
+                </h3>
+                <p><strong>Overview:</strong> Comprehensive financial management including patient invoices, hospital payments, commission tracking, and revenue reporting.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Billing Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Agency Invoices</strong></td>
+                            <td>Generate and manage invoices to patients for services</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Hospital Payments</strong></td>
+                            <td>Track payments made to partner hospitals</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Commission Tracking</strong></td>
+                            <td>Track agency commission earned per patient case</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Financial Reports</strong></td>
+                            <td>Revenue and expense reports with analytics</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Revenue Streams:</h4>
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-title">🏥 Hospital Commissions</div>
+                        <div class="card-description">Percentage-based commission from hospital for patient referrals</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🤝 Service Fees (Facilitation)</div>
+                        <div class="card-description">Flat fee for coordinating treatment journey</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">✈️ Travel Coordination Fees</div>
+                        <div class="card-description">Charges for flight, visa, and logistics management</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">📝 Visa Assistance Fees</div>
+                        <div class="card-description">Fee for visa application support and processing</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🏨 Accommodation Margins</div>
+                        <div class="card-description">Markup on hotel bookings and stay arrangements</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🗣️ Translation Services</div>
+                        <div class="card-description">Fees for interpreter and translation services</div>
+                    </div>
+                </div>
+
+                <div class="highlight-box">
+                    <h4 style="color: #667eea; margin-bottom: 15px;">Financial Reporting Capabilities:</h4>
+                    <ul class="feature-list">
+                        <li><strong>Revenue by Hospital:</strong> Which hospitals generate most commission</li>
+                        <li><strong>Revenue by Procedure:</strong> Most profitable treatment types</li>
+                        <li><strong>Revenue by Market:</strong> Patient source countries generating highest revenue</li>
+                        <li><strong>Monthly/Quarterly/Yearly Trends:</strong> Revenue growth analysis</li>
+                        <li><strong>Expense Tracking:</strong> Travel costs, operational expenses</li>
+                        <li><strong>Profit Margin Analysis:</strong> Net profit per patient case</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 7: Communication -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">💬</span>
+                    7. Communication Hub
+                </h3>
+                <p><strong>Overview:</strong> Centralized communication platform for messaging patients and hospitals, with broadcast capabilities and message templates.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Communication Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Patient Messages</strong></td>
+                            <td>Secure chat with individual patients</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Hospital Messages</strong></td>
+                            <td>Chat with hospital patient coordinators</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Broadcast Messages</strong></td>
+                            <td>Send updates to multiple patients simultaneously</td>
+                            <td><span class="status-badge status-p1">P1</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Communication Templates:</h4>
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-title">✅ Inquiry Acknowledgment</div>
+                        <div class="card-description">"Thank you for contacting us. We're reviewing your case..."</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">📋 Proposal Presentation</div>
+                        <div class="card-description">"We've received proposals from [HOSPITALS]. Here's a comparison..."</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🎉 Booking Confirmation</div>
+                        <div class="card-description">"Great news! Your treatment is confirmed at [HOSPITAL] on [DATE]..."</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">📝 Pre-Travel Checklist</div>
+                        <div class="card-description">"Your treatment is approaching. Here's your pre-travel checklist..."</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">✈️ Arrival Instructions</div>
+                        <div class="card-description">"Welcome! Your driver [NAME] will pick you up at [AIRPORT]..."</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">💬 Post-Treatment Follow-up</div>
+                        <div class="card-description">"Hope you're recovering well. How are you feeling today?"</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">⭐ Feedback Request</div>
+                        <div class="card-description">"We'd love to hear about your experience. Please share your feedback..."</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature 8: Analytics -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">📊</span>
+                    8. Analytics & Business Intelligence
+                </h3>
+                <p><strong>Overview:</strong> Advanced analytics for patient demographics, hospital performance, revenue analysis, and business optimization.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Analytics Dashboards:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Analytics Type</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Patient Analytics</strong></td>
+                            <td>Source countries, procedures requested, patient volume trends</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Hospital Performance</strong></td>
+                            <td>Response time, conversion rate, patient satisfaction by hospital</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Revenue Analytics</strong></td>
+                            <td>Revenue by hospital, by procedure, seasonal trends</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Key Analytics Metrics:</h4>
+                <div class="highlight-box">
+                    <ul class="feature-list">
+                        <li><strong>Patient Source Countries:</strong> Geographic distribution of patient origins</li>
+                        <li><strong>Popular Procedures:</strong> Most requested treatment types</li>
+                        <li><strong>Hospital Utilization:</strong> Which partners receive most referrals</li>
+                        <li><strong>Conversion Funnel:</strong> Inquiry → Proposal → Booking conversion rates</li>
+                        <li><strong>Average Booking Value:</strong> Average revenue per patient case</li>
+                        <li><strong>Seasonal Trends:</strong> Peak seasons for medical tourism</li>
+                        <li><strong>Revenue by Market:</strong> Revenue breakdown by patient country</li>
+                        <li><strong>Customer Satisfaction:</strong> NPS score and patient ratings</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 9: Settings -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">⚙️</span>
+                    9. Settings & Configuration
+                </h3>
+                <p><strong>Overview:</strong> Configure agency profile, team management, hospital partnerships, and notification preferences.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Settings Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Setting Category</th>
+                            <th>Options</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Agency Profile</strong></td>
+                            <td>Public profile, logo, description, regions served, contact info</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Team Management</strong></td>
+                            <td>Add/manage patient coordinators, travel coordinators, finance staff</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Hospital Partnerships</strong></td>
+                            <td>Manage partner agreements, commission structures</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Notification Settings</strong></td>
+                            <td>Configure email, SMS, push notification preferences</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Team Role Permissions:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Role</th>
+                            <th>Access Level</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Agency Owner</strong></td>
+                            <td>Full access to all features and settings</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Operations Manager</strong></td>
+                            <td>Patient management, hospital coordination, analytics</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Patient Coordinator</strong></td>
+                            <td>Patient communication, document collection, journey tracking</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Travel Coordinator</strong></td>
+                            <td>Visa, flights, accommodation, logistics management</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Finance Staff</strong></td>
+                            <td>Invoicing, payments, commission tracking, financial reports</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Viewer (Read-Only)</strong></td>
+                            <td>View-only access to dashboards and reports</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Problems Solved -->
+        <div class="section">
+            <h2 class="section-title">✅ Problems Solved for Agencies</h2>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: Unreliable Hospital Partners</div>
+                    <p>Cannot verify hospital quality reliably; risk of sending patients to substandard facilities; reputation damage.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Blockchain-Verified Hospital Network</div>
+                    <p>All partner hospitals have blockchain-verified credentials. JCI, NABH, ISO certifications independently verifiable. Trust through transparency.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: Manual Case Management Chaos</div>
+                    <p>Spreadsheets, emails, WhatsApp groups for tracking patients; prone to errors; difficult to scale; information scattered.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Unified Patient Management Platform</div>
+                    <p>Single dashboard for all patients with 12-stage journey tracking. Automated status updates, document management, coordinator assignment.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: Document Collection Nightmare</div>
+                    <p>Gathering patient medical records is painful; patients send via email/WhatsApp; documents lost or incomplete.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Centralized Document Collection</div>
+                    <p>Patients upload documents to secure Health Wallet. Agency can request specific documents. All records organized and accessible instantly.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: No Unified Platform</div>
+                    <p>Different systems for hospitals, patients, logistics; inefficient; no single source of truth; time wasted switching platforms.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: All-in-One Agency Portal</div>
+                    <p>Single platform integrating patient management, hospital network, travel logistics, billing, and communication. Complete operational efficiency.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: Cost Transparency Demands</div>
+                    <p>Patients want detailed cost breakdowns; agencies can't provide transparent pricing; trust issues; losing patients to competitors.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Transparent Hospital Pricing</div>
+                    <p>Access to itemized hospital pricing for procedures. Compare multiple proposals side-by-side. Present transparent costs to patients.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: Post-Treatment Follow-up Gap</div>
+                    <p>No structured way to support patients after return home; patients feel abandoned; poor reviews; lost referral opportunities.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Structured Follow-Up Care</div>
+                    <p>Follow-up stage in journey tracker. Scheduled check-ins, remote monitoring coordination with doctors. Complete patient journey management.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: Commission Tracking Manual</div>
+                    <p>Manual tracking of hospital payments and commissions; revenue leakage; disputes with hospitals; no real-time visibility.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Automated Commission Tracking</div>
+                    <p>Real-time commission calculation per patient case. Automated invoicing, payment tracking, financial reports. Complete revenue visibility.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Technology Stack -->
+        <div class="section">
+            <h2 class="section-title">💻 Technology Stack</h2>
+
+            <h3 class="section-subtitle">Web Application</h3>
+            <div class="tech-stack">
+                <div class="tech-item">React 18</div>
+                <div class="tech-item">TypeScript</div>
+                <div class="tech-item">Vite 5</div>
+                <div class="tech-item">Tailwind CSS</div>
+                <div class="tech-item">shadcn/ui (Radix UI)</div>
+                <div class="tech-item">React Query</div>
+                <div class="tech-item">Recharts</div>
+            </div>
+
+            <h3 class="section-subtitle">Integration Capabilities</h3>
+            <div class="tech-stack">
+                <div class="tech-item">CRM Integration</div>
+                <div class="tech-item">Calendar Sync (Google, Outlook)</div>
+                <div class="tech-item">Email Integration</div>
+                <div class="tech-item">WhatsApp Business API</div>
+                <div class="tech-item">SMS Gateway</div>
+                <div class="tech-item">Payment Gateways</div>
+                <div class="tech-item">Multi-Currency Support</div>
+            </div>
+
+            <h3 class="section-subtitle">Security & Compliance</h3>
+            <div class="tech-stack">
+                <div class="tech-item">AES-256 Encryption</div>
+                <div class="tech-item">OAuth 2.0 + JWT</div>
+                <div class="tech-item">Two-Factor Authentication</div>
+                <div class="tech-item">GDPR Compliance</div>
+                <div class="tech-item">Role-Based Access Control</div>
+                <div class="tech-item">Audit Logging</div>
+            </div>
+        </div>
+
+        <!-- Security & Privacy -->
+        <div class="section">
+            <h2 class="section-title">🔒 Security & Privacy</h2>
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-icon">🔐</div>
+                    <div class="card-title">Role-Based Access Control</div>
+                    <div class="card-description">6 role types with granular permissions for team members</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🔒</div>
+                    <div class="card-title">Patient Data Encryption</div>
+                    <div class="card-description">AES-256 encryption for all patient medical records</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">📋</div>
+                    <div class="card-title">Comprehensive Audit Logging</div>
+                    <div class="card-description">All actions logged with user, timestamp, and details</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🇪🇺</div>
+                    <div class="card-title">GDPR Compliance</div>
+                    <div class="card-description">European data protection standards for patient data</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">☁️</div>
+                    <div class="card-title">Secure Document Storage</div>
+                    <div class="card-description">AWS S3 with encryption at rest and in transit</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🔑</div>
+                    <div class="card-title">Two-Factor Authentication</div>
+                    <div class="card-description">Additional security layer for sensitive operations</div>
+                </div>
+            </div>
+        </div>
+
+        <a href="index.html" class="back-link">← Back to Documentation Hub</a>
+    </div>
+</body>
+</html>

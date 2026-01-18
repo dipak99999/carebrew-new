@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Portal - CareBrew+</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container { max-width: 1600px; margin: 0 auto; }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        header {
+            background: white;
+            padding: 50px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .portal-header {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .portal-icon {
+            font-size: 5em;
+        }
+
+        .portal-info h1 {
+            font-size: 3.5em;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .portal-type {
+            font-size: 1.3em;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .portal-description {
+            font-size: 1.2em;
+            color: #555;
+            line-height: 1.8;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 3em;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-size: 1em;
+            opacity: 0.95;
+        }
+
+        .section {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .section-title {
+            font-size: 2.5em;
+            color: #667eea;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .feature-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 30px;
+            border-radius: 15px;
+            border-left: 5px solid #667eea;
+        }
+
+        .feature-card h3 {
+            color: #333;
+            font-size: 1.8em;
+            margin-bottom: 15px;
+        }
+
+        .feature-card .priority {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            margin-bottom: 15px;
+        }
+
+        .feature-list {
+            list-style: none;
+            margin-top: 15px;
+        }
+
+        .feature-list li {
+            padding: 10px 0;
+            padding-left: 30px;
+            position: relative;
+            color: #555;
+        }
+
+        .feature-list li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+            font-size: 1.3em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 25px 0;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        .workflow-box {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 30px;
+            border-radius: 15px;
+            margin: 20px 0;
+            border-left: 5px solid #667eea;
+        }
+
+        .workflow-step {
+            background: white;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .workflow-step h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+
+        .data-table {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            margin: 5px;
+            font-size: 0.9em;
+        }
+
+        .interaction-box {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            padding: 25px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 5px solid #2196f3;
+        }
+
+        .interaction-box h4 {
+            color: #1565c0;
+            margin-bottom: 15px;
+        }
+
+        .problem-solution {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .problem-card {
+            background: #ffebee;
+            padding: 25px;
+            border-radius: 10px;
+            border-left: 5px solid #f44336;
+        }
+
+        .solution-card {
+            background: #e8f5e9;
+            padding: 25px;
+            border-radius: 10px;
+            border-left: 5px solid #4caf50;
+        }
+
+        .tech-stack-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">← Back to Home</a>
+
+        <header>
+            <div class="portal-header">
+                <div class="portal-icon">🧑‍⚕️</div>
+                <div class="portal-info">
+                    <h1>Patient Portal</h1>
+                    <div class="portal-type">Mobile App (Flutter) + Web Application (React)</div>
+                    <p class="portal-description">
+                        Empower international patients with complete control over their medical records,
+                        enable them to find verified providers, track treatment journeys, manage insurance claims,
+                        and maintain care continuity across borders.
+                    </p>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number">8</div>
+                    <div class="stat-label">Core Features</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">100%</div>
+                    <div class="stat-label">Data Control</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">7</div>
+                    <div class="stat-label">Problems Solved</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">24/7</div>
+                    <div class="stat-label">Access Anywhere</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Target Users -->
+        <div class="section">
+            <h2 class="section-title">🎯 Target Users</h2>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h3>International Medical Tourists</h3>
+                    <p>Patients seeking medical treatment abroad from countries with different healthcare infrastructures</p>
+                </div>
+                <div class="feature-card">
+                    <h3>Cross-Border Patients</h3>
+                    <p>Individuals requiring transparent cost information and verified healthcare providers</p>
+                </div>
+                <div class="feature-card">
+                    <h3>Post-Treatment Care Seekers</h3>
+                    <p>Patients needing continuous care coordination after returning to their home country</p>
+                </div>
+                <div class="feature-card">
+                    <h3>Insurance Claim Filers</h3>
+                    <p>Patients requiring documented proof of treatment for insurance reimbursement</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Core Features -->
+        <div class="section">
+            <h2 class="section-title">✨ Core Features Deep Dive</h2>
+
+            <!-- Feature 1: Health Wallet -->
+            <div class="feature-card" style="margin-bottom: 30px;">
+                <h3>1. Health Wallet (Digital Medical Records)</h3>
+                <span class="priority">P0 - Critical</span>
+
+                <div class="interaction-box" style="margin-top: 20px;">
+                    <h4>📦 Capabilities</h4>
+                    <ul class="feature-list">
+                        <li>Upload records via camera scan (mobile app)</li>
+                        <li>Upload files (PDF, JPEG, PNG, DICOM)</li>
+                        <li>FHIR resource import from hospital systems</li>
+                        <li>AI-powered auto-classification by document type</li>
+                        <li>Blockchain hash anchoring for authenticity</li>
+                        <li>Consent-based sharing with time limits</li>
+                        <li>Complete access audit trail</li>
+                    </ul>
+                </div>
+
+                <div class="data-table">
+                    <h4 style="color: #667eea; margin-bottom: 15px;">📊 Record Categories</h4>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Examples</th>
+                                <th>Format Support</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Lab Reports</strong></td>
+                                <td>Blood tests, urine analysis, pathology reports</td>
+                                <td>PDF, FHIR, Images</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Imaging/Scans</strong></td>
+                                <td>X-Ray, MRI, CT, Ultrasound</td>
+                                <td>DICOM, PDF, JPEG</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Prescriptions</strong></td>
+                                <td>Medication lists, dosage instructions</td>
+                                <td>PDF, Images, FHIR</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Discharge Summaries</strong></td>
+                                <td>Post-treatment reports, care instructions</td>
+                                <td>PDF, FHIR</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Vaccination Records</strong></td>
+                                <td>Immunization history, COVID-19 records</td>
+                                <td>PDF, FHIR</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Medical History</strong></td>
+                                <td>Past conditions, surgeries, allergies</td>
+                                <td>FHIR, PDF</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Insurance Documents</strong></td>
+                                <td>Policy cards, coverage details</td>
+                                <td>PDF, Images</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="workflow-box">
+                    <h4 style="color: #333; margin-bottom: 20px;">🔄 Record Sharing Workflow</h4>
+                    <div class="workflow-step">
+                        <h4>Step 1: Select Records</h4>
+                        <p>Patient navigates to Health Wallet and selects specific records to share (e.g., cardiac reports, MRI scans)</p>
+                    </div>
+                    <div class="workflow-step">
+                        <h4>Step 2: Choose Recipient</h4>
+                        <p>Select recipient type: Doctor, Hospital, Agency, or Insurance Company. Search and select specific provider.</p>
+                    </div>
+                    <div class="workflow-step">
+                        <h4>Step 3: Set Access Duration</h4>
+                        <p>Define time-bound access (7 days, 30 days, 60 days, or custom). Choose access type: View only or Download.</p>
+                    </div>
+                    <div class="workflow-step">
+                        <h4>Step 4: Confirm & Share</h4>
+                        <p>Review consent details and confirm. Blockchain ConsentContract logs the grant with timestamp.</p>
+                    </div>
+                    <div class="workflow-step">
+                        <h4>Step 5: Audit Trail</h4>
+                        <p>Every access is logged: who viewed, when, and what records. Patient can view complete history anytime.</p>
+                    </div>
+                </div>
+
+                <div class="interaction-box">
+                    <h4>🔗 Portal Interactions</h4>
+                    <p><strong>Shares With:</strong></p>
+                    <ul class="feature-list">
+                        <li><strong>Doctor Portal:</strong> Consent-based record access for case review</li>
+                        <li><strong>Hospital Admin Portal:</strong> Record access for admission and treatment</li>
+                        <li><strong>Agency Portal:</strong> Document collection for treatment coordination</li>
+                        <li><strong>Insurance Portal:</strong> Claim documentation verification</li>
+                    </ul>
+                    <p style="margin-top: 15px;"><strong>Via Blockchain:</strong> ConsentContract for access control</p>
+                </div>
+            </div>
+
+            <!-- Feature 2: Find Care -->
+            <div class="feature-card" style="margin-bottom: 30px;">
+                <h3>2. Find Care (Provider Discovery)</h3>
+                <span class="priority">P0 - Critical</span>
+
+                <div class="interaction-box" style="margin-top: 20px;">
+                    <h4>🔍 Search Capabilities</h4>
+                    <ul class="feature-list">
+                        <li>Search by specialty (Cardiology, Orthopedics, Oncology, etc.)</li>
+                        <li>Search by specific procedure type</li>
+                        <li>Filter by country and region</li>
+                        <li>Filter by accreditation (JCI, NABH certified only)</li>
+                        <li>Filter by price range</li>
+                        <li>Filter by languages spoken</li>
+                        <li>Sort by patient ratings and reviews</li>
+                        <li>View blockchain-verified credentials only</li>
+                    </ul>
+                </div>
+
+                <div class="data-table">
+                    <h4 style="color: #667eea; margin-bottom: 15px;">🏥 Provider Profile Information</h4>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Information Type</th>
+                                <th>Details Displayed</th>
+                                <th>Verification</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Hospital Details</strong></td>
+                                <td>Name, location, facilities, bed count, specialties</td>
+                                <td>-</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Accreditations</strong></td>
+                                <td>JCI, NABH, ISO certifications</td>
+                                <td>✅ Blockchain Verified</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Doctor Profiles</strong></td>
+                                <td>Education, experience, specializations</td>
+                                <td>✅ Blockchain Verified</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Success Rates</strong></td>
+                                <td>Procedure success rates, patient volume</td>
+                                <td>Platform Verified</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Patient Reviews</strong></td>
+                                <td>Ratings (1-5 stars), written reviews</td>
+                                <td>Verified Patients Only</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Pricing</strong></td>
+                                <td>Procedure cost ranges, package details</td>
+                                <td>Hospital Submitted</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Languages</strong></td>
+                                <td>Languages spoken by medical staff</td>
+                                <td>Hospital Verified</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="workflow-box">
+                    <h4 style="color: #333; margin-bottom: 20px;">🔄 Treatment Request Workflow</h4>
+                    <div class="workflow-step">
+                        <h4>Step 1: Search & Filter</h4>
+                        <p>Search: "Knee Replacement Surgery in India" → Apply filters: JCI accredited, $10K-$15K range, English-speaking</p>
+                    </div>
+                    <div class="workflow-step">
+                        <h4>Step 2: Compare Providers</h4>
+                        <p>View side-by-side comparison of 2-3 hospitals: credentials, success rates, pricing, patient reviews</p>
+                    </div>
+                    <div class="workflow-step">
+                        <h4>Step 3: View Detailed Profile</h4>
+                        <p>Click on hospital profile to see: photos, doctor profiles, facilities, patient testimonials, blockchain verification badges</p>
+                    </div>
+                    <div class="workflow-step">
+                        <h4>Step 4: Request Treatment</h4>
+                        <p>Click "Request Treatment" → Describe medical need → Select records to share → Submit inquiry</p>
+                    </div>
+                    <div class="workflow-step">
+                        <h4>Step 5: Track Status</h4>
+                        <p>Inquiry sent to Hospital Admin Portal → Receives notification when proposal is ready → Review in "My Treatments"</p>
+                    </div>
+                </div>
+
+                <div class="interaction-box">
+                    <h4>🔗 Portal Interactions</h4>
+                    <p><strong>Reads From:</strong></p>
+                    <ul class="feature-list">
+                        <li><strong>Blockchain ProviderRegistry:</strong> Real-time verification of hospital and doctor credentials</li>
+                        <li><strong>Hospital Admin Portal:</strong> Provider profiles, pricing, availability</li>
+                        <li><strong>Super Admin Portal:</strong> Verified provider listings and ratings</li>
+                    </ul>
+                    <p style="margin-top: 15px;"><strong>Sends To:</strong></p>
+                    <ul class="feature-list">
+                        <li><strong>Hospital Admin Portal:</strong> Treatment inquiries with patient details</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 3: My Treatments -->
+            <div class="feature-card" style="margin-bottom: 30px;">
+                <h3>3. My Treatments (Treatment Tracking)</h3>
+                <span class="priority">P0 - Critical</span>
+
+                <div class="interaction-box" style="margin-top: 20px;">
+                    <h4>📋 Treatment Management</h4>
+                    <ul class="feature-list">
+                        <li>View all active treatment proposals</li>
+                        <li>Review detailed treatment plans with itemized costs</li>
+                        <li>Accept, decline, or negotiate proposals</li>
+                        <li>View treatment history and past procedures</li>
+                        <li>Track real-time treatment status</li>
+                        <li>View blockchain-anchored contracts</li>
+                        <li>Access complete treatment timeline</li>
+                        <li>Download treatment documents</li>
+                    </ul>
+                </div>
+
+                <div class="data-table">
+                    <h4 style="color: #667eea; margin-bottom: 15px;">📊 Treatment Proposal Details</h4>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Component</th>
+                                <th>Information Provided</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Diagnosis Summary</strong></td>
+                                <td>Doctor's assessment of medical condition</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Recommended Procedure</strong></td>
+                                <td>Detailed description of proposed treatment</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Pre-operative Requirements</strong></td>
+                                <td>Tests needed, preparations, restrictions</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Hospital Stay Duration</strong></td>
+                                <td>Expected days in hospital (ICU + regular room)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Recovery Timeline</strong></td>
+                                <td>Post-treatment recovery expectations and milestones</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Itemized Cost Breakdown</strong></td>
+                                <td>Line-by-line costs for all services</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Included Services</strong></td>
+                                <td>What's covered in the quoted price</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Exclusions</strong></td>
+                                <td>Additional potential costs not included</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Terms & Conditions</strong></td>
+                                <td>Agreement terms, cancellation policy</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="workflow-box">
+                    <h4 style="color: #333; margin-bottom: 20px;">🔄 Treatment Journey Tracking</h4>
+                    <div class="workflow-step">
+                        <h4>Status: Inquiry Submitted</h4>
+                        <p>Patient submits inquiry → Hospital reviews → Doctor assigned</p>
+                    </div>
+                    <div class="workflow-step">
+                        <h4>Status: Proposal Sent</h4>
+                        <p>Doctor creates proposal → Patient receives notification → Review in "My Treatments"</p>
+                    </div>
+                    <div class="workflow-step">
+                        <h4>Status: Proposal Accepted</h4>
+                        <p>Patient accepts → Blockchain anchored → Hospital initiates admission process</p>
+                    </div>
+                    <div class="workflow-step">
+                        <h4>Status: Pre-Admission</h4>
+                        <p>Payment made → Travel booked → Admission date set</p>
+                    </div>
+                    <div class="workflow-step">
+                        <h4>Status: Admitted</h4>
+                        <p>Patient checked in → Pre-op tests → Surgery scheduled</p>
+                    </div>
+                    <div class="workflow-step">
+                        <h4>Status: In Treatment</h4>
+                        <p>Procedure performed → Post-op care → Daily updates visible</p>
+                    </div>
+                    <div class="workflow-step">
+                        <h4>Status: Discharged</h4>
+                        <p>Patient discharged → Discharge summary in Health Wallet → Follow-ups scheduled</p>
+                    </div>
+                    <div class="workflow-step">
+                        <h4>Status: Follow-Up</h4>
+                        <p>Video consultations → Recovery tracking → Medication reminders</p>
+                    </div>
+                    <div class="workflow-step">
+                        <h4>Status: Completed</h4>
+                        <p>Treatment journey complete → All records available → Insurance claim ready</p>
+                    </div>
+                </div>
+
+                <div class="interaction-box">
+                    <h4>🔗 Portal Interactions</h4>
+                    <p><strong>Receives From:</strong></p>
+                    <ul class="feature-list">
+                        <li><strong>Doctor Portal:</strong> Treatment proposals and updates</li>
+                        <li><strong>Hospital Admin Portal:</strong> Status updates, invoices, admission details</li>
+                    </ul>
+                    <p style="margin-top: 15px;"><strong>Writes To:</strong></p>
+                    <ul class="feature-list">
+                        <li><strong>Blockchain TreatmentContract:</strong> Acceptance signature, timestamps</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 4: Messages -->
+            <div class="feature-card" style="margin-bottom: 30px;">
+                <h3>4. Messages (Secure Communication)</h3>
+                <span class="priority">P0 - Critical</span>
+
+                <div class="interaction-box" style="margin-top: 20px;">
+                    <h4>💬 Communication Features</h4>
+                    <ul class="feature-list">
+                        <li>Secure end-to-end encrypted messaging</li>
+                        <li>Chat with doctors, hospitals, and agencies</li>
+                        <li>Share files and medical records in chat</li>
+                        <li>Video consultation scheduling</li>
+                        <li>Join video calls directly from app</li>
+                        <li>View consultation history and notes</li>
+                        <li>Real-time message notifications</li>
+                        <li>Message read receipts</li>
+                    </ul>
+                </div>
+
+                <div class="workflow-box">
+                    <h4 style="color: #333; margin-bottom: 20px;">💬 Communication Workflows</h4>
+
+                    <div class="workflow-step">
+                        <h4>Messaging a Doctor</h4>
+                        <p><strong>Use Case:</strong> Ask questions about treatment proposal</p>
+                        <p>Patient opens conversation with Dr. Sharma → Types question: "Can ICU stay be reduced?" → Doctor receives push notification → Doctor responds within chat → Patient sees response with timestamp</p>
+                    </div>
+
+                    <div class="workflow-step">
+                        <h4>Sharing Records in Chat</h4>
+                        <p><strong>Use Case:</strong> Share additional test results</p>
+                        <p>Patient in conversation → Clicks attachment icon → Selects record from Health Wallet → Consent automatically logged → Doctor receives file with notification</p>
+                    </div>
+
+                    <div class="workflow-step">
+                        <h4>Video Consultation</h4>
+                        <p><strong>Use Case:</strong> Post-treatment follow-up from home</p>
+                        <p>Doctor schedules consultation in Doctor Portal → Patient receives notification → Appointment appears in calendar → At scheduled time, "Join Call" button appears → Click to start video consultation → Consultation notes saved automatically</p>
+                    </div>
+                </div>
+
+                <div class="interaction-box">
+                    <h4>🔗 Portal Interactions</h4>
+                    <p><strong>Communicates With:</strong></p>
+                    <ul class="feature-list">
+                        <li><strong>Doctor Portal:</strong> Direct messaging and video consultations</li>
+                        <li><strong>Hospital Admin Portal:</strong> Administrative queries and coordination</li>
+                        <li><strong>Agency Portal:</strong> Travel and logistics coordination</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 5: Billing & Insurance -->
+            <div class="feature-card" style="margin-bottom: 30px;">
+                <h3>5. Billing & Insurance (Financial Management)</h3>
+                <span class="priority">P0 - Critical</span>
+
+                <div class="interaction-box" style="margin-top: 20px;">
+                    <h4>💰 Financial Features</h4>
+                    <ul class="feature-list">
+                        <li>View transparent cost estimates before treatment</li>
+                        <li>Track payment history and receipts</li>
+                        <li>Submit insurance claims with one click</li>
+                        <li>Auto-generated claim documentation</li>
+                        <li>Track claim status in real-time</li>
+                        <li>View blockchain proof for claims</li>
+                        <li>Download invoices and receipts</li>
+                        <li>Payment reminder notifications</li>
+                    </ul>
+                </div>
+
+                <div class="workflow-box">
+                    <h4 style="color: #333; margin-bottom: 20px;">💳 Insurance Claim Submission</h4>
+
+                    <div class="workflow-step">
+                        <h4>Step 1: Access Billing Section</h4>
+                        <p>Navigate to "Billing & Insurance" → Select completed treatment</p>
+                    </div>
+
+                    <div class="workflow-step">
+                        <h4>Step 2: Auto-Generate Claim Package</h4>
+                        <p>System automatically compiles:</p>
+                        <ul style="margin-left: 20px; margin-top: 10px;">
+                            <li>✓ Treatment contract (blockchain proof)</li>
+                            <li>✓ Medical records (all relevant)</li>
+                            <li>✓ Discharge summary</li>
+                            <li>✓ Itemized invoice with breakdown</li>
+                            <li>✓ Procedure timestamps (blockchain verified)</li>
+                            <li>✓ Provider credentials (blockchain verified)</li>
+                        </ul>
+                    </div>
+
+                    <div class="workflow-step">
+                        <h4>Step 3: Submit to Insurance</h4>
+                        <p>Select insurance company → Review documents → Click "Submit Claim" → Blockchain ClaimContract records submission</p>
+                    </div>
+
+                    <div class="workflow-step">
+                        <h4>Step 4: Track Status</h4>
+                        <p>Real-time status updates:</p>
+                        <ul style="margin-left: 20px; margin-top: 10px;">
+                            <li>Submitted → Under Review → Verified → Approved → Paid</li>
+                        </ul>
+                    </div>
+
+                    <div class="workflow-step">
+                        <h4>Step 5: Receive Reimbursement</h4>
+                        <p>Insurance approves → Payment processed → Notification sent → Receipt available for download</p>
+                    </div>
+                </div>
+
+                <div class="interaction-box">
+                    <h4>🔗 Portal Interactions</h4>
+                    <p><strong>Receives From:</strong></p>
+                    <ul class="feature-list">
+                        <li><strong>Hospital Admin Portal:</strong> Invoices, payment confirmations</li>
+                    </ul>
+                    <p style="margin-top: 15px;"><strong>Submits To:</strong></p>
+                    <ul class="feature-list">
+                        <li><strong>Insurance Portal:</strong> Claims with blockchain verification</li>
+                        <li><strong>Blockchain ClaimContract:</strong> Claim submission with proofs</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 6: Follow-Up Care -->
+            <div class="feature-card" style="margin-bottom: 30px;">
+                <h3>6. Follow-Up Care (Care Continuity)</h3>
+                <span class="priority">P0 - Critical</span>
+
+                <div class="interaction-box" style="margin-top: 20px;">
+                    <h4>🏥 Post-Treatment Features</h4>
+                    <ul class="feature-list">
+                        <li>Scheduled follow-up video consultations</li>
+                        <li>Medication reminders with alerts</li>
+                        <li>Share records with local doctor</li>
+                        <li>Recovery milestone tracking</li>
+                        <li>Symptom logging and monitoring</li>
+                        <li>Direct line to treating doctor</li>
+                        <li>Emergency contact access</li>
+                        <li>Post-op instruction checklist</li>
+                    </ul>
+                </div>
+
+                <div class="workflow-box">
+                    <h4 style="color: #333; margin-bottom: 20px;">🔄 Post-Treatment Journey</h4>
+
+                    <div class="workflow-step">
+                        <h4>Week 1-2: Immediate Post-Discharge</h4>
+                        <p>• Daily medication reminders<br>
+                        • Wound care checklist<br>
+                        • First follow-up video call scheduled<br>
+                        • Emergency contact visible</p>
+                    </div>
+
+                    <div class="workflow-step">
+                        <h4>Week 2-4: Early Recovery</h4>
+                        <p>• Second follow-up consultation<br>
+                        • Recovery milestones tracked<br>
+                        • Physical therapy reminders<br>
+                        • Symptom logging if needed</p>
+                    </div>
+
+                    <div class="workflow-step">
+                        <h4>Month 2-3: Continued Monitoring</h4>
+                        <p>• Final follow-up with original doctor<br>
+                        • Share records with local physician<br>
+                        • Complete recovery assessment<br>
+                        • Treatment marked complete</p>
+                    </div>
+                </div>
+
+                <div class="interaction-box">
+                    <h4>🔗 Portal Interactions</h4>
+                    <p><strong>Interacts With:</strong></p>
+                    <ul class="feature-list">
+                        <li><strong>Doctor Portal:</strong> Video consultations and follow-up monitoring</li>
+                        <li><strong>Blockchain ConsentContract:</strong> Grant access to local doctor</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 7: Profile & Settings -->
+            <div class="feature-card" style="margin-bottom: 30px;">
+                <h3>7. Profile & Settings</h3>
+                <span class="priority">P0 - Critical</span>
+
+                <div class="data-table">
+                    <h4 style="color: #667eea; margin-bottom: 15px;">⚙️ Configuration Options</h4>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Settings Available</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Personal Information</strong></td>
+                                <td>Name, DOB, nationality, passport, emergency contact</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Medical Profile</strong></td>
+                                <td>Blood type, allergies, chronic conditions, medications, surgeries</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Consent Preferences</strong></td>
+                                <td>Default sharing rules, auto-expiry settings</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Language</strong></td>
+                                <td>Interface language, document translation preferences</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Notifications</strong></td>
+                                <td>Email, SMS, push notification preferences</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Security</strong></td>
+                                <td>Password, 2FA, biometric login, session timeout</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Feature 8: Home Dashboard -->
+            <div class="feature-card" style="margin-bottom: 30px;">
+                <h3>8. Home Dashboard</h3>
+                <span class="priority">P0 - Critical</span>
+
+                <div class="interaction-box" style="margin-top: 20px;">
+                    <h4>📊 Dashboard Widgets</h4>
+                    <ul class="feature-list">
+                        <li><strong>Upcoming Appointments:</strong> Next scheduled consultations and procedures</li>
+                        <li><strong>Recent Activity:</strong> Latest messages, document uploads, status changes</li>
+                        <li><strong>Notifications Center:</strong> Alerts for appointments, proposals, follow-ups</li>
+                        <li><strong>Quick Actions:</strong> Upload record, Find doctor, Message provider</li>
+                        <li><strong>Health Score Card:</strong> Visual health summary based on records</li>
+                        <li><strong>Treatment Progress:</strong> Current treatment status tracker</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Points Managed -->
+        <div class="section">
+            <h2 class="section-title">📊 Data Points Managed</h2>
+
+            <div class="data-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Data Fields</th>
+                            <th>Storage</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Identity Data</strong></td>
+                            <td>patient_id, first_name, last_name, DOB, nationality, passport_number, email, phone, address, emergency_contact</td>
+                            <td>MongoDB (Encrypted)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Medical Profile</strong></td>
+                            <td>blood_type, allergies, chronic_conditions, current_medications, past_surgeries, family_history, height, weight, BMI</td>
+                            <td>MongoDB (Encrypted)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Medical Records</strong></td>
+                            <td>record_id, record_type, file_url, blockchain_hash, verification_status, upload_date, FHIR_resource_id</td>
+                            <td>AWS S3 (Files), MongoDB (Metadata)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Consent Data</strong></td>
+                            <td>consent_id, grantee_id, record_ids, granted_at, expires_at, revoked_at, access_type</td>
+                            <td>MongoDB + Blockchain</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Treatment Data</strong></td>
+                            <td>treatment_id, provider_id, status, proposed_cost, final_cost, treatment_dates, blockchain_contract_id</td>
+                            <td>MongoDB + Blockchain</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Financial Data</strong></td>
+                            <td>invoice_id, amount, currency, payment_method, paid_date, receipt_url</td>
+                            <td>MongoDB (Encrypted)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Communication</strong></td>
+                            <td>message_id, thread_id, sender_id, receiver_id, content, attachments, sent_at, read_at</td>
+                            <td>MongoDB (Encrypted)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Problems Solved -->
+        <div class="section">
+            <h2 class="section-title">✅ Problems Solved</h2>
+
+            <div class="problem-solution">
+                <div>
+                    <div class="problem-card" style="margin-bottom: 20px;">
+                        <h3 style="color: #c62828; margin-bottom: 10px;">❌ Problem: Cannot Verify Providers</h3>
+                        <p>Patients cannot reliably verify doctor licenses and hospital accreditations, leading to fear and wrong choices.</p>
+                    </div>
+                    <div class="solution-card">
+                        <h3 style="color: #2e7d32; margin-bottom: 10px;">✅ Solution: Blockchain-Verified Credentials</h3>
+                        <p>All provider credentials anchored on blockchain via ProviderRegistry. Instant verification with badges displayed on profiles.</p>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="problem-card" style="margin-bottom: 20px;">
+                        <h3 style="color: #c62828; margin-bottom: 10px;">❌ Problem: Scattered Medical Records</h3>
+                        <p>Records in different formats across hospitals and countries. Causes repeated tests and delays.</p>
+                    </div>
+                    <div class="solution-card">
+                        <h3 style="color: #2e7d32; margin-bottom: 10px;">✅ Solution: Unified Health Wallet</h3>
+                        <p>FHIR-standardized records in one place. Access from anywhere, share with any provider securely.</p>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="problem-card" style="margin-bottom: 20px;">
+                        <h3 style="color: #c62828; margin-bottom: 10px;">❌ Problem: No Data Control</h3>
+                        <p>Patients don't know who accesses their records. Privacy anxiety and lack of transparency.</p>
+                    </div>
+                    <div class="solution-card">
+                        <h3 style="color: #2e7d32; margin-bottom: 10px;">✅ Solution: Granular Consent Management</h3>
+                        <p>Patient grants/revokes access with time limits. Complete audit trail via ConsentContract.</p>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="problem-card" style="margin-bottom: 20px;">
+                        <h3 style="color: #c62828; margin-bottom: 10px;">❌ Problem: Hidden Costs</h3>
+                        <p>Surprise bills and opaque pricing cause financial stress and distrust.</p>
+                    </div>
+                    <div class="solution-card">
+                        <h3 style="color: #2e7d32; margin-bottom: 10px;">✅ Solution: Transparent Pricing</h3>
+                        <p>Itemized cost breakdown in treatment proposals. Blockchain-anchored to prevent changes.</p>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="problem-card" style="margin-bottom: 20px;">
+                        <h3 style="color: #c62828; margin-bottom: 10px;">❌ Problem: No Post-Treatment Support</h3>
+                        <p>Disconnected from doctor after returning home leads to poor outcomes.</p>
+                    </div>
+                    <div class="solution-card">
+                        <h3 style="color: #2e7d32; margin-bottom: 10px;">✅ Solution: Structured Telehealth</h3>
+                        <p>Scheduled video follow-ups, medication reminders, local doctor coordination.</p>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="problem-card" style="margin-bottom: 20px;">
+                        <h3 style="color: #c62828; margin-bottom: 10px;">❌ Problem: Insurance Claim Difficulty</h3>
+                        <p>Cannot prove treatment was done, causing reimbursement denials.</p>
+                    </div>
+                    <div class="solution-card">
+                        <h3 style="color: #2e7d32; margin-bottom: 10px;">✅ Solution: Auto-Generated Blockchain Proofs</h3>
+                        <p>Complete claim package with blockchain verification. Fast approval, fewer rejections.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Technology Stack -->
+        <div class="section">
+            <h2 class="section-title">🛠️ Technology Stack</h2>
+
+            <div class="tech-stack-box">
+                <h3 style="margin-bottom: 20px;">Mobile App (Flutter)</h3>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">Flutter 3.x</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">Dart</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">iOS 13.0+</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">Android 8.0+</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">Camera Integration</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">Biometric Auth</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">Push Notifications</span>
+                </div>
+
+                <h3 style="margin: 30px 0 20px 0;">Web Application (React)</h3>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">React 18</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">TypeScript</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">Vite</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">Tailwind CSS</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">shadcn/ui</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">React Query</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">WebRTC</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">PWA Support</span>
+                </div>
+
+                <h3 style="margin: 30px 0 20px 0;">Security & Storage</h3>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">AES-256 Encryption</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">AWS S3 + KMS</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">OAuth 2.0</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">JWT</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">2FA</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">HIPAA Compliant</span>
+                    <span class="badge" style="background: rgba(255,255,255,0.2);">GDPR Compliant</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Stories -->
+        <div class="section">
+            <h2 class="section-title">📖 Key User Stories</h2>
+
+            <div class="workflow-box">
+                <div class="workflow-step">
+                    <h4>Upload Medical Records</h4>
+                    <p><em>As a patient, I want to upload my medical records easily so providers can access my complete history.</em></p>
+                </div>
+
+                <div class="workflow-step">
+                    <h4>Control Record Access</h4>
+                    <p><em>As a patient, I want to control who accesses my records and for how long so my privacy is protected.</em></p>
+                </div>
+
+                <div class="workflow-step">
+                    <h4>Verify Provider Credentials</h4>
+                    <p><em>As a patient, I want blockchain verification to ensure my records are tamper-proof and authentic.</em></p>
+                </div>
+
+                <div class="workflow-step">
+                    <h4>View Access Audit Trail</h4>
+                    <p><em>As a patient, I want to see an audit trail of who accessed my records and when.</em></p>
+                </div>
+
+                <div class="workflow-step">
+                    <h4>Find Verified Providers</h4>
+                    <p><em>As a patient, I want to search for verified providers so I can trust my healthcare choice.</em></p>
+                </div>
+
+                <div class="workflow-step">
+                    <h4>Compare Providers</h4>
+                    <p><em>As a patient, I want to compare providers side-by-side to make informed decisions.</em></p>
+                </div>
+
+                <div class="workflow-step">
+                    <h4>Review Treatment Proposals</h4>
+                    <p><em>As a patient, I want to see detailed treatment proposals with transparent costs so there are no surprises.</em></p>
+                </div>
+
+                <div class="workflow-step">
+                    <h4>Track Treatment Journey</h4>
+                    <p><em>As a patient, I want blockchain-anchored contracts for legal protection and transparency.</em></p>
+                </div>
+
+                <div class="workflow-step">
+                    <h4>Submit Insurance Claims</h4>
+                    <p><em>As a patient, I want to easily submit insurance claims with auto-generated documentation.</em></p>
+                </div>
+
+                <div class="workflow-step">
+                    <h4>Maintain Care Continuity</h4>
+                    <p><em>As a patient, I want to maintain care continuity after returning home through video follow-ups.</em></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Security & Privacy -->
+        <div class="section">
+            <h2 class="section-title">🔒 Security & Privacy</h2>
+
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h3>End-to-End Encryption</h3>
+                    <p>All communications encrypted in transit and at rest using AES-256</p>
+                </div>
+
+                <div class="feature-card">
+                    <h3>Blockchain Verification</h3>
+                    <p>Document authenticity verified via blockchain hashes</p>
+                </div>
+
+                <div class="feature-card">
+                    <h3>Consent-Based Access</h3>
+                    <p>Patient controls all data access with time-limited permissions</p>
+                </div>
+
+                <div class="feature-card">
+                    <h3>Complete Audit Trail</h3>
+                    <p>Every data access logged with timestamp and accessor details</p>
+                </div>
+
+                <div class="feature-card">
+                    <h3>Two-Factor Authentication</h3>
+                    <p>Optional 2FA for enhanced account security</p>
+                </div>
+
+                <div class="feature-card">
+                    <h3>Biometric Login</h3>
+                    <p>Fingerprint/Face ID support on mobile app</p>
+                </div>
+
+                <div class="feature-card">
+                    <h3>HIPAA Compliant</h3>
+                    <p>Full compliance with US healthcare privacy regulations</p>
+                </div>
+
+                <div class="feature-card">
+                    <h3>GDPR Compliant</h3>
+                    <p>EU data protection standards fully implemented</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { cn, formatDateTime, getRelativeTime } from '@/lib/utils'
+import { profileService } from '@/services/profile.service'
+import { authService } from '@/services/auth.service'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -84,6 +87,78 @@ export default function Security() {
     }
     return { label: 'Good', color: 'info', percent: 75 }
   })()
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (newPassword !== confirmPassword) {
+      toast.error('Passwords do not match')
+      return
+    }
+
+    if (!currentPassword || !newPassword) {
+      toast.error('Please fill in all fields')
+      return
+    }
+
+    try {
+      await profileService.changePassword({
+        currentPassword,
+        newPassword,
+      })
+      toast.success('Password changed successfully')
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+    } catch (error: any) {
+      console.error('Failed to change password:', error)
+      toast.error(error.response?.data?.message || 'Failed to change password')
+    }
+  }
+
+  const handleEnable2FA = async () => {
+    try {
+      const response = await authService.enable2FA()
+      // Show QR code from response
+      setTwoFactorEnabled(true)
+      toast.success('2FA enabled successfully')
+    } catch (error: any) {
+      console.error('Failed to enable 2FA:', error)
+      toast.error('Failed to enable 2FA')
+    }
+  }
+
+  const handleDisable2FA = async () => {
+    try {
+      await authService.disable2FA()
+      setTwoFactorEnabled(false)
+      toast.success('2FA disabled successfully')
+    } catch (error: any) {
+      console.error('Failed to disable 2FA:', error)
+      toast.error('Failed to disable 2FA')
+    }
+  }
+
+  const handleVerify2FA = async (code: string) => {
+    try {
+      await authService.verify2FA(code)
+      toast.success('2FA verified successfully')
+    } catch (error: any) {
+      console.error('Failed to verify 2FA:', error)
+      toast.error('Invalid verification code')
+    }
+  }
+
+  const handleRevokeSession = async (sessionId: string) => {
+    try {
+      await profileService.revokeSession(sessionId)
+      toast.success('Session revoked successfully')
+      // Reload sessions or update state
+    } catch (error: any) {
+      console.error('Failed to revoke session:', error)
+      toast.error('Failed to revoke session')
+    }
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">

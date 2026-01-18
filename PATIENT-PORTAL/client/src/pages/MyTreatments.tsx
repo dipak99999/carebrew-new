@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,8 @@ import {
   Link as LinkIcon,
   FileText,
 } from 'lucide-react'
+import { treatmentsService } from '@/services/treatments.service'
+import { toast } from 'sonner'
 
 const statusConfig = {
   pending: { label: 'Awaiting Confirmation', color: 'warning', icon: Clock },
@@ -24,43 +27,47 @@ const statusConfig = {
   negotiating: { label: 'In Negotiation', color: 'default', icon: MessageSquare },
 }
 
-const mockTreatments = {
-  active: [
-    {
-      id: '1',
-      procedure: 'Cardiac Bypass Surgery',
-      hospital: 'Apollo Hospital, Chennai',
-      doctor: 'Dr. Rajesh Patel',
-      status: 'pending' as const,
-      proposedDate: '2024-02-15',
-      totalCost: 12500,
-      blockchainHash: '0x8a7b...9c0d',
-    },
-    {
-      id: '2',
-      procedure: 'Dental Implants (2 units)',
-      hospital: 'Dental Excellence, Bangkok',
-      doctor: 'Dr. Somchai',
-      status: 'negotiating' as const,
-      proposedDate: '2024-02-20',
-      totalCost: 3200,
-    },
-  ],
-  history: [
-    {
-      id: '3',
-      procedure: 'Knee Replacement',
-      hospital: 'Fortis Hospital, Mumbai',
-      doctor: 'Dr. Anand Sharma',
-      status: 'completed' as const,
-      completedDate: '2023-11-10',
-      totalCost: 8500,
-      blockchainHash: '0x5c4d...2e1f',
-    },
-  ],
-}
+// Treatments will be loaded from API
 
 export default function MyTreatments() {
+  const [activeTreatments, setActiveTreatments] = useState<any[]>([])
+  const [historyTreatments, setHistoryTreatments] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    loadTreatments()
+  }, [])
+
+  const loadTreatments = async () => {
+    try {
+      setLoading(true)
+      const data = await treatmentsService.getTreatments()
+
+      const active = data.filter(
+        (t: any) => t.status !== 'completed' && t.status !== 'cancelled'
+      )
+      const history = data.filter(
+        (t: any) => t.status === 'completed' || t.status === 'cancelled'
+      )
+
+      setActiveTreatments(active)
+      setHistoryTreatments(history)
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load treatments:', error)
+      toast.error('Failed to load treatments')
+      setLoading(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between">
@@ -75,12 +82,12 @@ export default function MyTreatments() {
 
       <Tabs defaultValue="active">
         <TabsList>
-          <TabsTrigger value="active">Active ({mockTreatments.active.length})</TabsTrigger>
-          <TabsTrigger value="history">History ({mockTreatments.history.length})</TabsTrigger>
+          <TabsTrigger value="active">Active ({activeTreatments.length})</TabsTrigger>
+          <TabsTrigger value="history">History ({historyTreatments.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="active" className="space-y-4 mt-6">
-          {mockTreatments.active.map((treatment) => {
+          {activeTreatments.map((treatment) => {
             const config = statusConfig[treatment.status]
             const StatusIcon = config.icon
             return (
@@ -141,7 +148,7 @@ export default function MyTreatments() {
         </TabsContent>
 
         <TabsContent value="history" className="space-y-4 mt-6">
-          {mockTreatments.history.map((treatment) => (
+          {historyTreatments.map((treatment) => (
             <div key={treatment.id} className="card-dashboard p-6">
               <div className="flex items-start justify-between mb-4">
                 <div>

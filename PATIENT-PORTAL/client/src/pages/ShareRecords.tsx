@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { cn, formatDate, truncateHash } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,6 +19,8 @@ import {
   Share2,
   Shield,
 } from 'lucide-react'
+import { healthWalletService } from '@/services/health-wallet.service'
+import { toast } from 'sonner'
 
 type AccessDuration = '24h' | '7d' | '30d' | 'custom'
 
@@ -37,13 +39,7 @@ interface Recipient {
   avatar?: string
 }
 
-const mockRecords: Record[] = [
-  { id: '1', name: 'Complete Blood Count (CBC)', date: '2024-01-15', verified: true },
-  { id: '2', name: 'Chest X-Ray', date: '2024-01-10', verified: true },
-  { id: '3', name: 'Lipid Panel', date: '2024-01-05', verified: true },
-  { id: '4', name: 'ECG Report', date: '2024-01-01', verified: true },
-]
-
+// Keep suggested recipients as static data for now
 const suggestedRecipients: Recipient[] = [
   {
     id: '1',
@@ -69,8 +65,12 @@ const suggestedRecipients: Recipient[] = [
 ]
 
 export default function ShareRecords() {
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const preSelectedRecord = searchParams.get('record')
+
+  const [records, setRecords] = useState<Record[]>([])
+  const [loading, setLoading] = useState(true)
 
   const [step, setStep] = useState(1)
   const [selectedRecords, setSelectedRecords] = useState<string[]>(
@@ -84,6 +84,28 @@ export default function ShareRecords() {
   const [notifyOnAccess, setNotifyOnAccess] = useState(true)
   const [allowDownload, setAllowDownload] = useState(false)
   const [allowReshare, setAllowReshare] = useState(false)
+
+  useEffect(() => {
+    loadRecords()
+  }, [])
+
+  const loadRecords = async () => {
+    try {
+      setLoading(true)
+      const data = await healthWalletService.getRecords()
+      setRecords(data.map((r: any) => ({
+        id: r.id,
+        name: r.name,
+        date: r.date,
+        verified: r.verified,
+      })))
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load records:', error)
+      toast.error('Failed to load records')
+      setLoading(false)
+    }
+  }
 
   const toggleRecord = (id: string) => {
     setSelectedRecords(prev =>
@@ -118,14 +140,39 @@ export default function ShareRecords() {
     })
   }
 
-  const handleShare = () => {
-    // Handle share logic
-    console.log({
-      records: selectedRecords,
-      recipient: selectedRecipient || customEmail,
-      duration: accessDuration,
-      options: { notifyOnAccess, allowDownload, allowReshare },
-    })
+  const handleShare = async () => {
+    try {
+      // Share each selected record
+      for (const recordId of selectedRecords) {
+        await healthWalletService.shareRecord({
+          recordId,
+          recipientEmail: selectedRecipient ? selectedRecipient.name : customEmail,
+          recipientType: selectedRecipient?.type || 'email',
+          duration: accessDuration === 'custom' ? customDays :
+                   accessDuration === '24h' ? 1 :
+                   accessDuration === '7d' ? 7 : 30,
+          permissions: {
+            canDownload: allowDownload,
+            canReshare: allowReshare,
+            notifyOnAccess: notifyOnAccess,
+          },
+        })
+      }
+
+      toast.success('Records shared successfully!')
+      navigate('/health-wallet')
+    } catch (error: any) {
+      console.error('Failed to share records:', error)
+      toast.error('Failed to share records')
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
   }
 
   return (
@@ -172,7 +219,7 @@ export default function ShareRecords() {
         <div className="card-dashboard p-6 space-y-4">
           <h2 className="text-lg font-semibold">Select Records to Share</h2>
           <div className="space-y-2">
-            {mockRecords.map((record) => (
+            {records.map((record) => (
               <label
                 key={record.id}
                 className={cn(

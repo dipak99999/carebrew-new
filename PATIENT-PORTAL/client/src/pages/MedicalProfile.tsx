@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { cn, formatDate } from '@/lib/utils'
+import { profileService } from '@/services/profile.service'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -143,6 +145,64 @@ const severityColors = {
 
 export default function MedicalProfile() {
   const [activeTab, setActiveTab] = useState('conditions')
+  const [medicalProfile, setMedicalProfile] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    loadMedicalProfile()
+  }, [])
+
+  const loadMedicalProfile = async () => {
+    try {
+      setLoading(true)
+      const data = await profileService.getMedicalProfile()
+      setMedicalProfile(data)
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load medical profile:', error)
+      toast.error('Failed to load medical profile')
+      setLoading(false)
+    }
+  }
+
+  const handleSave = async (updatedData: any) => {
+    try {
+      await profileService.updateMedicalProfile(updatedData)
+      setMedicalProfile(updatedData)
+      toast.success('Medical profile updated successfully')
+    } catch (error: any) {
+      console.error('Failed to update medical profile:', error)
+      toast.error('Failed to update profile')
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
+
+  if (!medicalProfile) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <p>Medical profile not found</p>
+      </div>
+    )
+  }
+
+  const mockConditions = medicalProfile.conditions || []
+  const mockAllergies = medicalProfile.allergies || []
+  const mockSurgeries = medicalProfile.surgeries || []
+  const mockFamilyHistory = medicalProfile.familyHistory || []
+  const mockVitals = medicalProfile.vitals || {
+    bloodType: 'O+',
+    height: '5\'10"',
+    weight: '175 lbs',
+    bmi: 25.1,
+    lastUpdated: '2024-01-16',
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
