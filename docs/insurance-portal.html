@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Insurance Portal - CareBrew+ Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .portal-header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            color: white;
+        }
+
+        .portal-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+        .portal-header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .portal-type {
+            font-size: 1.2em;
+            opacity: 0.9;
+            margin-bottom: 20px;
+        }
+
+        .portal-description {
+            font-size: 1.1em;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.8;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 40px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            color: white;
+        }
+
+        .stat-number {
+            font-size: 3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .section {
+            margin: 50px 0;
+        }
+
+        .section-title {
+            font-size: 2.5em;
+            color: #667eea;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 4px solid #667eea;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin: 30px 0;
+        }
+
+        .card {
+            background: #f8f9ff;
+            padding: 25px;
+            border-radius: 12px;
+            border-left: 5px solid #667eea;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        }
+
+        .card-icon {
+            font-size: 2.5em;
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 1.4em;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .card-description {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .feature-section {
+            background: #f8f9ff;
+            padding: 30px;
+            border-radius: 15px;
+            margin: 30px 0;
+            border: 2px solid #667eea;
+        }
+
+        .feature-title {
+            font-size: 1.8em;
+            color: #667eea;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .feature-icon {
+            font-size: 1.5em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        tr:hover {
+            background: #f8f9ff;
+        }
+
+        .workflow-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .workflow-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 15px;
+            background: #f8f9ff;
+            border-radius: 8px;
+            border-left: 4px solid #764ba2;
+        }
+
+        .step-number {
+            background: #764ba2;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .step-description {
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .interaction-box {
+            background: #fff4e6;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 5px solid #ff9800;
+        }
+
+        .interaction-title {
+            font-weight: bold;
+            color: #ff9800;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .interaction-list {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .interaction-list li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+            color: #666;
+        }
+
+        .interaction-list li:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: #ff9800;
+            font-weight: bold;
+        }
+
+        .problem-solution {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+            padding: 25px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .problem {
+            padding: 20px;
+            background: #ffebee;
+            border-radius: 10px;
+            border-left: 5px solid #f44336;
+        }
+
+        .solution {
+            padding: 20px;
+            background: #e8f5e9;
+            border-radius: 10px;
+            border-left: 5px solid #4caf50;
+        }
+
+        .problem-title, .solution-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .problem-title {
+            color: #f44336;
+        }
+
+        .solution-title {
+            color: #4caf50;
+        }
+
+        .tech-stack {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .tech-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #667eea;
+            text-align: center;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin: 30px 0;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: transform 0.3s;
+        }
+
+        .back-link:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin: 3px;
+        }
+
+        .status-p0 { background: #ffebee; color: #d32f2f; }
+        .status-p1 { background: #fff3e0; color: #f57c00; }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            padding: 25px;
+            border-radius: 12px;
+            margin: 20px 0;
+            border: 2px solid #667eea;
+        }
+
+        ul.feature-list {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        ul.feature-list li {
+            padding: 10px 0;
+            padding-left: 30px;
+            position: relative;
+            color: #333;
+        }
+
+        ul.feature-list li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #4caf50;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">← Back to Documentation Hub</a>
+
+        <div class="portal-header">
+            <div class="portal-icon">🏛️</div>
+            <h1>Insurance Portal</h1>
+            <div class="portal-type">Web Dashboard for Payers & Claims Reviewers</div>
+            <p class="portal-description">
+                Advanced claims management platform for insurance companies to verify treatment claims, detect fraud, audit medical
+                events, and process reimbursements with blockchain-powered document verification and automated fraud detection.
+            </p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">8</div>
+                <div class="stat-label">Core Feature Modules</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">⛓️</div>
+                <div class="stat-label">Blockchain Verification</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">9</div>
+                <div class="stat-label">Claim Status Stages</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">AI</div>
+                <div class="stat-label">Powered Fraud Detection</div>
+            </div>
+        </div>
+
+        <!-- Target Users Section -->
+        <div class="section">
+            <h2 class="section-title">👥 Target Users</h2>
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-icon">🏢</div>
+                    <div class="card-title">Insurance Companies</div>
+                    <div class="card-description">
+                        Health insurance providers processing medical tourism claims
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">👔</div>
+                    <div class="card-title">Claims Processors</div>
+                    <div class="card-description">
+                        Team members reviewing and processing claim submissions
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🔍</div>
+                    <div class="card-title">Claims Adjusters/Reviewers</div>
+                    <div class="card-description">
+                        Professionals making approval/denial decisions on claims
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🚨</div>
+                    <div class="card-title">Fraud Investigation Teams</div>
+                    <div class="card-description">
+                        Specialists investigating suspicious claims and patterns
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">💰</div>
+                    <div class="card-title">Finance & Reimbursement Teams</div>
+                    <div class="card-description">
+                        Processing payments and managing reimbursements
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">📋</div>
+                    <div class="card-title">Audit & Compliance Officers</div>
+                    <div class="card-description">
+                        Ensuring regulatory compliance and conducting audits
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Core Features Section -->
+        <div class="section">
+            <h2 class="section-title">⚡ Core Features</h2>
+
+            <!-- Feature 1: Dashboard -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">🏠</span>
+                    1. Dashboard & Overview
+                </h3>
+                <p><strong>Overview:</strong> Real-time command center displaying pending claims, approval metrics, fraud alerts, and processing KPIs.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Dashboard Metrics:</h4>
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-title">Claims Pending Review</div>
+                        <div class="card-description">Claims awaiting reviewer decision</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Claims Processed Today</div>
+                        <div class="card-description">Daily claim processing count</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Claims Flagged for Investigation</div>
+                        <div class="card-description">Suspicious claims requiring deep review</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Average Claim Value</div>
+                        <div class="card-description">Mean reimbursement amount</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Average Processing Time</div>
+                        <div class="card-description">Time from submission to decision</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Approval Rate</div>
+                        <div class="card-description">Percentage of claims approved</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Denial Rate</div>
+                        <div class="card-description">Percentage of claims rejected</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Fraud Detection Rate</div>
+                        <div class="card-description">Percentage of fraudulent claims identified</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Total Reimbursements (Monthly)</div>
+                        <div class="card-description">Total amount paid out</div>
+                    </div>
+                </div>
+
+                <div class="interaction-box">
+                    <div class="interaction-title">🔔 Dashboard Alerts</div>
+                    <ul class="interaction-list">
+                        <li><strong>High-Value Claims:</strong> Claims exceeding threshold amounts</li>
+                        <li><strong>Flagged Cases:</strong> AI-identified suspicious patterns</li>
+                        <li><strong>SLA Breaches:</strong> Claims approaching processing deadline</li>
+                        <li><strong>Disputed Claims:</strong> Claims under appeal or investigation</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 2: Claims Management -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">📋</span>
+                    2. Claims Management
+                </h3>
+                <p><strong>Overview:</strong> Complete claims processing system with status tracking, document management, and decision workflows.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Claims Management Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>All Claims</strong></td>
+                            <td>Comprehensive list of all claims with filtering and search</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Pending Review</strong></td>
+                            <td>Claims awaiting reviewer decision</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Approved Claims</strong></td>
+                            <td>Claims approved for reimbursement</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Rejected Claims</strong></td>
+                            <td>Claims denied with reasons documented</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Disputed Claims</strong></td>
+                            <td>Claims under appeal or dispute resolution</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Claim Status Lifecycle:</h4>
+                <div class="workflow-steps">
+                    <div class="workflow-step">
+                        <div class="step-number">1</div>
+                        <div class="step-description">Submitted - Claim received from patient/provider</div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">2</div>
+                        <div class="step-description">Under Review - Assigned to claims reviewer</div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">3</div>
+                        <div class="step-description">Additional Information Requested - Awaiting more documents</div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">4</div>
+                        <div class="step-description">Under Investigation - Flagged for fraud investigation</div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">5</div>
+                        <div class="step-description">Approved - Claim validated and approved</div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">6</div>
+                        <div class="step-description">Partially Approved - Approved with adjustments</div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">7</div>
+                        <div class="step-description">Denied - Claim rejected with documented reason</div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">8</div>
+                        <div class="step-description">Appealed - Patient/provider appealing denial</div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">9</div>
+                        <div class="step-description">Closed - Claim fully processed and finalized</div>
+                    </div>
+                </div>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Claim Types Supported:</h4>
+                <div class="highlight-box">
+                    <ul class="feature-list">
+                        <li><strong>Pre-Authorization Requests:</strong> Coverage verification before treatment</li>
+                        <li><strong>Treatment Claims:</strong> Post-treatment reimbursement requests</li>
+                        <li><strong>Pharmacy Claims:</strong> Medication and prescription costs</li>
+                        <li><strong>Follow-Up Care Claims:</strong> Post-treatment recovery costs</li>
+                        <li><strong>Emergency Claims:</strong> Urgent medical intervention costs</li>
+                        <li><strong>International Treatment Claims:</strong> Cross-border medical tourism claims</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 3: Claim Verification -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">🔍</span>
+                    3. Blockchain-Powered Claim Verification
+                </h3>
+                <p><strong>Overview:</strong> Verify treatment authenticity, provider credentials, and document integrity using blockchain technology and smart contracts.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Verification Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Claim Details</strong></td>
+                            <td>Full claim information with supporting documents</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Patient Records</strong></td>
+                            <td>View patient-shared treatment records with consent verification</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Blockchain Proof</strong></td>
+                            <td>Verify treatment anchoring on-chain via ClaimContract</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Hospital Verification</strong></td>
+                            <td>Verify hospital accreditations (JCI, NABH, ISO) via blockchain</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Doctor Verification</strong></td>
+                            <td>Verify doctor credentials and licenses via ProviderRegistry</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Cost Verification</strong></td>
+                            <td>Compare claim amount against standard procedure costs</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Blockchain Verification Capabilities:</h4>
+                <div class="highlight-box">
+                    <ul class="feature-list">
+                        <li><strong>Doctor License Verification:</strong> Confirm medical licenses via ProviderRegistry smart contract</li>
+                        <li><strong>Hospital Accreditation Verification:</strong> Validate JCI/NABH/ISO certifications on-chain</li>
+                        <li><strong>Treatment Contract Verification:</strong> Verify treatment agreement anchored on blockchain</li>
+                        <li><strong>Medical Record Authentication:</strong> Hash comparison with blockchain records</li>
+                        <li><strong>Discharge Summary Verification:</strong> Confirm authenticity via blockchain timestamp</li>
+                        <li><strong>Invoice Authenticity Check:</strong> Verify invoice hasn't been tampered with</li>
+                    </ul>
+                </div>
+
+                <div class="interaction-box">
+                    <div class="interaction-title">⛓️ ClaimContract Smart Contract</div>
+                    <ul class="interaction-list">
+                        <li><strong>Treatment Proof:</strong> Immutable proof that treatment was performed</li>
+                        <li><strong>Timestamp Verification:</strong> Exact date/time of procedures recorded on-chain</li>
+                        <li><strong>Cost Anchoring:</strong> Agreed treatment costs recorded and verifiable</li>
+                        <li><strong>Tamper-Proof Evidence:</strong> Documents cannot be altered after anchoring</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 4: Fraud Detection -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">🚨</span>
+                    4. AI-Powered Fraud Detection
+                </h3>
+                <p><strong>Overview:</strong> Advanced fraud detection system using AI pattern recognition, duplicate detection, anomaly analysis, and investigation workflows.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Fraud Detection Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Flagged Claims</strong></td>
+                            <td>AI-flagged suspicious claims for investigation</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Duplicate Detection</strong></td>
+                            <td>Identify potential duplicate claim submissions</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Anomaly Reports</strong></td>
+                            <td>Unusual billing patterns and statistical outliers</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Investigation Queue</strong></td>
+                            <td>Claims under active fraud investigation</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Fraud Indicators Detected:</h4>
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-title">💰 Unusually High Billing</div>
+                        <div class="card-description">Claims significantly above average for procedure type</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🔄 Duplicate Claims</div>
+                        <div class="card-description">Same treatment claimed multiple times</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">📦 Unbundling of Services</div>
+                        <div class="card-description">Separately billing bundled procedures</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">⬆️ Upcoding</div>
+                        <div class="card-description">Billing for more expensive procedures than performed</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">👻 Services Not Rendered</div>
+                        <div class="card-description">Billing for procedures that never occurred</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🤝 Provider-Patient Collusion</div>
+                        <div class="card-description">Patterns suggesting coordinated fraud</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">👥 Ghost Patients</div>
+                        <div class="card-description">Claims for non-existent patients</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">📄 Phantom Billing</div>
+                        <div class="card-description">Completely fabricated claims</div>
+                    </div>
+                </div>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Investigation Workflow:</h4>
+                <div class="workflow-steps">
+                    <div class="workflow-step">
+                        <div class="step-number">1</div>
+                        <div class="step-description">Claim Flagged by AI or Rules Engine</div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">2</div>
+                        <div class="step-description">Assigned to Fraud Investigator</div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">3</div>
+                        <div class="step-description">Evidence Collection: Documents, blockchain proofs, patterns</div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">4</div>
+                        <div class="step-description">Provider Inquiry (if needed): Request clarification</div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">5</div>
+                        <div class="step-description">Patient Verification: Confirm treatment received</div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">6</div>
+                        <div class="step-description">Investigation Findings: Document evidence and analysis</div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">7</div>
+                        <div class="step-description">Decision: Valid or Fraudulent determination</div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">8</div>
+                        <div class="step-description">Action Taken: Deny claim, flag provider, report to authorities</div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">9</div>
+                        <div class="step-description">Case Closed: Investigation finalized and documented</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature 5: Payments -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">💳</span>
+                    5. Payments & Reimbursement Processing
+                </h3>
+                <p><strong>Overview:</strong> Streamlined payment processing for approved claims with multiple payment methods and comprehensive reporting.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Payment Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Payment Queue</strong></td>
+                            <td>Approved claims pending payment processing</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Payment History</strong></td>
+                            <td>Complete record of all processed payments</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Bulk Processing</strong></td>
+                            <td>Process multiple approved claims in batches</td>
+                            <td><span class="status-badge status-p1">P1</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Payment Methods Supported:</h4>
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-title">🏦 Direct Bank Transfer</div>
+                        <div class="card-description">ACH transfers to patient/provider bank accounts</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🌍 Wire Transfer (International)</div>
+                        <div class="card-description">Cross-border payments with multi-currency support</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">📄 Check</div>
+                        <div class="card-description">Physical check issuance for traditional payments</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🏥 Provider Direct Payment</div>
+                        <div class="card-description">Direct reimbursement to hospital/clinic</div>
+                    </div>
+                </div>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Payment Reporting:</h4>
+                <div class="highlight-box">
+                    <ul class="feature-list">
+                        <li><strong>Daily Payment Summary:</strong> Total reimbursements processed each day</li>
+                        <li><strong>Monthly Reimbursement Totals:</strong> Aggregate monthly payment amounts</li>
+                        <li><strong>Payments by Provider:</strong> Reimbursements grouped by hospital/doctor</li>
+                        <li><strong>Payments by Treatment Type:</strong> Spending breakdown by procedure category</li>
+                        <li><strong>Outstanding Payments:</strong> Approved claims awaiting payment</li>
+                        <li><strong>Payment Aging Report:</strong> Time elapsed since approval</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 6: Analytics -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">📊</span>
+                    6. Analytics & Business Intelligence
+                </h3>
+                <p><strong>Overview:</strong> Comprehensive analytics dashboards for claims, fraud, financial, and processing metrics.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Analytics Dashboards:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Dashboard Type</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Claims Analytics</strong></td>
+                            <td>Volume trends, processing times, approval/denial rates by procedure/hospital/country</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Fraud Analytics</strong></td>
+                            <td>Fraud patterns, detection rates, false positives, savings from prevention</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Processing Metrics</strong></td>
+                            <td>Average time from submission to decision, approval rates, SLA compliance</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Cost Analytics</strong></td>
+                            <td>Procedure cost trends, geographic variations, provider pricing analysis</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Key Analytics Insights:</h4>
+                <div class="highlight-box">
+                    <h5 style="color: #667eea; margin-bottom: 10px;">Claims Dashboard:</h5>
+                    <ul class="feature-list">
+                        <li>Claims volume trends over time</li>
+                        <li>Processing time analysis and SLA adherence</li>
+                        <li>Approval vs denial rates</li>
+                        <li>Claims by treatment type</li>
+                        <li>Claims by provider (hospital/doctor)</li>
+                        <li>Claims by patient source region</li>
+                    </ul>
+
+                    <h5 style="color: #667eea; margin: 20px 0 10px 0;">Financial Dashboard:</h5>
+                    <ul class="feature-list">
+                        <li>Reimbursement totals and trends</li>
+                        <li>Average claim value analysis</li>
+                        <li>Payment trends over time</li>
+                        <li>Outstanding claims liability</li>
+                        <li>Budget utilization tracking</li>
+                    </ul>
+
+                    <h5 style="color: #667eea; margin: 20px 0 10px 0;">Fraud Dashboard:</h5>
+                    <ul class="feature-list">
+                        <li>Fraud detection rate percentage</li>
+                        <li>False positive rate tracking</li>
+                        <li>Fraud categorization by type</li>
+                        <li>Provider fraud pattern identification</li>
+                        <li>Investigation outcome statistics</li>
+                        <li>Savings from fraud prevention</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 7: Provider Network -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">🏥</span>
+                    7. Provider Network Management
+                </h3>
+                <p><strong>Overview:</strong> Manage verified provider network with blockchain-verified credentials and performance tracking.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Provider Network Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Verified Hospitals</strong></td>
+                            <td>Blockchain-verified hospitals in network</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Verified Doctors</strong></td>
+                            <td>Blockchain-verified doctors in network</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Network Management</strong></td>
+                            <td>Add/remove providers from network</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Provider Information Tracked:</h4>
+                <div class="highlight-box">
+                    <ul class="feature-list">
+                        <li><strong>Hospital/Doctor Profile:</strong> Contact info, specialties, locations</li>
+                        <li><strong>Accreditations:</strong> JCI, NABH, ISO certifications with blockchain verification</li>
+                        <li><strong>Specialties:</strong> Areas of medical expertise</li>
+                        <li><strong>Credential Verification Status:</strong> Real-time blockchain verification status</li>
+                        <li><strong>Claims History:</strong> Total claims submitted and processed</li>
+                        <li><strong>Approval/Denial Rates:</strong> Provider performance metrics</li>
+                        <li><strong>Fraud Incidents:</strong> Any flagged fraudulent activity (if applicable)</li>
+                        <li><strong>Patient Satisfaction Scores:</strong> Average ratings from patients</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 8: Settings -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">⚙️</span>
+                    8. Settings & Configuration
+                </h3>
+                <p><strong>Overview:</strong> Configure company profile, user management, verification rules, and API integrations.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Settings & Configuration:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Setting Category</th>
+                            <th>Options</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Company Profile</strong></td>
+                            <td>Insurance company details, covered regions, contact information</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>User Management</strong></td>
+                            <td>Add/manage claims reviewers, investigators, finance staff</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Verification Rules</strong></td>
+                            <td>Configure auto-approval rules and thresholds</td>
+                            <td><span class="status-badge status-p1">P1</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>API Integration</strong></td>
+                            <td>Connect to internal claims management systems</td>
+                            <td><span class="status-badge status-p0">P0</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">User Roles & Permissions:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Role</th>
+                            <th>Access Level</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Admin</strong></td>
+                            <td>Full access to all features and settings</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Claims Manager</strong></td>
+                            <td>Oversee all claims processing and team management</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Claims Reviewer</strong></td>
+                            <td>Review and approve/deny claims</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Fraud Investigator</strong></td>
+                            <td>Investigate flagged claims and fraud patterns</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Finance/Payments</strong></td>
+                            <td>Process reimbursements and manage payments</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Compliance Officer</strong></td>
+                            <td>Audit trails, compliance reports, regulatory oversight</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Viewer (Read-Only)</strong></td>
+                            <td>View-only access to dashboards and reports</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Configurable Verification Rules:</h4>
+                <div class="highlight-box">
+                    <ul class="feature-list">
+                        <li><strong>Auto-Approval Thresholds:</strong> Claims under $X auto-approved if all checks pass</li>
+                        <li><strong>Mandatory Verification Requirements:</strong> Which blockchain proofs are required</li>
+                        <li><strong>Fraud Detection Parameters:</strong> AI model sensitivity settings</li>
+                        <li><strong>Processing Time SLAs:</strong> Target time from submission to decision</li>
+                        <li><strong>Escalation Triggers:</strong> When claims escalate to senior reviewers</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Problems Solved -->
+        <div class="section">
+            <h2 class="section-title">✅ Problems Solved for Insurance Companies</h2>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: Unverifiable Claims</div>
+                    <p>Cannot confirm if treatment actually happened; relying on paper documents; high fraud risk; no independent proof.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Blockchain Treatment Verification</div>
+                    <p>ClaimContract smart contract provides immutable proof of treatment. Timestamp, provider, patient, and procedure all anchored on-chain. Independent verification possible.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: Fake or Altered Invoices</div>
+                    <p>Fraudulent billing documents; altered invoices after submission; no way to detect tampering; financial losses.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Document Hash Verification</div>
+                    <p>Every invoice and medical document hashed and anchored on blockchain. Hash comparison detects any tampering. Immutable audit trail.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: No Standardized Proof Format</div>
+                    <p>Every hospital submits different formats; manual verification time-consuming; processing delays; inconsistent documentation.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Standardized Blockchain Proofs</div>
+                    <p>All claims include standardized blockchain proof format. Smart contract interface consistent across all providers. Automated verification.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: Provider Credential Verification</div>
+                    <p>Cannot easily verify hospital/doctor credentials; time-consuming manual checks; risk of accepting fraudulent providers.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: ProviderRegistry Smart Contract</div>
+                    <p>Real-time credential verification via blockchain. Hospital accreditations and doctor licenses verified instantly. Tamper-proof provider network.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: High Dispute Rate</div>
+                    <p>Claims rejected due to lack of evidence; patients appeal decisions; operational costs increase; poor customer satisfaction.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Transparent Evidence Trail</div>
+                    <p>Complete blockchain audit trail reduces disputes. Treatment proofs undeniable. Clear documentation of all events. Lower appeal rates.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: No Treatment Timeline Visibility</div>
+                    <p>Cannot see when procedures were actually performed; difficulty auditing timeline; potential for backdated claims.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Blockchain Timestamps</div>
+                    <p>Every treatment event timestamped on blockchain. Exact date and time of procedures recorded. Impossible to backdate or alter timeline.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: Cross-Border Complexity</div>
+                    <p>Different regulations, currencies, standards across countries; compliance burden; difficulty verifying international providers.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Unified Global Platform</div>
+                    <p>Single platform for all international claims. Blockchain verification works globally. Standardized FHIR format. Multi-currency support built-in.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Technology Stack -->
+        <div class="section">
+            <h2 class="section-title">💻 Technology Stack</h2>
+
+            <h3 style="font-size: 1.5em; color: #764ba2; margin: 20px 0;">Web Application</h3>
+            <div class="tech-stack">
+                <div class="tech-item">React 18</div>
+                <div class="tech-item">TypeScript</div>
+                <div class="tech-item">Vite 5</div>
+                <div class="tech-item">Tailwind CSS</div>
+                <div class="tech-item">shadcn/ui (Radix UI)</div>
+                <div class="tech-item">Recharts</div>
+            </div>
+
+            <h3 style="font-size: 1.5em; color: #764ba2; margin: 20px 0;">Blockchain Integration</h3>
+            <div class="tech-stack">
+                <div class="tech-item">Hyperledger Fabric / Quorum</div>
+                <div class="tech-item">ClaimContract</div>
+                <div class="tech-item">ProviderRegistry</div>
+                <div class="tech-item">TreatmentContract</div>
+                <div class="tech-item">ConsentContract</div>
+            </div>
+
+            <h3 style="font-size: 1.5em; color: #764ba2; margin: 20px 0;">AI & Machine Learning</h3>
+            <div class="tech-stack">
+                <div class="tech-item">Fraud Detection Models</div>
+                <div class="tech-item">Anomaly Detection</div>
+                <div class="tech-item">Pattern Recognition</div>
+                <div class="tech-item">Natural Language Processing</div>
+            </div>
+
+            <h3 style="font-size: 1.5em; color: #764ba2; margin: 20px 0;">Security & Compliance</h3>
+            <div class="tech-stack">
+                <div class="tech-item">SOC 2 Type II</div>
+                <div class="tech-item">HIPAA Compliance</div>
+                <div class="tech-item">AES-256 Encryption</div>
+                <div class="tech-item">Multi-Factor Authentication</div>
+                <div class="tech-item">IP Whitelisting</div>
+                <div class="tech-item">Audit Logging</div>
+            </div>
+        </div>
+
+        <!-- Security & Compliance -->
+        <div class="section">
+            <h2 class="section-title">🔒 Security & Compliance</h2>
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-icon">🛡️</div>
+                    <div class="card-title">SOC 2 Type II Compliance</div>
+                    <div class="card-description">Enterprise-grade security controls and audits</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🏥</div>
+                    <div class="card-title">HIPAA Compliance</div>
+                    <div class="card-description">Full compliance with patient data protection regulations</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🔒</div>
+                    <div class="card-title">AES-256 Encryption</div>
+                    <div class="card-description">Military-grade encryption at rest and in transit</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🔑</div>
+                    <div class="card-title">Multi-Factor Authentication</div>
+                    <div class="card-description">Required for all users accessing sensitive data</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">⏱️</div>
+                    <div class="card-title">Session Management</div>
+                    <div class="card-description">Automatic timeouts and concurrent session detection</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🌐</div>
+                    <div class="card-title">IP Whitelisting</div>
+                    <div class="card-description">Restrict access to approved IP addresses</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">📋</div>
+                    <div class="card-title">Comprehensive Audit Logging</div>
+                    <div class="card-description">All actions logged for compliance and forensics</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🔍</div>
+                    <div class="card-title">Regular Security Audits</div>
+                    <div class="card-description">Scheduled penetration testing and vulnerability assessments</div>
+                </div>
+            </div>
+        </div>
+
+        <a href="index.html" class="back-link">← Back to Documentation Hub</a>
+    </div>
+</body>
+</html>

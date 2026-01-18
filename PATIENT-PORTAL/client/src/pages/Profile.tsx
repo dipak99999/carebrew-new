@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { cn, formatDate } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -25,33 +25,10 @@ import {
   ChevronRight,
   Link as LinkIcon,
 } from 'lucide-react'
+import { profileService } from '@/services/profile.service'
+import { toast } from 'sonner'
 
-const mockProfile = {
-  firstName: 'John',
-  lastName: 'Smith',
-  email: 'john.smith@email.com',
-  phone: '+1 (555) 123-4567',
-  dateOfBirth: '1985-06-15',
-  gender: 'Male',
-  nationality: 'United States',
-  passportNumber: '********4521',
-  address: {
-    street: '123 Main Street',
-    city: 'New York',
-    state: 'NY',
-    country: 'United States',
-    zipCode: '10001',
-  },
-  emergencyContact: {
-    name: 'Sarah Smith',
-    relationship: 'Spouse',
-    phone: '+1 (555) 987-6543',
-  },
-  walletAddress: '0x8a7b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b',
-  profileCompletion: 85,
-  verified: true,
-  memberSince: '2023-08-15',
-}
+// Profile will be loaded from API
 
 const profileSections = [
   { id: 'medical', label: 'Medical Profile', icon: Heart, href: '/profile/medical' },
@@ -61,10 +38,58 @@ const profileSections = [
 
 export default function Profile() {
   const [isEditing, setIsEditing] = useState(false)
-  const [formData, setFormData] = useState(mockProfile)
+  const [profile, setProfile] = useState<any>(null)
+  const [formData, setFormData] = useState<any>({})
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    loadProfile()
+  }, [])
+
+  const loadProfile = async () => {
+    try {
+      setLoading(true)
+      const data = await profileService.getProfile()
+      setProfile(data)
+      setFormData(data)
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load profile:', error)
+      toast.error('Failed to load profile')
+      setLoading(false)
+    }
+  }
+
+  const handleSave = async () => {
+    try {
+      await profileService.updateProfile(formData)
+      setProfile(formData)
+      setIsEditing(false)
+      toast.success('Profile updated successfully')
+    } catch (error: any) {
+      console.error('Failed to update profile:', error)
+      toast.error('Failed to update profile')
+    }
+  }
 
   const handleInputChange = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
+    setFormData((prev: any) => ({ ...prev, [field]: value }))
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
+
+  if (!profile) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <p>Profile not found</p>
+      </div>
+    )
   }
 
   return (
@@ -77,7 +102,7 @@ export default function Profile() {
         </div>
         <Button
           variant={isEditing ? 'default' : 'outline'}
-          onClick={() => setIsEditing(!isEditing)}
+          onClick={() => isEditing ? handleSave() : setIsEditing(true)}
         >
           {isEditing ? (
             <>
@@ -99,8 +124,8 @@ export default function Profile() {
           <div className="relative">
             <Avatar className="h-24 w-24">
               <AvatarFallback className="text-2xl">
-                {mockProfile.firstName[0]}
-                {mockProfile.lastName[0]}
+                {profile.firstName[0]}
+                {profile.lastName[0]}
               </AvatarFallback>
             </Avatar>
             {isEditing && (
@@ -115,9 +140,9 @@ export default function Profile() {
           <div className="flex-1">
             <div className="flex items-center gap-3 mb-2">
               <h2 className="text-2xl font-bold">
-                {mockProfile.firstName} {mockProfile.lastName}
+                {profile.firstName} {profile.lastName}
               </h2>
-              {mockProfile.verified && (
+              {profile.verified && (
                 <Badge variant="verified" className="gap-1">
                   <Shield className="h-3 w-3" />
                   Verified
@@ -127,30 +152,30 @@ export default function Profile() {
             <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
               <span className="flex items-center gap-1">
                 <Mail className="h-4 w-4" />
-                {mockProfile.email}
+                {profile.email}
               </span>
               <span className="flex items-center gap-1">
                 <Phone className="h-4 w-4" />
-                {mockProfile.phone}
+                {profile.phone}
               </span>
             </div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <LinkIcon className="h-3 w-3 text-primary" />
               <span>Wallet: </span>
               <code className="text-primary">
-                {mockProfile.walletAddress.slice(0, 10)}...
-                {mockProfile.walletAddress.slice(-8)}
+                {profile.walletAddress.slice(0, 10)}...
+                {profile.walletAddress.slice(-8)}
               </code>
             </div>
           </div>
           <div className="text-right">
             <div className="mb-2">
               <span className="text-3xl font-bold text-primary">
-                {mockProfile.profileCompletion}%
+                {profile.profileCompletion}%
               </span>
               <p className="text-sm text-muted-foreground">Profile Complete</p>
             </div>
-            {mockProfile.profileCompletion < 100 && (
+            {profile.profileCompletion < 100 && (
               <Button variant="link" className="p-0 h-auto text-sm">
                 Complete Profile
               </Button>
@@ -198,7 +223,7 @@ export default function Profile() {
                     className="mt-1"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{mockProfile.firstName}</p>
+                  <p className="mt-1 font-medium">{profile.firstName}</p>
                 )}
               </div>
               <div>
@@ -210,7 +235,7 @@ export default function Profile() {
                     className="mt-1"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{mockProfile.lastName}</p>
+                  <p className="mt-1 font-medium">{profile.lastName}</p>
                 )}
               </div>
               <div>
@@ -223,7 +248,7 @@ export default function Profile() {
                     className="mt-1"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{mockProfile.email}</p>
+                  <p className="mt-1 font-medium">{profile.email}</p>
                 )}
               </div>
               <div>
@@ -235,7 +260,7 @@ export default function Profile() {
                     className="mt-1"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{mockProfile.phone}</p>
+                  <p className="mt-1 font-medium">{profile.phone}</p>
                 )}
               </div>
               <div>
@@ -248,25 +273,25 @@ export default function Profile() {
                     className="mt-1"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{formatDate(mockProfile.dateOfBirth)}</p>
+                  <p className="mt-1 font-medium">{formatDate(profile.dateOfBirth)}</p>
                 )}
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Gender</label>
-                <p className="mt-1 font-medium">{mockProfile.gender}</p>
+                <p className="mt-1 font-medium">{profile.gender}</p>
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Nationality</label>
-                <p className="mt-1 font-medium">{mockProfile.nationality}</p>
+                <p className="mt-1 font-medium">{profile.nationality}</p>
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Passport Number</label>
-                <p className="mt-1 font-medium">{mockProfile.passportNumber}</p>
+                <p className="mt-1 font-medium">{profile.passportNumber}</p>
               </div>
             </div>
             <div className="mt-6 pt-6 border-t">
               <p className="text-sm text-muted-foreground">
-                Member since {formatDate(mockProfile.memberSince)}
+                Member since {formatDate(profile.memberSince)}
               </p>
             </div>
           </div>
@@ -289,7 +314,7 @@ export default function Profile() {
                     className="mt-1"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{mockProfile.address.street}</p>
+                  <p className="mt-1 font-medium">{profile.address.street}</p>
                 )}
               </div>
               <div>
@@ -306,7 +331,7 @@ export default function Profile() {
                     className="mt-1"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{mockProfile.address.city}</p>
+                  <p className="mt-1 font-medium">{profile.address.city}</p>
                 )}
               </div>
               <div>
@@ -323,12 +348,12 @@ export default function Profile() {
                     className="mt-1"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{mockProfile.address.state}</p>
+                  <p className="mt-1 font-medium">{profile.address.state}</p>
                 )}
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Country</label>
-                <p className="mt-1 font-medium">{mockProfile.address.country}</p>
+                <p className="mt-1 font-medium">{profile.address.country}</p>
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">ZIP Code</label>
@@ -344,7 +369,7 @@ export default function Profile() {
                     className="mt-1"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{mockProfile.address.zipCode}</p>
+                  <p className="mt-1 font-medium">{profile.address.zipCode}</p>
                 )}
               </div>
             </div>
@@ -375,12 +400,12 @@ export default function Profile() {
                     className="mt-1"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{mockProfile.emergencyContact.name}</p>
+                  <p className="mt-1 font-medium">{profile.emergencyContact.name}</p>
                 )}
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Relationship</label>
-                <p className="mt-1 font-medium">{mockProfile.emergencyContact.relationship}</p>
+                <p className="mt-1 font-medium">{profile.emergencyContact.relationship}</p>
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Phone Number</label>
@@ -396,7 +421,7 @@ export default function Profile() {
                     className="mt-1"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{mockProfile.emergencyContact.phone}</p>
+                  <p className="mt-1 font-medium">{profile.emergencyContact.phone}</p>
                 )}
               </div>
             </div>

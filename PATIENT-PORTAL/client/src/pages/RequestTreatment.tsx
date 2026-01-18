@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { cn, formatDate } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { ArrowLeft, CheckCircle, Calendar, FileText, CreditCard, Send } from 'lucide-react'
+import { findCareService } from '@/services/find-care.service'
+import { healthWalletService } from '@/services/health-wallet.service'
+import { toast } from 'sonner'
 
 export default function RequestTreatment() {
   const [searchParams] = useSearchParams()
@@ -12,19 +15,61 @@ export default function RequestTreatment() {
   const providerId = searchParams.get('provider')
 
   const [medicalSummary, setMedicalSummary] = useState('')
-  const [selectedRecords, setSelectedRecords] = useState<string[]>(['1', '2'])
+  const [selectedRecords, setSelectedRecords] = useState<string[]>([])
   const [preferredDate, setPreferredDate] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<'self' | 'insurance' | 'loan'>('insurance')
   const [consent, setConsent] = useState(false)
+  const [records, setRecords] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const mockRecords = [
-    { id: '1', name: 'Angiography Report', date: '2024-01-10', verified: true },
-    { id: '2', name: 'ECG Report', date: '2024-01-08', verified: true },
-    { id: '3', name: 'Blood Tests', date: '2024-01-05', verified: true },
-  ]
+  useEffect(() => {
+    loadRecords()
+  }, [])
 
-  const handleSubmit = () => {
-    navigate('/treatments')
+  const loadRecords = async () => {
+    try {
+      setLoading(true)
+      const data = await healthWalletService.getRecords()
+      setRecords(data)
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load records:', error)
+      toast.error('Failed to load medical records')
+      setLoading(false)
+    }
+  }
+
+  const mockRecords = records.length > 0 ? records : []
+
+  const handleSubmit = async () => {
+    try {
+      if (!medicalSummary || selectedRecords.length === 0 || !consent) {
+        toast.error('Please fill all required fields and accept the consent')
+        return
+      }
+
+      await findCareService.requestTreatment({
+        providerId: providerId || '',
+        medicalSummary,
+        recordIds: selectedRecords,
+        preferredDate,
+        paymentMethod,
+      })
+
+      toast.success('Treatment request submitted successfully!')
+      navigate('/treatments')
+    } catch (error: any) {
+      console.error('Failed to submit treatment request:', error)
+      toast.error('Failed to submit treatment request')
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
   }
 
   return (

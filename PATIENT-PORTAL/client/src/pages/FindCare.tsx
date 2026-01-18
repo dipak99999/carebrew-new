@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { cn, formatCurrency } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -22,6 +22,8 @@ import {
   DollarSign,
   Scale,
 } from 'lucide-react'
+import { findCareService } from '@/services/find-care.service'
+import { toast } from 'sonner'
 
 interface Provider {
   id: string
@@ -49,76 +51,34 @@ const popularSearches = [
   'Cancer Treatment',
 ]
 
-const mockProviders: Provider[] = [
-  {
-    id: '1',
-    type: 'doctor',
-    name: 'Dr. Rajesh Patel',
-    specialty: 'Interventional Cardiologist',
-    location: 'Chennai',
-    country: 'India',
-    rating: 4.9,
-    reviewCount: 234,
-    verified: true,
-    accreditations: ['JCI', 'NABH'],
-    successRate: 98.2,
-    procedureCount: 1500,
-    priceRange: { min: 8000, max: 15000 },
-  },
-  {
-    id: '2',
-    type: 'hospital',
-    name: 'Apollo Hospitals',
-    specialty: 'Multi-Specialty Hospital',
-    location: 'Chennai',
-    country: 'India',
-    rating: 4.8,
-    reviewCount: 1250,
-    verified: true,
-    accreditations: ['JCI', 'NABH', 'ISO'],
-    successRate: 97.5,
-    procedureCount: 50000,
-    priceRange: { min: 5000, max: 100000 },
-  },
-  {
-    id: '3',
-    type: 'doctor',
-    name: 'Dr. Somchai Tanaka',
-    specialty: 'Dental Surgeon',
-    location: 'Bangkok',
-    country: 'Thailand',
-    rating: 4.7,
-    reviewCount: 189,
-    verified: true,
-    accreditations: ['JCI'],
-    successRate: 99.1,
-    procedureCount: 3000,
-    priceRange: { min: 1500, max: 8000 },
-  },
-  {
-    id: '4',
-    type: 'hospital',
-    name: 'Bumrungrad International',
-    specialty: 'Multi-Specialty Hospital',
-    location: 'Bangkok',
-    country: 'Thailand',
-    rating: 4.9,
-    reviewCount: 2100,
-    verified: true,
-    accreditations: ['JCI', 'ISO'],
-    successRate: 98.8,
-    procedureCount: 100000,
-    priceRange: { min: 3000, max: 80000 },
-  },
-]
+// Providers will be loaded from API
 
 export default function FindCare() {
   const [searchQuery, setSearchQuery] = useState('')
   const [verifiedOnly, setVerifiedOnly] = useState(true)
   const [selectedCountry, setSelectedCountry] = useState<string>('all')
   const [compareList, setCompareList] = useState<string[]>([])
+  const [providers, setProviders] = useState<Provider[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const filteredProviders = mockProviders.filter(provider => {
+  useEffect(() => {
+    loadProviders()
+  }, [])
+
+  const loadProviders = async () => {
+    try {
+      setLoading(true)
+      const data = await findCareService.getProviders()
+      setProviders(data)
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load providers:', error)
+      toast.error('Failed to load healthcare providers')
+      setLoading(false)
+    }
+  }
+
+  const filteredProviders = providers.filter(provider => {
     const matchesSearch = provider.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          provider.specialty.toLowerCase().includes(searchQuery.toLowerCase())
     const matchesVerified = !verifiedOnly || provider.verified
@@ -129,6 +89,14 @@ export default function FindCare() {
   const toggleCompare = (id: string) => {
     setCompareList(prev =>
       prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id].slice(0, 3)
+    )
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
     )
   }
 

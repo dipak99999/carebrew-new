@@ -1,0 +1,1682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Portal - CareBrew+ Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .portal-header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            color: white;
+        }
+
+        .portal-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+        .portal-header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .portal-type {
+            font-size: 1.2em;
+            opacity: 0.9;
+            margin-bottom: 20px;
+        }
+
+        .portal-description {
+            font-size: 1.1em;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.8;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 40px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            color: white;
+        }
+
+        .stat-number {
+            font-size: 3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .section {
+            margin: 50px 0;
+        }
+
+        .section-title {
+            font-size: 2.5em;
+            color: #667eea;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 4px solid #667eea;
+        }
+
+        .section-subtitle {
+            font-size: 2em;
+            color: #764ba2;
+            margin: 30px 0 20px 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #764ba2;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin: 30px 0;
+        }
+
+        .card {
+            background: #f8f9ff;
+            padding: 25px;
+            border-radius: 12px;
+            border-left: 5px solid #667eea;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        }
+
+        .card-icon {
+            font-size: 2.5em;
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 1.4em;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .card-description {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .feature-section {
+            background: #f8f9ff;
+            padding: 30px;
+            border-radius: 15px;
+            margin: 30px 0;
+            border: 2px solid #667eea;
+        }
+
+        .feature-title {
+            font-size: 1.8em;
+            color: #667eea;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .feature-icon {
+            font-size: 1.5em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        tr:hover {
+            background: #f8f9ff;
+        }
+
+        .workflow-container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin: 20px 0;
+            border: 2px solid #764ba2;
+        }
+
+        .workflow-title {
+            font-size: 1.4em;
+            color: #764ba2;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .workflow-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .workflow-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 15px;
+            background: #f8f9ff;
+            border-radius: 8px;
+            border-left: 4px solid #764ba2;
+        }
+
+        .step-number {
+            background: #764ba2;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .step-description {
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .interaction-box {
+            background: #fff4e6;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 5px solid #ff9800;
+        }
+
+        .interaction-title {
+            font-weight: bold;
+            color: #ff9800;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .interaction-list {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .interaction-list li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+            color: #666;
+        }
+
+        .interaction-list li:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: #ff9800;
+            font-weight: bold;
+        }
+
+        .problem-solution {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+            padding: 25px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .problem {
+            padding: 20px;
+            background: #ffebee;
+            border-radius: 10px;
+            border-left: 5px solid #f44336;
+        }
+
+        .solution {
+            padding: 20px;
+            background: #e8f5e9;
+            border-radius: 10px;
+            border-left: 5px solid #4caf50;
+        }
+
+        .problem-title, .solution-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .problem-title {
+            color: #f44336;
+        }
+
+        .solution-title {
+            color: #4caf50;
+        }
+
+        .tech-stack {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .tech-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #667eea;
+            text-align: center;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin: 30px 0;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: transform 0.3s;
+        }
+
+        .back-link:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin: 3px;
+        }
+
+        .status-new { background: #e3f2fd; color: #1976d2; }
+        .status-review { background: #fff3e0; color: #f57c00; }
+        .status-sent { background: #f3e5f5; color: #7b1fa2; }
+        .status-accepted { background: #e8f5e9; color: #388e3c; }
+        .status-scheduled { background: #e0f2f1; color: #00796b; }
+        .status-treatment { background: #fce4ec; color: #c2185b; }
+        .status-post { background: #e8eaf6; color: #3f51b5; }
+        .status-followup { background: #fff9c4; color: #f9a825; }
+        .status-completed { background: #c8e6c9; color: #2e7d32; }
+
+        .highlight-box {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            padding: 25px;
+            border-radius: 12px;
+            margin: 20px 0;
+            border: 2px solid #667eea;
+        }
+
+        ul.feature-list {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        ul.feature-list li {
+            padding: 10px 0;
+            padding-left: 30px;
+            position: relative;
+            color: #333;
+        }
+
+        ul.feature-list li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #4caf50;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">← Back to Documentation Hub</a>
+
+        <div class="portal-header">
+            <div class="portal-icon">👨‍⚕️</div>
+            <h1>Doctor Portal</h1>
+            <div class="portal-type">Web Application + Tablet Optimized</div>
+            <p class="portal-description">
+                A comprehensive platform for surgeons and medical specialists to review international patient cases,
+                create blockchain-verified treatment proposals, conduct video consultations, and manage their professional
+                credentials. Designed for efficiency with tablet support for on-the-go access to patient records and treatment plans.
+            </p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">8</div>
+                <div class="stat-label">Core Features</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">100%</div>
+                <div class="stat-label">Blockchain Verified Proposals</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">9</div>
+                <div class="stat-label">Case Status Stages</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">DICOM</div>
+                <div class="stat-label">Medical Imaging Support</div>
+            </div>
+        </div>
+
+        <!-- Target Users Section -->
+        <div class="section">
+            <h2 class="section-title">👥 Target Users</h2>
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-icon">🏥</div>
+                    <div class="card-title">Surgeons</div>
+                    <div class="card-description">
+                        Providing specialized treatments to international patients at accredited medical tourism facilities
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🩺</div>
+                    <div class="card-title">Medical Specialists</div>
+                    <div class="card-description">
+                        Specialists in cardiology, oncology, orthopedics, and other medical domains serving cross-border patients
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">💻</div>
+                    <div class="card-title">Teleconsultation Physicians</div>
+                    <div class="card-description">
+                        Doctors offering remote consultations and follow-up care through video conferencing
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🌍</div>
+                    <div class="card-title">Medical Tourism Providers</div>
+                    <div class="card-description">
+                        Physicians participating in the global medical tourism network with verified credentials
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Core Features Section -->
+        <div class="section">
+            <h2 class="section-title">⚡ Core Features</h2>
+
+            <!-- Feature 1: Dashboard -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">📊</span>
+                    1. Dashboard
+                </h3>
+                <p><strong>Overview:</strong> Centralized command center for daily operations, providing quick access to appointments, pending reviews, and urgent alerts.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Dashboard Components:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Component</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Overview Section</strong></td>
+                            <td>Today's appointments, pending reviews, new patient requests</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Quick Stats</strong></td>
+                            <td>Patients this week, pending proposals, consultations completed</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Alerts</strong></td>
+                            <td>Urgent patient messages, document uploads requiring review</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="highlight-box">
+                    <h4 style="color: #667eea; margin-bottom: 15px;">Dashboard Widgets:</h4>
+                    <ul class="feature-list">
+                        <li><strong>Today's Appointments Calendar:</strong> Visual timeline of all scheduled appointments</li>
+                        <li><strong>New Patient Inquiry Count:</strong> Badge showing incoming treatment requests</li>
+                        <li><strong>Pending Treatment Proposals:</strong> Proposals awaiting patient response</li>
+                        <li><strong>Recent Messages:</strong> Latest patient communications</li>
+                        <li><strong>Upcoming Video Consultations:</strong> Scheduled teleconsult sessions</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 2: Patient Cases -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">📋</span>
+                    2. Patient Cases
+                </h3>
+                <p><strong>Overview:</strong> Complete case management system to track patient journeys from initial inquiry through treatment completion, with consent-based record access.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Case Management Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>New Requests</strong></td>
+                            <td>Incoming treatment inquiries from patients worldwide</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Active Cases</strong></td>
+                            <td>Patients currently under your care or evaluation</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Case Details Viewer</strong></td>
+                            <td>View patient records (consent-granted only) with full medical history</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Request More Records</strong></td>
+                            <td>Ask patient to share additional documents needed for assessment</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Case Timeline</strong></td>
+                            <td>Full journey visualization from inquiry to completion</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Patient Case Status Stages:</h4>
+                <div class="workflow-steps">
+                    <div class="workflow-step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-title">New Inquiry</div>
+                            <div class="step-description">Patient submits treatment request with initial medical records</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-title">Under Review</div>
+                            <div class="step-description">Doctor reviewing medical history and assessing feasibility</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-title">Proposal Sent</div>
+                            <div class="step-description">Treatment proposal submitted to patient for approval</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <div class="step-title">Proposal Accepted</div>
+                            <div class="step-description">Patient accepted the treatment plan; coordinating schedule</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">5</div>
+                        <div class="step-content">
+                            <div class="step-title">Treatment Scheduled</div>
+                            <div class="step-description">Appointment confirmed; pre-operative instructions sent</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">6</div>
+                        <div class="step-content">
+                            <div class="step-title">In Treatment</div>
+                            <div class="step-description">Active treatment phase; patient undergoing procedure</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">7</div>
+                        <div class="step-content">
+                            <div class="step-title">Post-Treatment</div>
+                            <div class="step-description">Immediate recovery; hospital discharge planning</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">8</div>
+                        <div class="step-content">
+                            <div class="step-title">Follow-Up</div>
+                            <div class="step-description">Remote monitoring and check-ins via teleconsultation</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">9</div>
+                        <div class="step-content">
+                            <div class="step-title">Completed</div>
+                            <div class="step-description">Case successfully closed; all follow-ups completed</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="interaction-box">
+                    <div class="interaction-title">🔗 Cross-Portal Interactions</div>
+                    <ul class="interaction-list">
+                        <li><strong>With Patient Portal:</strong> Receive case inquiries, access shared medical records, communicate securely</li>
+                        <li><strong>With Hospital Admin Portal:</strong> Coordinate scheduling, room allocation, and billing integration</li>
+                        <li><strong>With Blockchain Layer:</strong> Case status updates anchored for audit trail and transparency</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 3: Treatment Plans -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">📝</span>
+                    3. Treatment Plans & Proposals
+                </h3>
+                <p><strong>Overview:</strong> Comprehensive treatment proposal builder with itemized cost breakdown, blockchain-anchored revision history, and template management for efficiency.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Treatment Planning Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Create Proposal</strong></td>
+                            <td>Build detailed treatment plan with procedure, cost, and timeline</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Cost Builder</strong></td>
+                            <td>Interactive tool for itemized cost breakdown with transparency</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Send for Approval</strong></td>
+                            <td>Submit proposal to patient for review and acceptance</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Revision History</strong></td>
+                            <td>Track all changes with blockchain-anchored immutable log</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Template Library</strong></td>
+                            <td>Save and reuse templates for common procedures</td>
+                            <td><span class="status-badge status-review">P1</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="workflow-container">
+                    <div class="workflow-title">📋 Creating a Treatment Proposal - Complete Workflow</div>
+                    <div class="workflow-steps">
+                        <div class="workflow-step">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <div class="step-title">Open Patient Case</div>
+                                <div class="step-description">Navigate to patient case from dashboard or case list</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <div class="step-title">Click "Create Proposal"</div>
+                                <div class="step-description">Initiate new treatment proposal creation</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <div class="step-title">Select Template or Start Fresh</div>
+                                <div class="step-description">Use saved template for common procedures or create custom proposal</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <div class="step-title">Add Diagnosis Summary</div>
+                                <div class="step-description">Document patient condition and clinical assessment</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">5</div>
+                            <div class="step-content">
+                                <div class="step-title">Specify Procedure Details</div>
+                                <div class="step-description">Include procedure type, pre-operative requirements, hospital stay duration, recovery timeline</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">6</div>
+                            <div class="step-content">
+                                <div class="step-title">Use Cost Builder for Itemized Pricing</div>
+                                <div class="step-description">Break down costs: surgeon fees, anesthesia, room charges, medications, diagnostics, devices/implants</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">7</div>
+                            <div class="step-content">
+                                <div class="step-title">Set Timeline and Requirements</div>
+                                <div class="step-description">Add terms, conditions, inclusions, and exclusions</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">8</div>
+                            <div class="step-content">
+                                <div class="step-title">Review and Send for Patient Approval</div>
+                                <div class="step-description">Final review before submission to patient</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">9</div>
+                            <div class="step-content">
+                                <div class="step-title">Proposal Anchored on Blockchain</div>
+                                <div class="step-description">System automatically creates blockchain record for immutable audit trail</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Treatment Proposal Components:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Component</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Diagnosis Summary</strong></td>
+                            <td>Clinical assessment and patient condition overview</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Recommended Procedure(s)</strong></td>
+                            <td>Detailed procedure specifications and medical approach</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Pre-operative Requirements</strong></td>
+                            <td>Tests, preparations, and prerequisites before surgery</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Hospital Stay Duration</strong></td>
+                            <td>Expected length of hospitalization and room type</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Recovery Timeline</strong></td>
+                            <td>Post-operative recovery phases and expected milestones</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Itemized Cost Breakdown</strong></td>
+                            <td>Complete cost transparency with all charges listed</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Included Services</strong></td>
+                            <td>Services covered in the quoted price</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Exclusions & Additional Costs</strong></td>
+                            <td>Services not included; potential extra charges</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Terms and Conditions</strong></td>
+                            <td>Legal agreements, cancellation policy, warranties</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Cost Builder - Itemized Components:</h4>
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-title">💰 Surgeon Fees</div>
+                        <div class="card-description">Professional fees for the operating surgeon</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">💉 Anesthesia</div>
+                        <div class="card-description">Anesthesiologist fees and medications</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🏥 Hospital Room Charges</div>
+                        <div class="card-description">Room type, duration, and daily rates</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">👨‍⚕️ Nursing Care</div>
+                        <div class="card-description">Post-operative nursing and care services</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">💊 Medications</div>
+                        <div class="card-description">Prescription drugs and pharmaceutical supplies</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🔬 Diagnostics/Lab Work</div>
+                        <div class="card-description">Pre/post-operative tests and imaging</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🦴 Medical Devices/Implants</div>
+                        <div class="card-description">Surgical devices, implants, prosthetics</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">📅 Follow-up Consultations</div>
+                        <div class="card-description">Post-treatment check-ups and monitoring</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">♿ Rehabilitation</div>
+                        <div class="card-description">Physical therapy and recovery services (if applicable)</div>
+                    </div>
+                </div>
+
+                <div class="interaction-box">
+                    <div class="interaction-title">⛓️ Blockchain Integration</div>
+                    <ul class="interaction-list">
+                        <li><strong>TreatmentContract Smart Contract:</strong> Proposal anchored on blockchain with version control</li>
+                        <li><strong>Immutable Revision History:</strong> All changes tracked and timestamped on-chain</li>
+                        <li><strong>Patient Acceptance:</strong> Digitally signed acceptance recorded on blockchain</li>
+                        <li><strong>Audit Trail:</strong> Complete transparency for all stakeholders</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 4: Patient Records -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">📁</span>
+                    4. Patient Records Viewer
+                </h3>
+                <p><strong>Overview:</strong> Secure access to patient-shared medical documents with consent verification, DICOM imaging support, and clinical note management.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Record Management Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Shared Records</strong></td>
+                            <td>View patient-shared medical documents with consent verification</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Advanced Record Viewer</strong></td>
+                            <td>View PDFs, DICOM images, lab reports, prescriptions</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Add Clinical Notes</strong></td>
+                            <td>Attach consultation notes and observations to patient file</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Consent Status Indicator</strong></td>
+                            <td>Clear visibility on what you can/cannot access based on patient consent</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Supported Document Types:</h4>
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-icon">📄</div>
+                        <div class="card-title">PDF Documents</div>
+                        <div class="card-description">Standard medical documents and reports</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-icon">🩻</div>
+                        <div class="card-title">DICOM Images</div>
+                        <div class="card-description">X-Ray, MRI, CT Scans, Ultrasound with advanced viewer</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-icon">🧪</div>
+                        <div class="card-title">Lab Reports</div>
+                        <div class="card-description">Blood work, pathology, and diagnostic test results</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-icon">💊</div>
+                        <div class="card-title">Prescription Images</div>
+                        <div class="card-description">Current and past medication records</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-icon">🏥</div>
+                        <div class="card-title">Discharge Summaries</div>
+                        <div class="card-description">Previous hospital discharge documentation</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-icon">🔗</div>
+                        <div class="card-title">FHIR Resources</div>
+                        <div class="card-description">Standardized healthcare data in FHIR format</div>
+                    </div>
+                </div>
+
+                <div class="interaction-box">
+                    <div class="interaction-title">🔒 Consent-Based Access Control</div>
+                    <ul class="interaction-list">
+                        <li><strong>ConsentContract Smart Contract:</strong> Blockchain verification before record access</li>
+                        <li><strong>Granular Permissions:</strong> Patients control exactly which records doctors can view</li>
+                        <li><strong>Access Audit Log:</strong> Every record view logged on blockchain for transparency</li>
+                        <li><strong>Revocation Support:</strong> Patients can revoke access at any time</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 5: Communication -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">💬</span>
+                    5. Communication & Video Consults
+                </h3>
+                <p><strong>Overview:</strong> HIPAA-compliant secure messaging and WebRTC-powered video consultations with note-taking and template support.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Communication Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Patient Messages</strong></td>
+                            <td>End-to-end encrypted secure chat with patients</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Video Consultations</strong></td>
+                            <td>Start/schedule video consultations with international patients</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Consultation Notes</strong></td>
+                            <td>Add clinical notes and observations post-consultation</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Message Templates</strong></td>
+                            <td>Quick reply templates for common responses and instructions</td>
+                            <td><span class="status-badge status-review">P1</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="workflow-container">
+                    <div class="workflow-title">📹 Conducting a Video Consultation</div>
+                    <div class="workflow-steps">
+                        <div class="workflow-step">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <div class="step-title">Check Schedule</div>
+                                <div class="step-description">Review upcoming teleconsultation appointments in calendar</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <div class="step-title">Review Patient Records</div>
+                                <div class="step-description">Pre-consultation review of medical history and current case</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <div class="step-title">Start Video Consultation</div>
+                                <div class="step-description">Launch WebRTC session at scheduled time</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <div class="step-title">Conduct Examination/Discussion</div>
+                                <div class="step-description">Perform virtual examination, discuss symptoms, answer questions</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">5</div>
+                            <div class="step-content">
+                                <div class="step-title">End Consultation</div>
+                                <div class="step-description">Close video session and transition to note-taking</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">6</div>
+                            <div class="step-content">
+                                <div class="step-title">Add Consultation Notes</div>
+                                <div class="step-description">Document findings, recommendations, and clinical observations</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">7</div>
+                            <div class="step-content">
+                                <div class="step-title">Share Follow-up Instructions</div>
+                                <div class="step-description">Send care instructions, prescriptions, or next steps to patient</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Message Template Examples:</h4>
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-title">✅ Appointment Confirmation</div>
+                        <div class="card-description">"Your appointment has been confirmed for [DATE] at [TIME]. Please arrive 15 minutes early."</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">📄 Document Request</div>
+                        <div class="card-description">"To proceed with your evaluation, please upload [SPECIFIC DOCUMENTS] to your Health Wallet."</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🩺 Pre-operative Instructions</div>
+                        <div class="card-description">"Please follow these pre-surgery instructions: fast for 8 hours, discontinue blood thinners..."</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">📋 Post-consultation Summary</div>
+                        <div class="card-description">"Thank you for the consultation. Here's a summary of our discussion and next steps..."</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">📅 Follow-up Scheduling</div>
+                        <div class="card-description">"Your follow-up appointment has been scheduled for [DATE]. We'll send a reminder 24 hours before."</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature 6: Schedule -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">📅</span>
+                    6. Schedule & Availability Management
+                </h3>
+                <p><strong>Overview:</strong> Comprehensive calendar system with availability settings, teleconsult slot management, and timezone handling for international patients.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Scheduling Features:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Appointment Calendar</strong></td>
+                            <td>View and manage all appointments in day/week/month views</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Availability Settings</strong></td>
+                            <td>Set consultation availability and working hours</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Teleconsult Slots</strong></td>
+                            <td>Manage dedicated time slots for video consultations</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Calendar Capabilities:</h4>
+                <div class="highlight-box">
+                    <ul class="feature-list">
+                        <li><strong>Multiple View Modes:</strong> Day, Week, and Month calendar views for different planning horizons</li>
+                        <li><strong>Appointment Types:</strong> Differentiate between in-person consultations and video calls</li>
+                        <li><strong>Availability Blocking:</strong> Block time for surgeries, conferences, or personal time</li>
+                        <li><strong>Recurring Patterns:</strong> Set weekly availability patterns (e.g., "Every Tuesday 9 AM - 5 PM")</li>
+                        <li><strong>Timezone Handling:</strong> Automatic timezone conversion for international patient appointments</li>
+                        <li><strong>Integration with Hospital Admin:</strong> Sync with hospital scheduling system for surgery dates</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 7: Credentials -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">🏅</span>
+                    7. Credentials & Professional Profile
+                </h3>
+                <p><strong>Overview:</strong> Blockchain-verified professional credentials system with public profile management and optional outcome metrics showcase.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Credential Management:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>My Profile</strong></td>
+                            <td>Public-facing profile visible to patients searching for doctors</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Certifications</strong></td>
+                            <td>Upload and manage professional credentials and licenses</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Verification Status</strong></td>
+                            <td>Real-time blockchain verification status of your credentials</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Outcome Metrics</strong></td>
+                            <td>Success rates, patient volume, satisfaction scores (opt-in)</td>
+                            <td><span class="status-badge status-review">P1</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="workflow-container">
+                    <div class="workflow-title">⛓️ Blockchain Verification Process</div>
+                    <div class="workflow-steps">
+                        <div class="workflow-step">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <div class="step-title">Doctor Uploads Credentials</div>
+                                <div class="step-description">Upload medical license, certifications, and training documents</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <div class="step-title">Hospital Admin Verification</div>
+                                <div class="step-description">Hospital admin verifies credentials against official records</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <div class="step-title">Platform Team Validation</div>
+                                <div class="step-description">CareBrew+ team validates authenticity with licensing boards</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <div class="step-title">Blockchain Anchoring</div>
+                                <div class="step-description">Credentials anchored on blockchain via ProviderRegistry smart contract</div>
+                            </div>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="step-number">5</div>
+                            <div class="step-content">
+                                <div class="step-title">Verification Badge Issued</div>
+                                <div class="step-description">Verified badge displayed on profile; patients can trust credentials</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Professional Profile Components:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Component</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Professional Photo</strong></td>
+                            <td>High-quality headshot for patient trust</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Biography/Introduction</strong></td>
+                            <td>Personal introduction and medical philosophy</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Education and Training</strong></td>
+                            <td>Medical school, residency, fellowship programs</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Specializations</strong></td>
+                            <td>Board certifications and areas of expertise</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Years of Experience</strong></td>
+                            <td>Total years in practice and specialty experience</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Languages Spoken</strong></td>
+                            <td>Languages for international patient communication</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Hospital Affiliations</strong></td>
+                            <td>List of hospitals where you practice</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Awards and Recognitions</strong></td>
+                            <td>Professional achievements and honors</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Patient Testimonials</strong></td>
+                            <td>Reviews and feedback from previous patients</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Verifiable Credentials on Blockchain:</h4>
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-title">📜 Medical License</div>
+                        <div class="card-description">State/country medical practice license</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🎓 Board Certifications</div>
+                        <div class="card-description">Specialty board certifications</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🏥 Specialty Training</div>
+                        <div class="card-description">Fellowship and advanced training certificates</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">🔬 Fellowship Completions</div>
+                        <div class="card-description">Sub-specialty fellowship programs</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">✅ Hospital Privileges</div>
+                        <div class="card-description">Active privileges at accredited hospitals</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">📚 Continuing Education</div>
+                        <div class="card-description">CME credits and ongoing education</div>
+                    </div>
+                </div>
+
+                <h4 style="margin-top: 30px; color: #667eea;">Outcome Metrics (Optional Opt-in):</h4>
+                <div class="highlight-box">
+                    <ul class="feature-list">
+                        <li><strong>Total Patients Treated:</strong> Lifetime patient count across all specialties</li>
+                        <li><strong>Procedure Success Rates:</strong> Success percentages for common procedures</li>
+                        <li><strong>Patient Satisfaction Scores:</strong> Average ratings from patient feedback</li>
+                        <li><strong>Complication Rates:</strong> Transparency on adverse events (industry benchmarked)</li>
+                        <li><strong>Average Recovery Times:</strong> Typical recovery durations for your patients</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feature 8: Settings -->
+            <div class="feature-section">
+                <h3 class="feature-title">
+                    <span class="feature-icon">⚙️</span>
+                    8. Settings & Preferences
+                </h3>
+                <p><strong>Overview:</strong> Configure notification preferences, profile information, and security settings.</p>
+
+                <h4 style="margin-top: 25px; color: #667eea;">Settings Configuration:</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Setting Category</th>
+                            <th>Options</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Notification Preferences</strong></td>
+                            <td>Email alerts, SMS, push notifications for new cases, messages, appointments</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Profile Settings</strong></td>
+                            <td>Contact info, bio, photo, languages, specializations</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Security</strong></td>
+                            <td>Password management, two-factor authentication (2FA), session timeout</td>
+                            <td><span class="status-badge status-new">P0</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Data Points Managed -->
+        <div class="section">
+            <h2 class="section-title">📊 Data Points Managed by Doctors</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Data Category</th>
+                        <th>Specific Data Points</th>
+                        <th>Storage Location</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Patient Cases</strong></td>
+                        <td>Case ID, Patient ID, Inquiry date, Status, Treatment type, Urgency level</td>
+                        <td>MongoDB (encrypted) + Blockchain (status anchors)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Treatment Proposals</strong></td>
+                        <td>Proposal ID, Diagnosis, Procedure details, Cost breakdown, Timeline, Terms, Revision history</td>
+                        <td>MongoDB + Blockchain (TreatmentContract)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Clinical Notes</strong></td>
+                        <td>Consultation notes, Observations, Recommendations, Follow-up instructions</td>
+                        <td>MongoDB (encrypted) + FHIR resources</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Credentials</strong></td>
+                        <td>Medical license, Certifications, Training documents, Verification status, Profile bio</td>
+                        <td>AWS S3 (documents) + Blockchain (ProviderRegistry)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Schedule</strong></td>
+                        <td>Appointments, Availability slots, Blocked time, Teleconsult bookings</td>
+                        <td>MongoDB + Integration with Hospital Admin</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Communications</strong></td>
+                        <td>Message threads, Video consult logs, Consultation summaries</td>
+                        <td>MongoDB (encrypted) + Audit logs on Blockchain</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Outcome Metrics</strong></td>
+                        <td>Patient count, Success rates, Satisfaction scores, Complication rates</td>
+                        <td>MongoDB (aggregated anonymized data)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Problems Solved -->
+        <div class="section">
+            <h2 class="section-title">✅ Problems Solved for Doctors</h2>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: Lack of Trust from International Patients</div>
+                    <p>Patients hesitant to trust foreign doctors without verified credentials; difficulty proving qualifications across borders.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Blockchain-Verified Credentials</div>
+                    <p>All credentials verified and anchored on blockchain via ProviderRegistry smart contract. Verification badge builds instant patient trust.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: Inefficient Patient Case Review</div>
+                    <p>Time-consuming process to review scattered medical records; difficulty requesting additional documents; no centralized case view.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Centralized Case Management</div>
+                    <p>All patient-shared records in one place with consent verification. One-click request for additional documents. Complete case timeline view.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: Opaque Treatment Pricing</div>
+                    <p>Difficult to provide transparent cost breakdowns; patients surprised by hidden fees; lack of itemized billing tools.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Interactive Cost Builder</div>
+                    <p>Itemized cost breakdown tool with transparency. Clear inclusions/exclusions. Patients see exactly what they're paying for.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: Proposal Version Control Issues</div>
+                    <p>Changes to treatment proposals not properly tracked; disputes over what was agreed upon; no audit trail of revisions.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Blockchain-Anchored Revisions</div>
+                    <p>Every proposal version anchored on blockchain with immutable timestamp. Complete revision history. Tamper-proof audit trail.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: Limited Access to International Patients</div>
+                    <p>Difficult to reach patients across borders; no platform to showcase expertise; reliance on word-of-mouth or agencies.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Global Patient Marketplace</div>
+                    <p>Public profile visible to patients worldwide. Searchable by specialty, language, procedure. Direct patient inquiries without agency middlemen.</p>
+                </div>
+            </div>
+
+            <div class="problem-solution">
+                <div class="problem">
+                    <div class="problem-title">❌ Problem: Consent Verification Challenges</div>
+                    <p>Unclear what patient records doctors can access; risk of HIPAA violations; paper-based consent forms easily lost.</p>
+                </div>
+                <div class="solution">
+                    <div class="solution-title">✅ Solution: Blockchain Consent Management</div>
+                    <p>ConsentContract smart contract verifies access before viewing records. Real-time consent status. Automatic audit logging of all access.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Technology Stack -->
+        <div class="section">
+            <h2 class="section-title">💻 Technology Stack</h2>
+
+            <h3 class="section-subtitle">Web Application</h3>
+            <div class="tech-stack">
+                <div class="tech-item">React 18</div>
+                <div class="tech-item">TypeScript</div>
+                <div class="tech-item">Vite 5</div>
+                <div class="tech-item">Tailwind CSS</div>
+                <div class="tech-item">shadcn/ui (Radix UI)</div>
+                <div class="tech-item">Framer Motion</div>
+            </div>
+
+            <h3 class="section-subtitle">Specialized Components</h3>
+            <div class="tech-stack">
+                <div class="tech-item">DICOM Viewer (Cornerstone.js)</div>
+                <div class="tech-item">WebRTC (Video Consults)</div>
+                <div class="tech-item">Rich Text Editor (Treatment Notes)</div>
+                <div class="tech-item">Calendar Library (Schedule)</div>
+            </div>
+
+            <h3 class="section-subtitle">Tablet Optimization</h3>
+            <div class="highlight-box">
+                <ul class="feature-list">
+                    <li><strong>Touch-Friendly Interface:</strong> Large buttons, gesture support, swipe navigation</li>
+                    <li><strong>Offline Access:</strong> Patient records cached for offline viewing during surgeries</li>
+                    <li><strong>Quick Note-Taking:</strong> Stylus support for handwritten notes and annotations</li>
+                    <li><strong>Signature Capture:</strong> Digital signature for treatment approvals and documents</li>
+                </ul>
+            </div>
+
+            <h3 class="section-subtitle">Security & Healthcare Standards</h3>
+            <div class="tech-stack">
+                <div class="tech-item">AES-256 Encryption</div>
+                <div class="tech-item">OAuth 2.0 + JWT</div>
+                <div class="tech-item">Two-Factor Authentication</div>
+                <div class="tech-item">FHIR R4</div>
+                <div class="tech-item">HL7 v2</div>
+                <div class="tech-item">DICOM</div>
+                <div class="tech-item">HIPAA Compliant</div>
+                <div class="tech-item">GDPR Compliant</div>
+            </div>
+
+            <h3 class="section-subtitle">Blockchain Integration</h3>
+            <div class="tech-stack">
+                <div class="tech-item">Hyperledger Fabric / Quorum</div>
+                <div class="tech-item">ProviderRegistry Contract</div>
+                <div class="tech-item">ConsentContract</div>
+                <div class="tech-item">TreatmentContract</div>
+            </div>
+        </div>
+
+        <!-- Key User Stories -->
+        <div class="section">
+            <h2 class="section-title">📖 Key User Stories</h2>
+
+            <div class="workflow-container">
+                <div class="workflow-title">User Story 1: Reviewing New Patient Inquiry</div>
+                <div class="workflow-steps">
+                    <div class="workflow-step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-description">Receive push notification of new treatment inquiry from international patient</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-description">Navigate to "Patient Cases" → "New Requests" from dashboard</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-description">Open case details and review patient's shared medical records (consent-verified)</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <div class="step-description">If needed, request additional records (lab work, imaging, specialist reports)</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">5</div>
+                        <div class="step-content">
+                            <div class="step-description">Assess treatment feasibility and complexity</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">6</div>
+                        <div class="step-content">
+                            <div class="step-description">Proceed to create detailed treatment proposal with cost breakdown</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="workflow-container">
+                <div class="workflow-title">User Story 2: Managing Multiple Patient Cases</div>
+                <div class="workflow-steps">
+                    <div class="workflow-step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-description">View dashboard showing all active cases with status badges</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-description">Filter cases by status: New Inquiry, Under Review, Proposal Sent, In Treatment, Follow-Up</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-description">Prioritize urgent cases needing immediate attention</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <div class="step-description">Use calendar view to coordinate surgery schedules with Hospital Admin</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">5</div>
+                        <div class="step-content">
+                            <div class="step-description">Track each case through its lifecycle with timeline visualization</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="workflow-container">
+                <div class="workflow-title">User Story 3: Building Trust with Verified Credentials</div>
+                <div class="workflow-steps">
+                    <div class="workflow-step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-description">Upload medical license, board certifications, and fellowship documents</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-description">Hospital Admin verifies credentials against official medical boards</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-description">CareBrew+ platform validates authenticity with licensing authorities</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <div class="step-description">Credentials anchored on blockchain via ProviderRegistry smart contract</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">5</div>
+                        <div class="step-content">
+                            <div class="step-description">Receive blockchain-verified badge on public profile visible to all patients</div>
+                        </div>
+                    </div>
+                    <div class="workflow-step">
+                        <div class="step-number">6</div>
+                        <div class="step-content">
+                            <div class="step-description">Patients can independently verify credentials by checking blockchain hash</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Security & Privacy -->
+        <div class="section">
+            <h2 class="section-title">🔒 Security & Privacy</h2>
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-icon">🔐</div>
+                    <div class="card-title">Role-Based Access Control</div>
+                    <div class="card-description">Granular permissions ensuring doctors only access authorized patient data with verified consent</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">✅</div>
+                    <div class="card-title">Patient Consent Verification</div>
+                    <div class="card-description">ConsentContract smart contract validates access before viewing any patient records</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🔒</div>
+                    <div class="card-title">End-to-End Encrypted Communications</div>
+                    <div class="card-description">All messages and video consultations encrypted with AES-256</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">⏰</div>
+                    <div class="card-title">Session Timeout & Auto-Logout</div>
+                    <div class="card-description">Automatic session termination after inactivity to prevent unauthorized access</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">📋</div>
+                    <div class="card-title">Comprehensive Audit Logging</div>
+                    <div class="card-description">All actions logged on blockchain for transparency and compliance</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🏥</div>
+                    <div class="card-title">HIPAA Compliant Data Handling</div>
+                    <div class="card-description">Full compliance with HIPAA regulations for patient data protection</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🌍</div>
+                    <div class="card-title">GDPR Compliance</div>
+                    <div class="card-description">European data protection standards for international patients</div>
+                </div>
+                <div class="card">
+                    <div class="card-icon">🔑</div>
+                    <div class="card-title">Two-Factor Authentication</div>
+                    <div class="card-description">Additional security layer requiring 2FA for sensitive operations</div>
+                </div>
+            </div>
+        </div>
+
+        <a href="index.html" class="back-link">← Back to Documentation Hub</a>
+    </div>
+</body>
+</html>

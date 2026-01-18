@@ -30,6 +30,8 @@ import {
   Shield,
   AlertCircle,
 } from 'lucide-react'
+import { messagesService } from '@/services/messages.service'
+import { toast } from 'sonner'
 
 interface Message {
   id: string
@@ -45,106 +47,47 @@ interface Message {
   }
 }
 
-const mockContact = {
-  id: '1',
-  name: 'Dr. Rajesh Patel',
-  type: 'doctor' as const,
-  specialty: 'Interventional Cardiologist',
-  hospital: 'Apollo Hospital, Chennai',
-  isOnline: true,
-  lastSeen: '2024-01-16T14:30:00',
-  isVerified: true,
-}
-
-const mockMessages: Message[] = [
-  {
-    id: '1',
-    content: 'Good morning Dr. Patel. I wanted to discuss my upcoming surgery.',
-    timestamp: '2024-01-16T09:00:00',
-    sender: 'user',
-    status: 'read',
-    type: 'text',
-  },
-  {
-    id: '2',
-    content: 'Good morning! Of course, I\'m happy to help. What questions do you have?',
-    timestamp: '2024-01-16T09:05:00',
-    sender: 'other',
-    status: 'read',
-    type: 'text',
-  },
-  {
-    id: '3',
-    content: 'I\'ve uploaded my latest blood test results. Could you please review them?',
-    timestamp: '2024-01-16T09:10:00',
-    sender: 'user',
-    status: 'read',
-    type: 'text',
-  },
-  {
-    id: '4',
-    content: 'Blood Test Results - January 2024',
-    timestamp: '2024-01-16T09:11:00',
-    sender: 'user',
-    status: 'read',
-    type: 'record',
-    attachment: {
-      name: 'blood_test_jan_2024.pdf',
-      size: '245 KB',
-    },
-  },
-  {
-    id: '5',
-    content: 'Thank you for sharing. I\'ve reviewed your results and everything looks good. Your hemoglobin levels are within the normal range, and your lipid profile has improved since last time.',
-    timestamp: '2024-01-16T10:30:00',
-    sender: 'other',
-    status: 'read',
-    type: 'text',
-  },
-  {
-    id: '6',
-    content: 'That\'s great to hear! Should I make any changes to my diet before the surgery?',
-    timestamp: '2024-01-16T11:00:00',
-    sender: 'user',
-    status: 'read',
-    type: 'text',
-  },
-  {
-    id: '7',
-    content: 'Yes, please follow these guidelines:\n\n1. No solid food 8 hours before surgery\n2. Clear liquids only up to 2 hours before\n3. Continue your regular medications unless instructed otherwise\n4. Avoid alcohol for at least 48 hours before',
-    timestamp: '2024-01-16T11:15:00',
-    sender: 'other',
-    status: 'read',
-    type: 'text',
-  },
-  {
-    id: '8',
-    content: 'Your test results look good. Let me know if you have any questions.',
-    timestamp: '2024-01-16T14:30:00',
-    sender: 'other',
-    status: 'read',
-    type: 'text',
-  },
-]
-
 export default function ChatView() {
   const { id } = useParams()
   const [newMessage, setNewMessage] = useState('')
-  const [messages, setMessages] = useState(mockMessages)
+  const [messages, setMessages] = useState<Message[]>([])
+  const [contact, setContact] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }
+  useEffect(() => {
+    loadMessages()
+  }, [id])
 
   useEffect(() => {
     scrollToBottom()
   }, [messages])
 
-  const handleSend = () => {
+  const loadMessages = async () => {
+    try {
+      setLoading(true)
+      const [conversationData, messagesData] = await Promise.all([
+        messagesService.getConversation(id!),
+        messagesService.getMessages(id!),
+      ])
+      setContact(conversationData)
+      setMessages(messagesData)
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load messages:', error)
+      toast.error('Failed to load conversation')
+      setLoading(false)
+    }
+  }
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  const handleSend = async () => {
     if (!newMessage.trim()) return
 
-    const message: Message = {
+    const tempMessage: Message = {
       id: Date.now().toString(),
       content: newMessage,
       timestamp: new Date().toISOString(),
@@ -153,8 +96,19 @@ export default function ChatView() {
       type: 'text',
     }
 
-    setMessages([...messages, message])
+    setMessages([...messages, tempMessage])
     setNewMessage('')
+
+    try {
+      await messagesService.sendMessage({
+        conversationId: id!,
+        content: newMessage,
+        type: 'text',
+      })
+    } catch (error: any) {
+      console.error('Failed to send message:', error)
+      toast.error('Failed to send message')
+    }
   }
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -187,6 +141,22 @@ export default function ChatView() {
 
   const messageGroups = groupMessagesByDate(messages)
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
+
+  if (!contact) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <p>Conversation not found</p>
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col h-[calc(100vh-8rem)] animate-fade-in">
       {/* Header */}
@@ -204,14 +174,14 @@ export default function ChatView() {
                   <User className="h-5 w-5" />
                 </AvatarFallback>
               </Avatar>
-              {mockContact.isOnline && (
+              {contact.isOnline && (
                 <span className="absolute bottom-0 right-0 w-3 h-3 bg-success border-2 border-background rounded-full" />
               )}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="font-semibold">{mockContact.name}</h2>
-                {mockContact.isVerified && (
+                <h2 className="font-semibold">{contact.name}</h2>
+                {contact.isVerified && (
                   <Badge variant="verified" className="gap-1">
                     <Shield className="h-3 w-3" />
                     Verified
@@ -219,12 +189,12 @@ export default function ChatView() {
                 )}
               </div>
               <p className="text-sm text-muted-foreground">
-                {mockContact.isOnline ? (
+                {contact.isOnline ? (
                   <span className="text-success">Online</span>
                 ) : (
-                  `Last seen ${getRelativeTime(mockContact.lastSeen)}`
+                  `Last seen ${getRelativeTime(contact.lastSeen)}`
                 )}
-                {' '}&bull; {mockContact.specialty}
+                {' '}&bull; {contact.specialty}
               </p>
             </div>
           </div>

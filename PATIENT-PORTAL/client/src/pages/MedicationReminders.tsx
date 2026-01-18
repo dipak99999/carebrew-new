@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { cn, formatDate } from '@/lib/utils'
+import { followUpService } from '@/services/follow-up.service'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
@@ -129,8 +131,50 @@ const categoryColors = {
 
 export default function MedicationReminders() {
   const [activeTab, setActiveTab] = useState('today')
+  const [medications, setMedications] = useState<Medication[]>([])
+  const [todaySchedule, setTodaySchedule] = useState<DoseSchedule[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const getMedicationById = (id: string) => mockMedications.find((m) => m.id === id)
+  useEffect(() => {
+    loadMedicationData()
+  }, [])
+
+  const loadMedicationData = async () => {
+    try {
+      setLoading(true)
+      const [medsData, scheduleData] = await Promise.all([
+        followUpService.getMedications(),
+        followUpService.getTodaySchedule(),
+      ])
+      setMedications(medsData)
+      setTodaySchedule(scheduleData)
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load medications:', error)
+      toast.error('Failed to load medication data')
+      setLoading(false)
+    }
+  }
+
+  const logMedication = async (medicationId: string, status: DoseStatus) => {
+    try {
+      await followUpService.logMedication({
+        medicationId,
+        takenAt: new Date().toISOString(),
+        status,
+      })
+      toast.success('Medication logged successfully')
+      loadMedicationData() // Reload data
+    } catch (error: any) {
+      console.error('Failed to log medication:', error)
+      toast.error('Failed to log medication')
+    }
+  }
+
+  const mockMedications = medications
+  const mockTodaySchedule = todaySchedule
+
+  const getMedicationById = (id: string) => medications.find((m) => m.id === id)
 
   const takenToday = mockTodaySchedule.filter((d) => d.status === 'taken').length
   const totalToday = mockTodaySchedule.length
@@ -144,6 +188,14 @@ export default function MedicationReminders() {
     },
     {} as Record<string, DoseSchedule[]>
   )
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">

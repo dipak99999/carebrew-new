@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { cn, formatDateTime, getRelativeTime } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -27,6 +27,8 @@ import {
   Shield,
   AlertTriangle,
 } from 'lucide-react'
+import { healthWalletService } from '@/services/health-wallet.service'
+import { toast } from 'sonner'
 
 type ConsentStatus = 'active' | 'expired' | 'revoked'
 type ConsentType = 'viewed' | 'shared' | 'downloaded'
@@ -44,57 +46,6 @@ interface ConsentEntry {
   accessCount: number
 }
 
-const mockConsentLog: ConsentEntry[] = [
-  {
-    id: '1',
-    status: 'active',
-    type: 'viewed',
-    recipientName: 'Dr. Rajesh Patel',
-    recipientType: 'doctor',
-    records: ['Complete Blood Count (CBC)'],
-    grantedAt: '2024-01-15T10:00:00',
-    expiresAt: '2024-01-22T10:00:00',
-    lastAccessedAt: '2024-01-16T14:20:00',
-    accessCount: 3,
-  },
-  {
-    id: '2',
-    status: 'active',
-    type: 'shared',
-    recipientName: 'Apollo Hospital',
-    recipientType: 'hospital',
-    records: ['Complete Blood Count (CBC)', 'Chest X-Ray'],
-    grantedAt: '2024-01-14T09:00:00',
-    expiresAt: '2024-02-14T09:00:00',
-    lastAccessedAt: '2024-01-15T11:00:00',
-    accessCount: 5,
-  },
-  {
-    id: '3',
-    status: 'expired',
-    type: 'viewed',
-    recipientName: 'City General Hospital',
-    recipientType: 'hospital',
-    records: ['Chest X-Ray', 'ECG Report'],
-    grantedAt: '2024-01-05T14:00:00',
-    expiresAt: '2024-01-12T14:00:00',
-    lastAccessedAt: '2024-01-10T16:30:00',
-    accessCount: 2,
-  },
-  {
-    id: '4',
-    status: 'revoked',
-    type: 'shared',
-    recipientName: 'Dr. Ahmed Hassan',
-    recipientType: 'doctor',
-    records: ['Lipid Panel'],
-    grantedAt: '2024-01-03T10:00:00',
-    expiresAt: '2024-01-10T10:00:00',
-    lastAccessedAt: undefined,
-    accessCount: 0,
-  },
-]
-
 const statusConfig = {
   active: { label: 'Active', color: 'success', icon: Eye },
   expired: { label: 'Expired', color: 'secondary', icon: Clock },
@@ -104,17 +55,44 @@ const statusConfig = {
 export default function ConsentLog() {
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<ConsentStatus | 'all'>('all')
+  const [consentLog, setConsentLog] = useState<ConsentEntry[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const filteredEntries = mockConsentLog.filter(entry => {
+  useEffect(() => {
+    loadConsentLogs()
+  }, [])
+
+  const loadConsentLogs = async () => {
+    try {
+      setLoading(true)
+      const data = await healthWalletService.getConsentLogs()
+      setConsentLog(data)
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load consent logs:', error)
+      toast.error('Failed to load consent logs')
+      setLoading(false)
+    }
+  }
+
+  const filteredEntries = consentLog.filter(entry => {
     const matchesSearch = entry.recipientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          entry.records.some(r => r.toLowerCase().includes(searchQuery.toLowerCase()))
     const matchesStatus = statusFilter === 'all' || entry.status === statusFilter
     return matchesSearch && matchesStatus
   })
 
-  const activeCount = mockConsentLog.filter(e => e.status === 'active').length
-  const expiredCount = mockConsentLog.filter(e => e.status === 'expired').length
-  const revokedCount = mockConsentLog.filter(e => e.status === 'revoked').length
+  const activeCount = consentLog.filter(e => e.status === 'active').length
+  const expiredCount = consentLog.filter(e => e.status === 'expired').length
+  const revokedCount = consentLog.filter(e => e.status === 'revoked').length
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { cn, formatDate, formatDateTime, getRelativeTime } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,8 @@ import {
   MessageSquare,
   Plus,
 } from 'lucide-react'
+import { followUpService } from '@/services/follow-up.service'
+import { toast } from 'sonner'
 
 type AppointmentStatus = 'upcoming' | 'completed' | 'cancelled'
 type TaskStatus = 'pending' | 'completed' | 'overdue'
@@ -176,13 +178,47 @@ const appointmentTypeConfig = {
 
 export default function FollowUpCare() {
   const [activeTab, setActiveTab] = useState('overview')
+  const [appointments, setAppointments] = useState<FollowUpAppointment[]>([])
+  const [tasks, setTasks] = useState<CareTask[]>([])
+  const [milestones, setMilestones] = useState<RecoveryMilestone[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const completedMilestones = mockMilestones.filter((m) => m.completed).length
-  const totalMilestones = mockMilestones.length
+  useEffect(() => {
+    loadFollowUpData()
+  }, [])
+
+  const loadFollowUpData = async () => {
+    try {
+      setLoading(true)
+      const apptData = await followUpService.getAppointments()
+      setAppointments(apptData)
+      // TODO: Load tasks and milestones when backend supports
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load follow-up data:', error)
+      toast.error('Failed to load follow-up care data')
+      setLoading(false)
+    }
+  }
+
+  const mockMilestones = milestones
+  const mockTasks = tasks
+  const mockAppointments = appointments
+
+  const completedMilestones = milestones.filter((m) => m.completed).length
+  const totalMilestones = milestones.length
   const recoveryProgress = (completedMilestones / totalMilestones) * 100
 
   const upcomingAppointments = mockAppointments.filter((a) => a.status === 'upcoming')
   const pendingTasks = mockTasks.filter((t) => t.status === 'pending')
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">

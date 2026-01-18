@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { cn, formatDate, formatDateTime, truncateHash } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -19,39 +20,49 @@ import {
   Copy,
   Eye,
 } from 'lucide-react'
-
-// Mock record data
-const mockRecord = {
-  id: '1',
-  name: 'Complete Blood Count (CBC)',
-  category: 'lab',
-  provider: 'Apollo Diagnostics',
-  providerAddress: 'Chennai, India',
-  date: '2024-01-15',
-  uploadedAt: '2024-01-15T10:30:00',
-  verified: true,
-  blockchainHash: '0x8f2a3b1c9d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c',
-  transactionId: '0x1234567890abcdef1234567890abcdef1234567890abcdef',
-  blockNumber: 18234567,
-  network: 'Ethereum Mainnet',
-  anchoredAt: '2024-01-15T10:32:15',
-  fileType: 'PDF',
-  fileSize: '245 KB',
-  description: 'Routine blood work including hemoglobin, WBC, RBC, and platelet counts.',
-  tags: ['blood', 'routine', 'checkup'],
-  accessHistory: [
-    { event: 'Document uploaded', timestamp: '2024-01-15T10:30:00', by: 'You' },
-    { event: 'Hash computed', timestamp: '2024-01-15T10:31:00', by: 'System' },
-    { event: 'Anchored on blockchain', timestamp: '2024-01-15T10:32:15', by: 'System' },
-    { event: 'Viewed by Dr. Rajesh Patel', timestamp: '2024-01-16T14:20:00', by: 'Apollo Hospital' },
-  ],
-}
+import { healthWalletService } from '@/services/health-wallet.service'
+import { toast } from 'sonner'
 
 export default function RecordDetails() {
   const { id } = useParams()
+  const [record, setRecord] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    loadRecord()
+  }, [id])
+
+  const loadRecord = async () => {
+    try {
+      setLoading(true)
+      const data = await healthWalletService.getRecord(id!)
+      setRecord(data)
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load record:', error)
+      toast.error('Failed to load record details')
+      setLoading(false)
+    }
+  }
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text)
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
+
+  if (!record) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <p>Record not found</p>
+      </div>
+    )
   }
 
   return (
@@ -66,15 +77,15 @@ export default function RecordDetails() {
           </Button>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold">{mockRecord.name}</h1>
-              {mockRecord.verified && (
+              <h1 className="text-2xl font-bold">{record.name}</h1>
+              {record.verified && (
                 <Badge variant="verified" className="gap-1">
                   <CheckCircle className="h-3 w-3" />
                   Verified
                 </Badge>
               )}
             </div>
-            <p className="text-muted-foreground">{mockRecord.provider}</p>
+            <p className="text-muted-foreground">{record.provider}</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -123,7 +134,7 @@ export default function RecordDetails() {
               </div>
             </div>
 
-            {mockRecord.verified ? (
+            {record.verified ? (
               <div className="space-y-4">
                 <div className="p-4 rounded-xl bg-success/10 border border-success/20">
                   <div className="flex items-center gap-2 text-success mb-2">
@@ -139,12 +150,12 @@ export default function RecordDetails() {
                   <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                     <span className="text-sm text-muted-foreground">Document Hash</span>
                     <div className="flex items-center gap-2">
-                      <code className="text-xs text-primary">{truncateHash(mockRecord.blockchainHash, 10, 8)}</code>
+                      <code className="text-xs text-primary">{truncateHash(record.blockchainHash, 10, 8)}</code>
                       <Button
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6"
-                        onClick={() => copyToClipboard(mockRecord.blockchainHash)}
+                        onClick={() => copyToClipboard(record.blockchainHash)}
                       >
                         <Copy className="h-3 w-3" />
                       </Button>
@@ -154,7 +165,7 @@ export default function RecordDetails() {
                   <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                     <span className="text-sm text-muted-foreground">Transaction ID</span>
                     <div className="flex items-center gap-2">
-                      <code className="text-xs">{truncateHash(mockRecord.transactionId, 8, 6)}</code>
+                      <code className="text-xs">{truncateHash(record.transactionId, 8, 6)}</code>
                       <Button variant="ghost" size="icon" className="h-6 w-6">
                         <ExternalLink className="h-3 w-3" />
                       </Button>
@@ -163,17 +174,17 @@ export default function RecordDetails() {
 
                   <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                     <span className="text-sm text-muted-foreground">Block Number</span>
-                    <span className="text-sm font-mono">{mockRecord.blockNumber.toLocaleString()}</span>
+                    <span className="text-sm font-mono">{record.blockNumber.toLocaleString()}</span>
                   </div>
 
                   <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                     <span className="text-sm text-muted-foreground">Network</span>
-                    <span className="text-sm">{mockRecord.network}</span>
+                    <span className="text-sm">{record.network}</span>
                   </div>
 
                   <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                     <span className="text-sm text-muted-foreground">Anchored At</span>
-                    <span className="text-sm">{formatDateTime(mockRecord.anchoredAt)}</span>
+                    <span className="text-sm">{formatDateTime(record.anchoredAt)}</span>
                   </div>
                 </div>
               </div>
@@ -189,7 +200,7 @@ export default function RecordDetails() {
           <div className="card-dashboard p-6">
             <h2 className="text-lg font-semibold mb-4">Access History</h2>
             <div className="space-y-4">
-              {mockRecord.accessHistory.map((event, index) => (
+              {record.accessHistory.map((event, index) => (
                 <div key={index} className="flex items-start gap-4">
                   <div className="w-2 h-2 rounded-full bg-primary mt-2" />
                   <div className="flex-1">
@@ -216,8 +227,8 @@ export default function RecordDetails() {
                 <Building2 className="h-4 w-4 text-muted-foreground" />
                 <div>
                   <p className="text-sm text-muted-foreground">Provider</p>
-                  <p className="font-medium">{mockRecord.provider}</p>
-                  <p className="text-xs text-muted-foreground">{mockRecord.providerAddress}</p>
+                  <p className="font-medium">{record.provider}</p>
+                  <p className="text-xs text-muted-foreground">{record.providerAddress}</p>
                 </div>
               </div>
               <Separator />
@@ -225,7 +236,7 @@ export default function RecordDetails() {
                 <Calendar className="h-4 w-4 text-muted-foreground" />
                 <div>
                   <p className="text-sm text-muted-foreground">Document Date</p>
-                  <p className="font-medium">{formatDate(mockRecord.date)}</p>
+                  <p className="font-medium">{formatDate(record.date)}</p>
                 </div>
               </div>
               <Separator />
@@ -233,7 +244,7 @@ export default function RecordDetails() {
                 <Clock className="h-4 w-4 text-muted-foreground" />
                 <div>
                   <p className="text-sm text-muted-foreground">Uploaded</p>
-                  <p className="font-medium">{formatDateTime(mockRecord.uploadedAt)}</p>
+                  <p className="font-medium">{formatDateTime(record.uploadedAt)}</p>
                 </div>
               </div>
               <Separator />
@@ -241,7 +252,7 @@ export default function RecordDetails() {
                 <FileText className="h-4 w-4 text-muted-foreground" />
                 <div>
                   <p className="text-sm text-muted-foreground">File Details</p>
-                  <p className="font-medium">{mockRecord.fileType} • {mockRecord.fileSize}</p>
+                  <p className="font-medium">{record.fileType} • {record.fileSize}</p>
                 </div>
               </div>
             </div>
@@ -250,14 +261,14 @@ export default function RecordDetails() {
           {/* Description */}
           <div className="card-dashboard p-6">
             <h2 className="text-lg font-semibold mb-2">Description</h2>
-            <p className="text-muted-foreground">{mockRecord.description}</p>
+            <p className="text-muted-foreground">{record.description}</p>
           </div>
 
           {/* Tags */}
           <div className="card-dashboard p-6">
             <h2 className="text-lg font-semibold mb-3">Tags</h2>
             <div className="flex flex-wrap gap-2">
-              {mockRecord.tags.map((tag) => (
+              {record.tags.map((tag) => (
                 <Badge key={tag} variant="secondary">#{tag}</Badge>
               ))}
             </div>

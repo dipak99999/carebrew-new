@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { cn, formatCurrency } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -28,61 +29,49 @@ import {
   GraduationCap,
   Briefcase,
 } from 'lucide-react'
-
-// Mock provider data
-const mockProvider = {
-  id: '1',
-  type: 'doctor',
-  name: 'Dr. Rajesh Patel',
-  title: 'MD, FACC',
-  specialty: 'Interventional Cardiologist',
-  hospital: 'Apollo Hospitals',
-  location: 'Chennai',
-  country: 'India',
-  rating: 4.9,
-  reviewCount: 234,
-  verified: true,
-  blockchainVerified: true,
-  blockchainHash: '0x7a8b9c0d1e2f3a4b5c6d7e8f9a0b',
-  experience: 15,
-  accreditations: ['JCI', 'NABH'],
-  languages: ['English', 'Hindi', 'Tamil'],
-  education: [
-    { degree: 'MBBS', institution: 'AIIMS Delhi', year: '1998', verified: true },
-    { degree: 'MD Cardiology', institution: 'CMC Vellore', year: '2002', verified: true },
-    { degree: 'Fellowship', institution: 'Cleveland Clinic, USA', year: '2005', verified: true },
-  ],
-  procedures: [
-    { name: 'Bypass Surgery (CABG)', successRate: 98.2, cases: 500, price: { min: 8000, max: 12000 } },
-    { name: 'Angioplasty', successRate: 99.1, cases: 1200, price: { min: 3000, max: 5000 } },
-    { name: 'Valve Replacement', successRate: 96.5, cases: 200, price: { min: 10000, max: 18000 } },
-  ],
-  reviews: [
-    {
-      id: '1',
-      patient: 'Ahmed K.',
-      country: 'UAE',
-      procedure: 'Bypass Surgery',
-      date: 'Jan 2024',
-      rating: 5,
-      comment: 'Dr. Patel explained everything clearly and made me feel comfortable throughout the process. The surgery was successful and recovery was smooth.',
-    },
-    {
-      id: '2',
-      patient: 'Sarah M.',
-      country: 'USA',
-      procedure: 'Angioplasty',
-      date: 'Dec 2023',
-      rating: 5,
-      comment: 'Excellent care from start to finish. The team was professional and the facilities were world-class.',
-    },
-  ],
-  consultationFee: 50,
-  availability: 'Next available: 2 days',
-}
+import { findCareService } from '@/services/find-care.service'
+import { toast } from 'sonner'
 
 export default function ProviderProfile() {
   const { id } = useParams()
+  const [provider, setProvider] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    loadProvider()
+  }, [id])
+
+  const loadProvider = async () => {
+    try {
+      setLoading(true)
+      const data = await findCareService.getProvider(id!)
+      setProvider(data)
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load provider:', error)
+      toast.error('Failed to load provider details')
+      setLoading(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
+
+  if (!provider) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <p>Provider not found</p>
+      </div>
+    )
+  }
+
+  // Use provider data directly (loaded from API)
+  const mockProvider = provider
 
   return (
     <div className="space-y-6 animate-fade-in">

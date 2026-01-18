@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -25,6 +25,8 @@ import {
   Wallet,
   Plus,
 } from 'lucide-react'
+import { billingService } from '@/services/billing.service'
+import { toast } from 'sonner'
 
 type InvoiceStatus = 'paid' | 'pending' | 'overdue' | 'processing'
 
@@ -41,54 +43,7 @@ interface Invoice {
   blockchainHash?: string
 }
 
-const mockInvoices: Invoice[] = [
-  {
-    id: '1',
-    invoiceNumber: 'INV-2024-001',
-    hospital: 'Apollo Hospital, Chennai',
-    procedure: 'Cardiac Bypass Surgery',
-    amount: 12500,
-    paidAmount: 5000,
-    date: '2024-01-15',
-    dueDate: '2024-02-15',
-    status: 'pending',
-    blockchainHash: '0x8a7b9c0d...',
-  },
-  {
-    id: '2',
-    invoiceNumber: 'INV-2024-002',
-    hospital: 'Dental Excellence, Bangkok',
-    procedure: 'Dental Implants (2 units)',
-    amount: 3200,
-    paidAmount: 3200,
-    date: '2024-01-10',
-    dueDate: '2024-01-25',
-    status: 'paid',
-    blockchainHash: '0x5c4d2e1f...',
-  },
-  {
-    id: '3',
-    invoiceNumber: 'INV-2023-045',
-    hospital: 'Fortis Hospital, Mumbai',
-    procedure: 'Knee Replacement',
-    amount: 8500,
-    paidAmount: 8500,
-    date: '2023-11-01',
-    dueDate: '2023-11-15',
-    status: 'paid',
-  },
-  {
-    id: '4',
-    invoiceNumber: 'INV-2023-032',
-    hospital: 'Max Healthcare, Delhi',
-    procedure: 'MRI Scan & Consultation',
-    amount: 450,
-    paidAmount: 0,
-    date: '2023-10-20',
-    dueDate: '2023-11-05',
-    status: 'overdue',
-  },
-]
+// Invoices will be loaded from API
 
 interface PaymentMethod {
   id: string
@@ -99,11 +54,7 @@ interface PaymentMethod {
   isDefault: boolean
 }
 
-const mockPaymentMethods: PaymentMethod[] = [
-  { id: '1', type: 'card', name: 'Visa', last4: '4242', expiry: '12/26', isDefault: true },
-  { id: '2', type: 'card', name: 'Mastercard', last4: '8888', expiry: '09/25', isDefault: false },
-  { id: '3', type: 'insurance', name: 'BlueCross Shield', isDefault: false },
-]
+// Payment methods will be loaded from API
 
 const statusConfig = {
   paid: { label: 'Paid', color: 'success', icon: CheckCircle },
@@ -115,8 +66,40 @@ const statusConfig = {
 export default function Billing() {
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'all'>('all')
+  const [invoices, setInvoices] = useState<Invoice[]>([])
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([])
+  const [statistics, setStatistics] = useState({
+    totalSpent: 0,
+    totalPending: 0,
+    totalOverdue: 0,
+    invoiceCount: 0,
+  })
+  const [loading, setLoading] = useState(true)
 
-  const filteredInvoices = mockInvoices.filter((invoice) => {
+  useEffect(() => {
+    loadBillingData()
+  }, [])
+
+  const loadBillingData = async () => {
+    try {
+      setLoading(true)
+      const [invoicesData, methodsData, statsData] = await Promise.all([
+        billingService.getInvoices(),
+        billingService.getPaymentMethods(),
+        billingService.getStatistics(),
+      ])
+      setInvoices(invoicesData)
+      setPaymentMethods(methodsData)
+      setStatistics(statsData)
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load billing data:', error)
+      toast.error('Failed to load billing information')
+      setLoading(false)
+    }
+  }
+
+  const filteredInvoices = invoices.filter((invoice) => {
     const matchesSearch =
       invoice.invoiceNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
       invoice.hospital.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -125,13 +108,15 @@ export default function Billing() {
     return matchesSearch && matchesStatus
   })
 
-  const totalSpent = mockInvoices.reduce((sum, i) => sum + i.paidAmount, 0)
-  const totalPending = mockInvoices
-    .filter((i) => i.status === 'pending' || i.status === 'overdue')
-    .reduce((sum, i) => sum + (i.amount - i.paidAmount), 0)
-  const totalOverdue = mockInvoices
-    .filter((i) => i.status === 'overdue')
-    .reduce((sum, i) => sum + i.amount, 0)
+  const { totalSpent, totalPending, totalOverdue } = statistics
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -196,7 +181,7 @@ export default function Billing() {
               <Receipt className="h-5 w-5 text-success" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{mockInvoices.length}</p>
+              <p className="text-2xl font-bold">{statistics.invoiceCount}</p>
               <p className="text-sm text-muted-foreground">Total Invoices</p>
             </div>
           </div>
@@ -328,7 +313,7 @@ export default function Billing() {
 
         <TabsContent value="payment-methods" className="space-y-4 mt-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {mockPaymentMethods.map((method) => (
+            {paymentMethods.map((method) => (
               <div
                 key={method.id}
                 className={cn(

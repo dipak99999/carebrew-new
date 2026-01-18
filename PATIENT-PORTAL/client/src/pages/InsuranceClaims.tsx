@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { cn, formatCurrency, formatDate, getRelativeTime } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -25,6 +25,8 @@ import {
   MessageSquare,
   RefreshCw,
 } from 'lucide-react'
+import { billingService } from '@/services/billing.service'
+import { toast } from 'sonner'
 
 type ClaimStatus = 'submitted' | 'under_review' | 'approved' | 'partially_approved' | 'denied' | 'paid'
 
@@ -42,62 +44,6 @@ interface InsuranceClaim {
   documents: number
   notes?: string
 }
-
-const mockClaims: InsuranceClaim[] = [
-  {
-    id: '1',
-    claimNumber: 'CLM-2024-0012',
-    insuranceProvider: 'BlueCross Shield',
-    treatment: 'Cardiac Bypass Surgery',
-    hospital: 'Apollo Hospital, Chennai',
-    claimAmount: 12500,
-    submittedDate: '2024-01-15',
-    lastUpdated: '2024-01-16T14:30:00',
-    status: 'under_review',
-    documents: 5,
-    notes: 'Additional documentation requested for pre-authorization',
-  },
-  {
-    id: '2',
-    claimNumber: 'CLM-2024-0008',
-    insuranceProvider: 'Aetna International',
-    treatment: 'MRI Scan & Consultation',
-    hospital: 'Max Healthcare, Delhi',
-    claimAmount: 450,
-    approvedAmount: 450,
-    submittedDate: '2024-01-10',
-    lastUpdated: '2024-01-14T09:00:00',
-    status: 'paid',
-    documents: 3,
-  },
-  {
-    id: '3',
-    claimNumber: 'CLM-2023-0156',
-    insuranceProvider: 'BlueCross Shield',
-    treatment: 'Knee Replacement Surgery',
-    hospital: 'Fortis Hospital, Mumbai',
-    claimAmount: 8500,
-    approvedAmount: 7200,
-    submittedDate: '2023-11-05',
-    lastUpdated: '2023-11-20T16:00:00',
-    status: 'partially_approved',
-    documents: 8,
-    notes: 'Out-of-network provider adjustment applied',
-  },
-  {
-    id: '4',
-    claimNumber: 'CLM-2023-0142',
-    insuranceProvider: 'Cigna Global',
-    treatment: 'Dental Implants',
-    hospital: 'Dental Excellence, Bangkok',
-    claimAmount: 3200,
-    submittedDate: '2023-10-25',
-    lastUpdated: '2023-11-01T11:00:00',
-    status: 'denied',
-    documents: 4,
-    notes: 'Cosmetic procedures not covered under plan',
-  },
-]
 
 const statusConfig = {
   submitted: { label: 'Submitted', color: 'info', icon: Clock },
@@ -118,8 +64,27 @@ const claimSteps = [
 export default function InsuranceClaims() {
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<ClaimStatus | 'all'>('all')
+  const [claims, setClaims] = useState<InsuranceClaim[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const filteredClaims = mockClaims.filter((claim) => {
+  useEffect(() => {
+    loadClaims()
+  }, [])
+
+  const loadClaims = async () => {
+    try {
+      setLoading(true)
+      const data = await billingService.getClaims()
+      setClaims(data)
+      setLoading(false)
+    } catch (error: any) {
+      console.error('Failed to load insurance claims:', error)
+      toast.error('Failed to load claims')
+      setLoading(false)
+    }
+  }
+
+  const filteredClaims = claims.filter((claim) => {
     const matchesSearch =
       claim.claimNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
       claim.treatment.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -128,9 +93,9 @@ export default function InsuranceClaims() {
     return matchesSearch && matchesStatus
   })
 
-  const totalClaimed = mockClaims.reduce((sum, c) => sum + c.claimAmount, 0)
-  const totalApproved = mockClaims.reduce((sum, c) => sum + (c.approvedAmount || 0), 0)
-  const pendingClaims = mockClaims.filter(
+  const totalClaimed = claims.reduce((sum, c) => sum + c.claimAmount, 0)
+  const totalApproved = claims.reduce((sum, c) => sum + (c.approvedAmount || 0), 0)
+  const pendingClaims = claims.filter(
     (c) => c.status === 'submitted' || c.status === 'under_review'
   ).length
 
@@ -156,6 +121,14 @@ export default function InsuranceClaims() {
     if (stepIndex < currentIndex) return 'completed'
     if (stepIndex === currentIndex) return 'current'
     return 'pending'
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
   }
 
   return (
@@ -185,7 +158,7 @@ export default function InsuranceClaims() {
               <FileText className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{mockClaims.length}</p>
+              <p className="text-2xl font-bold">{claims.length}</p>
               <p className="text-sm text-muted-foreground">Total Claims</p>
             </div>
           </div>
