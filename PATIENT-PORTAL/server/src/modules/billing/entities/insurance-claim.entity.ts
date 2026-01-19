@@ -15,7 +15,6 @@ export enum ClaimStatus {
 
 @Entity('insurance_claims')
 @Index(['patientId', 'status'])
-@Index(['claimNumber'], { unique: true })
 export class InsuranceClaim extends BaseEntity {
   @Column({ unique: true, length: 50 })
   claimNumber: string;

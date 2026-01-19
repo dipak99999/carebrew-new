@@ -14,8 +14,6 @@ export enum UserStatus {
 }
 
 @Entity('users')
-@Index(['email'], { unique: true })
-@Index(['phone'], { unique: true })
 export class User extends BaseEntity {
   @Column({ length: 100 })
   firstName: string;

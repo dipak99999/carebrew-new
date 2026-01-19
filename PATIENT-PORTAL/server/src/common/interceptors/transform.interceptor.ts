@@ -9,7 +9,9 @@ import { map } from 'rxjs/operators';
 import { classToPlain } from 'class-transformer';
 
 export interface Response<T> {
+  success: boolean;
   data: T;
+  timestamp: string;
 }
 
 @Injectable()
@@ -23,9 +25,9 @@ export class TransformInterceptor<T>
     return next.handle().pipe(
       map((data) => ({
         success: true,
-        data: classToPlain(data),
+        data: classToPlain(data) as T,
         timestamp: new Date().toISOString(),
       })),
-    );
+    ) as Observable<Response<T>>;
   }
 }

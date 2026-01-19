@@ -22,7 +22,6 @@ export enum PaymentMethod {
 
 @Entity('invoices')
 @Index(['patientId', 'status'])
-@Index(['invoiceNumber'], { unique: true })
 export class Invoice extends BaseEntity {
   @Column({ unique: true, length: 50 })
   invoiceNumber: string;

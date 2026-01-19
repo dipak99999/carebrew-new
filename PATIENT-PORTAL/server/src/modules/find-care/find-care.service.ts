@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Provider } from './entities/provider.entity';
+import { Provider, ProviderStatus } from './entities/provider.entity';
 
 @Injectable()
 export class FindCareService {
@@ -12,7 +12,7 @@ export class FindCareService {
 
   async searchProviders(query: any): Promise<Provider[]> {
     return this.providerRepository.find({
-      where: { verified: true, status: 'active' },
+      where: { verified: true, status: ProviderStatus.ACTIVE },
       take: 20,
     });
   }

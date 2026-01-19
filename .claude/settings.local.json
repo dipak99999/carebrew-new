@@ -13,7 +13,18 @@
       "Bash(mysql:*)",
       "Bash(npx nest:*)",
       "Bash(timeout:*)",
-      "Bash(curl:*)"
+      "Bash(curl:*)",
+      "Bash(npm run build:*)",
+      "Bash(if [ -d \"d:/Personal/carebrew/PATIENT-PORTAL/server/node_modules\" ])",
+      "Bash(then echo \"node_modules exists\")",
+      "Bash(else echo \"node_modules NOT found - need to install\")",
+      "Bash(fi)",
+      "Bash(npm run start:prod:*)",
+      "Bash(netstat:*)",
+      "Bash(taskkill:*)",
+      "Bash(cmd.exe /c \"taskkill /F /PID 9656\")",
+      "Bash(cmd.exe /c BUILD-AND-RUN.bat)",
+      "Bash(powershell -Command:*)"
     ]
   }
 }
