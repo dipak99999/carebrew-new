@@ -38,7 +38,7 @@ export class HealthWalletService {
       ...data,
       patientId,
     });
-    return this.recordRepository.save(record);
+    return await this.recordRepository.save(record) as unknown as MedicalRecord;
   }
 
   async deleteRecord(id: string, patientId: string): Promise<void> {
@@ -50,7 +50,7 @@ export class HealthWalletService {
 
   async shareRecord(data: any): Promise<RecordShare> {
     const share = this.shareRepository.create(data);
-    return this.shareRepository.save(share);
+    return await this.shareRepository.save(share) as unknown as RecordShare;
   }
 
   async getConsentLogs(userId: string): Promise<ConsentLog[]> {

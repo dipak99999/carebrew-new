@@ -22,7 +22,6 @@ export enum VerificationStatus {
 
 @Entity('medical_records')
 @Index(['patientId', 'category'])
-@Index(['blockchainHash'], { unique: true, where: 'blockchain_hash IS NOT NULL' })
 export class MedicalRecord extends BaseEntity {
   @Column({ length: 255 })
   name: string;
@@ -59,7 +58,7 @@ export class MedicalRecord extends BaseEntity {
   thumbnailUrl: string;
 
   // Blockchain
-  @Column({ type: 'text', nullable: true, unique: true })
+  @Column({ type: 'varchar', length: 255, nullable: true, unique: true })
   blockchainHash: string;
 
   @Column({ type: 'text', nullable: true })
