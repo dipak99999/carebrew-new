@@ -24,7 +24,8 @@
       "Bash(taskkill:*)",
       "Bash(cmd.exe /c \"taskkill /F /PID 9656\")",
       "Bash(cmd.exe /c BUILD-AND-RUN.bat)",
-      "Bash(powershell -Command:*)"
+      "Bash(powershell -Command:*)",
+      "Bash(npx hardhat:*)"
     ]
   }
 }

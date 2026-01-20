@@ -1,0 +1,149 @@
+{
+  "_format": "hh-sol-cache-2",
+  "files": {
+    "D:\\Personal\\carebrew\\PATIENT-PORTAL\\server\\contracts\\ClaimVerification.sol": {
+      "lastModificationDate": 1768939887104,
+      "contentHash": "6634dcdf937c09bebd14f2ea4ecd26f9",
+      "sourceName": "contracts/ClaimVerification.sol",
+      "solcConfig": {
+        "version": "0.8.24",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "evmVersion": "paris",
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.8.24"
+      ],
+      "artifacts": [
+        "ClaimVerification"
+      ]
+    },
+    "D:\\Personal\\carebrew\\PATIENT-PORTAL\\server\\contracts\\ConsentManager.sol": {
+      "lastModificationDate": 1768939788435,
+      "contentHash": "60388f674780444f56d54ce00839ee73",
+      "sourceName": "contracts/ConsentManager.sol",
+      "solcConfig": {
+        "version": "0.8.24",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "evmVersion": "paris",
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.8.24"
+      ],
+      "artifacts": [
+        "ConsentManager"
+      ]
+    },
+    "D:\\Personal\\carebrew\\PATIENT-PORTAL\\server\\contracts\\MedicalRecordRegistry.sol": {
+      "lastModificationDate": 1768939750976,
+      "contentHash": "9fb25d45516349b60698243ac88e27be",
+      "sourceName": "contracts/MedicalRecordRegistry.sol",
+      "solcConfig": {
+        "version": "0.8.24",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "evmVersion": "paris",
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.8.24"
+      ],
+      "artifacts": [
+        "MedicalRecordRegistry"
+      ]
+    },
+    "D:\\Personal\\carebrew\\PATIENT-PORTAL\\server\\contracts\\TreatmentPlanRegistry.sol": {
+      "lastModificationDate": 1768939829167,
+      "contentHash": "c0ec1888a4125f10214fa80094e55454",
+      "sourceName": "contracts/TreatmentPlanRegistry.sol",
+      "solcConfig": {
+        "version": "0.8.24",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "evmVersion": "paris",
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.8.24"
+      ],
+      "artifacts": [
+        "TreatmentPlanRegistry"
+      ]
+    }
+  }
+}
