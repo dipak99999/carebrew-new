@@ -6,6 +6,28 @@ import { TreatmentPlan } from '../../treatments/entities/treatment-plan.entity';
 import { Message } from '../../messages/entities/message.entity';
 import { Appointment } from '../../follow-up/entities/appointment.entity';
 
+export enum AddressType {
+  HOME = 'home',
+  WORK = 'work',
+  BILLING = 'billing',
+  SHIPPING = 'shipping',
+  OTHER = 'other',
+}
+
+export interface UserAddress {
+  street: string;
+  apartment?: string;
+  city: string;
+  state?: string;
+  country: string;
+  zipCode: string;
+  type: AddressType;
+  isDefault: boolean;
+  label?: string;
+  latitude?: number;
+  longitude?: number;
+}
+
 export enum UserStatus {
   ACTIVE = 'active',
   INACTIVE = 'inactive',
@@ -43,17 +65,8 @@ export class User extends BaseEntity {
   @Column({ length: 50, nullable: true })
   passportNumber: string;
 
-  @Column({ type: 'text', nullable: true })
-  address: string;
-
-  @Column({ length: 50, nullable: true })
-  city: string;
-
-  @Column({ length: 50, nullable: true })
-  country: string;
-
-  @Column({ length: 20, nullable: true })
-  postalCode: string;
+  @Column({ type: 'json', nullable: true })
+  addresses: UserAddress[];
 
   // Emergency Contact
   @Column({ length: 100, nullable: true })
@@ -103,6 +116,14 @@ export class User extends BaseEntity {
   @Column({ type: 'text', nullable: true })
   @Exclude()
   twoFactorSecret: string;
+
+  // OTP for login
+  @Column({ length: 6, nullable: true })
+  @Exclude()
+  loginOtp: string;
+
+  @Column({ type: 'timestamp', nullable: true })
+  loginOtpExpiresAt: Date;
 
   @Column({ type: 'int', default: 0 })
   loginAttempts: number;

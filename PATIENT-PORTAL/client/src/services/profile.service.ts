@@ -10,6 +10,7 @@ export interface UserProfile {
   gender: string
   nationality: string
   passportNumber?: string
+  avatar?: string
   address: {
     street: string
     city: string
@@ -22,11 +23,48 @@ export interface UserProfile {
     relationship: string
     phone: string
   }
-  walletAddress?: string
-  profileCompletion: number
+  // Medical info
+  bloodType?: string
+  height?: number
+  weight?: number
+  bmi?: number
+  age?: number
+  allergies?: string[]
+  chronicConditions?: string[]
+  currentMedications?: string[]
+  pastSurgeries?: string[]
+  // Verification status
+  emailVerified?: boolean
+  phoneVerified?: boolean
   verified: boolean
+  twoFactorEnabled?: boolean
+  // Preferences
+  preferredLanguage?: string
+  timezone?: string
+  emailNotifications?: boolean
+  smsNotifications?: boolean
+  pushNotifications?: boolean
+  // Stats
+  profileCompletion: number
+  healthScore?: number
   memberSince: string
-  avatar?: string
+  lastLoginAt?: string
+  status?: string
+  // Achievements
+  achievements?: Array<{
+    id: string
+    name: string
+    description: string
+    icon: string
+    earnedAt: string
+  }>
+  // Activity stats
+  activityStats?: {
+    appointmentsCompleted: number
+    documentsUploaded: number
+    treatmentsActive: number
+    messagesExchanged: number
+  }
 }
 
 export interface MedicalProfile {
@@ -48,18 +86,22 @@ export interface UpdateProfileDto {
   lastName?: string
   phone?: string
   dateOfBirth?: string
-  address?: {
-    street?: string
-    city?: string
-    state?: string
-    country?: string
-    zipCode?: string
-  }
-  emergencyContact?: {
-    name?: string
-    relationship?: string
-    phone?: string
-  }
+  gender?: string
+  nationality?: string
+  passportNumber?: string
+  // Address fields (flat structure for backend)
+  address?: string // street address
+  city?: string
+  state?: string
+  country?: string
+  postalCode?: string
+  // Emergency contact fields
+  emergencyContactName?: string
+  emergencyContactPhone?: string
+  emergencyContactRelation?: string
+  // Preferences
+  preferredLanguage?: string
+  timezone?: string
 }
 
 export interface UpdateMedicalProfileDto {

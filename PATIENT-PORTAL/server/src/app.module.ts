@@ -17,6 +17,9 @@ import { ProfileModule } from './modules/profile/profile.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { BlockchainModule } from './modules/blockchain/blockchain.module';
 import { StorageModule } from './modules/storage/storage.module';
+import { EmailModule } from './common/services/email.module';
+import { AddressesModule } from './modules/addresses/addresses.module';
+import { RemindersModule } from './modules/reminders/reminders.module';
 
 @Module({
   imports: [
@@ -36,6 +39,9 @@ import { StorageModule } from './modules/storage/storage.module';
     // Scheduling (for cron jobs)
     ScheduleModule.forRoot(),
 
+    // Email service
+    EmailModule,
+
     // Feature modules
     AuthModule,
     UsersModule,
@@ -49,6 +55,8 @@ import { StorageModule } from './modules/storage/storage.module';
     NotificationsModule,
     BlockchainModule,
     StorageModule,
+    AddressesModule,
+    RemindersModule,
   ],
 })
 export class AppModule {}

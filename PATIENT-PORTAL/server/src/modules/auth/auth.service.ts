@@ -14,6 +14,9 @@ import * as qrcode from 'qrcode';
 import { User, UserStatus } from '../users/entities/user.entity';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { SendOtpDto } from './dto/send-otp.dto';
+import { VerifyOtpDto } from './dto/verify-otp.dto';
+import { EmailService } from '../../common/services/email.service';
 
 @Injectable()
 export class AuthService {
@@ -22,49 +25,104 @@ export class AuthService {
     private readonly userRepository: Repository<User>,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly emailService: EmailService,
   ) {}
 
   async register(registerDto: RegisterDto): Promise<any> {
-    const { email, password, firstName, lastName, phone } = registerDto;
+    const {
+      email,
+      password,
+      firstName,
+      lastName,
+      phone,
+      dateOfBirth,
+      gender,
+      nationality,
+      passportNumber,
+      emergencyContactName,
+      emergencyContactPhone,
+      emergencyContactRelation,
+      bloodType,
+      allergies,
+      chronicConditions,
+      currentMedications,
+      pastSurgeries,
+    } = registerDto;
 
-    // Check if user exists
-    const existingUser = await this.userRepository.findOne({
-      where: [{ email }, { phone }],
+    // Check if user exists by email
+    const existingEmail = await this.userRepository.findOne({
+      where: { email },
     });
 
-    if (existingUser) {
-      if (existingUser.email === email) {
-        throw new ConflictException('Email already registered');
+    if (existingEmail) {
+      throw new ConflictException('Email already registered');
+    }
+
+    // Check if phone exists (only if phone is provided)
+    if (phone) {
+      const existingPhone = await this.userRepository.findOne({
+        where: { phone },
+      });
+      if (existingPhone) {
+        throw new ConflictException('Phone number already registered');
       }
-      throw new ConflictException('Phone number already registered');
     }
 
     // Hash password
     const hashedPassword = await this.hashPassword(password);
 
-    // Create user
+    // Parse array fields from comma-separated strings if needed
+    const parseArrayField = (field: string[] | string | undefined): string[] | null => {
+      if (!field) return null;
+      if (Array.isArray(field)) {
+        const filtered = field.filter(item => item && item.trim() !== '');
+        return filtered.length > 0 ? filtered : null;
+      }
+      if (typeof field === 'string' && field.trim()) {
+        const arr = field.split(',').map(item => item.trim()).filter(item => item !== '');
+        return arr.length > 0 ? arr : null;
+      }
+      return null;
+    };
+
+    // Create user with all fields
     const user = this.userRepository.create({
       email,
       password: hashedPassword,
       firstName,
       lastName,
-      phone,
-      status: UserStatus.PENDING_VERIFICATION,
+      phone: phone || null,
+      dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
+      gender: gender || null,
+      nationality: nationality || null,
+      passportNumber: passportNumber || null,
+      emergencyContactName: emergencyContactName || null,
+      emergencyContactPhone: emergencyContactPhone || null,
+      emergencyContactRelation: emergencyContactRelation || null,
+      bloodType: bloodType || null,
+      allergies: parseArrayField(allergies),
+      chronicConditions: parseArrayField(chronicConditions),
+      currentMedications: parseArrayField(currentMedications),
+      pastSurgeries: parseArrayField(pastSurgeries),
+      status: UserStatus.ACTIVE, // Set as active for development
     });
 
     await this.userRepository.save(user);
 
-    // Generate verification tokens (implement email/SMS sending)
-    // const emailToken = await this.generateVerificationToken(user.id, 'email');
-    // const smsToken = await this.generateVerificationToken(user.id, 'phone');
-
-    // Send verification emails/SMS
-    // await this.sendVerificationEmail(user.email, emailToken);
-    // await this.sendVerificationSMS(user.phone, smsToken);
+    // Generate tokens for immediate login after registration
+    const tokens = await this.generateTokens(user);
 
     return {
-      message: 'Registration successful. Please verify your email and phone.',
+      message: 'Registration successful!',
       userId: user.id,
+      ...tokens,
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        avatar: user.avatar,
+      },
     };
   }
 
@@ -126,6 +184,8 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         avatar: user.avatar,
+        nationality: user.nationality,
+        phone: user.phone,
       },
     };
   }
@@ -248,7 +308,121 @@ export class AuthService {
   }
 
   private async hashPassword(password: string): Promise<string> {
-    const rounds = this.configService.get('BCRYPT_ROUNDS') || 10;
+    const configRounds = this.configService.get('BCRYPT_ROUNDS');
+    const rounds = configRounds ? parseInt(configRounds, 10) : 10;
     return bcrypt.hash(password, rounds);
+  }
+
+  // Generate a 6-digit OTP
+  private generateOtp(): string {
+    return Math.floor(100000 + Math.random() * 900000).toString();
+  }
+
+  async sendLoginOtp(sendOtpDto: SendOtpDto): Promise<{ message: string }> {
+    const { email } = sendOtpDto;
+
+    const user = await this.userRepository.findOne({ where: { email } });
+
+    if (!user) {
+      // Don't reveal that user doesn't exist for security
+      return { message: 'If an account exists, OTP has been sent to your email' };
+    }
+
+    // Check if account is locked
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      throw new UnauthorizedException('Account is temporarily locked');
+    }
+
+    // Generate OTP
+    const otp = this.generateOtp();
+    const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+    // Save OTP to user
+    user.loginOtp = otp;
+    user.loginOtpExpiresAt = otpExpiry;
+    await this.userRepository.save(user);
+
+    // Send OTP via email
+    const userName = user.firstName || undefined;
+    await this.emailService.sendOtpEmail(email, otp, userName);
+
+    // In development, also return the OTP for testing (when SMTP is not configured)
+    const smtpConfigured = this.configService.get('SMTP_USER') && this.configService.get('SMTP_PASS');
+    if (!smtpConfigured && this.configService.get('NODE_ENV') !== 'production') {
+      return {
+        message: 'OTP sent to your email (Dev mode: check console or use the OTP shown)',
+        otp: otp, // Remove in production!
+      } as any;
+    }
+
+    return { message: 'OTP sent to your email' };
+  }
+
+  async verifyLoginOtp(verifyOtpDto: VerifyOtpDto): Promise<any> {
+    const { email, otp } = verifyOtpDto;
+
+    const user = await this.userRepository.findOne({ where: { email } });
+
+    if (!user) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    // Check if account is locked
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      throw new UnauthorizedException('Account is temporarily locked');
+    }
+
+    // Check if OTP exists and is not expired
+    if (!user.loginOtp || !user.loginOtpExpiresAt) {
+      throw new BadRequestException('No OTP requested. Please request a new OTP.');
+    }
+
+    if (user.loginOtpExpiresAt < new Date()) {
+      // Clear expired OTP
+      user.loginOtp = null;
+      user.loginOtpExpiresAt = null;
+      await this.userRepository.save(user);
+      throw new BadRequestException('OTP has expired. Please request a new one.');
+    }
+
+    // Verify OTP
+    if (user.loginOtp !== otp) {
+      // Increment login attempts
+      user.loginAttempts += 1;
+
+      // Lock account after max attempts
+      const maxAttempts = this.configService.get('MAX_LOGIN_ATTEMPTS') || 5;
+      if (user.loginAttempts >= maxAttempts) {
+        const lockoutDuration = this.configService.get('LOCKOUT_DURATION') || 900;
+        user.lockedUntil = new Date(Date.now() + lockoutDuration * 1000);
+      }
+
+      await this.userRepository.save(user);
+      throw new UnauthorizedException('Invalid OTP');
+    }
+
+    // OTP is valid - clear it and login
+    user.loginOtp = null;
+    user.loginOtpExpiresAt = null;
+    user.loginAttempts = 0;
+    user.lockedUntil = null;
+    user.lastLoginAt = new Date();
+    await this.userRepository.save(user);
+
+    // Generate tokens
+    const tokens = await this.generateTokens(user);
+
+    return {
+      ...tokens,
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        avatar: user.avatar,
+        nationality: user.nationality,
+        phone: user.phone,
+      },
+    };
   }
 }

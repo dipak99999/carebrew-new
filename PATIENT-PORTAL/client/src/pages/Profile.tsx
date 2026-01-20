@@ -1,11 +1,13 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link } from 'react-router-dom'
+import { QRCodeSVG } from 'qrcode.react'
 import { cn, formatDate } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Progress } from '@/components/ui/progress'
 import {
   User,
   Mail,
@@ -24,26 +26,76 @@ import {
   Lock,
   ChevronRight,
   Link as LinkIcon,
+  Star,
+  Award,
+  Trophy,
+  Rocket,
+  Activity,
+  TrendingUp,
+  Zap,
+  Clock,
+  UserPlus,
+  FileEdit,
+  QrCode,
+  Download,
+  Share2,
+  Copy,
+  Sparkles,
+  Target,
+  Flame,
+  MailCheck,
+  PhoneCall,
+  ShieldCheck,
+  ExternalLink,
+  Check,
+  Plus,
+  Trash2,
+  Home,
+  Building2,
 } from 'lucide-react'
 import { profileService } from '@/services/profile.service'
+import { addressService, Address, AddressType, CreateAddressDto } from '@/services/address.service'
 import { toast } from 'sonner'
 
-// Profile will be loaded from API
-
-const profileSections = [
-  { id: 'medical', label: 'Medical Profile', icon: Heart, href: '/profile/medical' },
-  { id: 'settings', label: 'App Settings', icon: Settings, href: '/settings' },
-  { id: 'security', label: 'Security & Privacy', icon: Lock, href: '/settings/security' },
-]
+// Achievement icon mapping
+const achievementIcons: Record<string, any> = {
+  star: Star,
+  award: Award,
+  trophy: Trophy,
+  rocket: Rocket,
+  'mail-check': MailCheck,
+  'phone-check': PhoneCall,
+  'shield-check': ShieldCheck,
+}
 
 export default function Profile() {
   const [isEditing, setIsEditing] = useState(false)
   const [profile, setProfile] = useState<any>(null)
   const [formData, setFormData] = useState<any>({})
   const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [showQRCode, setShowQRCode] = useState(false)
+  const [linkCopied, setLinkCopied] = useState(false)
+  const [addresses, setAddresses] = useState<Address[]>([])
+  const [showAddressForm, setShowAddressForm] = useState(false)
+  const [editingAddress, setEditingAddress] = useState<Address | null>(null)
+  const [addressForm, setAddressForm] = useState<CreateAddressDto>({
+    street: '',
+    apartment: '',
+    city: '',
+    state: '',
+    country: '',
+    zipCode: '',
+    type: AddressType.HOME,
+    isDefault: false,
+  })
+  const [savingAddress, setSavingAddress] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const qrCodeRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     loadProfile()
+    loadAddresses()
   }, [])
 
   const loadProfile = async () => {
@@ -52,23 +104,144 @@ export default function Profile() {
       const data = await profileService.getProfile()
       setProfile(data)
       setFormData(data)
-      setLoading(false)
     } catch (error: any) {
       console.error('Failed to load profile:', error)
       toast.error('Failed to load profile')
+    } finally {
       setLoading(false)
+    }
+  }
+
+  const loadAddresses = async () => {
+    try {
+      const data = await addressService.getAll()
+      setAddresses(data)
+    } catch (error: any) {
+      console.error('Failed to load addresses:', error)
+    }
+  }
+
+  const resetAddressForm = () => {
+    setAddressForm({
+      street: '',
+      apartment: '',
+      city: '',
+      state: '',
+      country: '',
+      zipCode: '',
+      type: AddressType.HOME,
+      isDefault: false,
+    })
+    setEditingAddress(null)
+    setShowAddressForm(false)
+  }
+
+  const handleAddressSubmit = async () => {
+    if (!addressForm.street || !addressForm.city || !addressForm.country || !addressForm.zipCode) {
+      toast.error('Please fill in all required fields')
+      return
+    }
+
+    try {
+      setSavingAddress(true)
+      if (editingAddress !== null) {
+        await addressService.update(editingAddress.index, addressForm)
+        toast.success('Address updated successfully')
+      } else {
+        await addressService.create(addressForm)
+        toast.success('Address added successfully')
+      }
+      await loadAddresses()
+      resetAddressForm()
+    } catch (error: any) {
+      console.error('Failed to save address:', error)
+      toast.error('Failed to save address')
+    } finally {
+      setSavingAddress(false)
+    }
+  }
+
+  const handleEditAddress = (address: Address) => {
+    setAddressForm({
+      street: address.street,
+      apartment: address.apartment || '',
+      city: address.city,
+      state: address.state || '',
+      country: address.country,
+      zipCode: address.zipCode,
+      type: address.type,
+      isDefault: address.isDefault,
+    })
+    setEditingAddress(address)
+    setShowAddressForm(true)
+  }
+
+  const handleDeleteAddress = async (index: number) => {
+    if (!confirm('Are you sure you want to delete this address?')) return
+
+    try {
+      await addressService.delete(index)
+      toast.success('Address deleted successfully')
+      await loadAddresses()
+    } catch (error: any) {
+      console.error('Failed to delete address:', error)
+      toast.error('Failed to delete address')
+    }
+  }
+
+  const handleSetDefaultAddress = async (index: number) => {
+    try {
+      await addressService.setDefault(index)
+      toast.success('Default address updated')
+      await loadAddresses()
+    } catch (error: any) {
+      console.error('Failed to set default address:', error)
+      toast.error('Failed to update default address')
+    }
+  }
+
+  const getAddressTypeIcon = (type: AddressType) => {
+    switch (type) {
+      case AddressType.HOME:
+        return Home
+      case AddressType.WORK:
+        return Building2
+      default:
+        return MapPin
     }
   }
 
   const handleSave = async () => {
     try {
-      await profileService.updateProfile(formData)
-      setProfile(formData)
+      setSaving(true)
+      // Transform nested objects to flat structure for API
+      const updateData = {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        phone: formData.phone,
+        dateOfBirth: formData.dateOfBirth,
+        gender: formData.gender,
+        nationality: formData.nationality,
+        passportNumber: formData.passportNumber,
+        address: formData.address?.street,
+        city: formData.address?.city,
+        state: formData.address?.state,
+        country: formData.address?.country,
+        postalCode: formData.address?.zipCode,
+        emergencyContactName: formData.emergencyContact?.name,
+        emergencyContactPhone: formData.emergencyContact?.phone,
+        emergencyContactRelation: formData.emergencyContact?.relationship,
+      }
+      const updatedProfile = await profileService.updateProfile(updateData)
+      setProfile(updatedProfile)
+      setFormData(updatedProfile)
       setIsEditing(false)
       toast.success('Profile updated successfully')
     } catch (error: any) {
       console.error('Failed to update profile:', error)
       toast.error('Failed to update profile')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -76,18 +249,136 @@ export default function Profile() {
     setFormData((prev: any) => ({ ...prev, [field]: value }))
   }
 
+  const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    try {
+      const result = await profileService.uploadAvatar(file)
+      setProfile((prev: any) => ({ ...prev, avatar: result.avatar }))
+      toast.success('Profile photo updated!')
+    } catch (error) {
+      toast.error('Failed to upload photo')
+    }
+  }
+
+  const getProfileUrl = useCallback(() => {
+    return `${window.location.origin}/profile/share/${profile?.id}`
+  }, [profile?.id])
+
+  const copyProfileLink = async () => {
+    try {
+      await navigator.clipboard.writeText(getProfileUrl())
+      setLinkCopied(true)
+      toast.success('Profile link copied to clipboard!')
+      setTimeout(() => setLinkCopied(false), 2000)
+    } catch (error) {
+      toast.error('Failed to copy link')
+    }
+  }
+
+  const downloadQRCode = () => {
+    const svg = qrCodeRef.current?.querySelector('svg')
+    if (!svg) {
+      toast.error('QR code not found')
+      return
+    }
+
+    // Create a canvas to convert SVG to PNG
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d')
+    const svgData = new XMLSerializer().serializeToString(svg)
+    const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' })
+    const url = URL.createObjectURL(svgBlob)
+
+    const img = new Image()
+    img.onload = () => {
+      canvas.width = 300
+      canvas.height = 300
+
+      // White background
+      ctx!.fillStyle = 'white'
+      ctx!.fillRect(0, 0, canvas.width, canvas.height)
+
+      // Draw QR code centered
+      const padding = 20
+      ctx!.drawImage(img, padding, padding, canvas.width - padding * 2, canvas.height - padding * 2)
+
+      // Download
+      const pngUrl = canvas.toDataURL('image/png')
+      const downloadLink = document.createElement('a')
+      downloadLink.href = pngUrl
+      downloadLink.download = `carebrew-profile-${profile?.firstName}-${profile?.lastName}.png`
+      document.body.appendChild(downloadLink)
+      downloadLink.click()
+      document.body.removeChild(downloadLink)
+      URL.revokeObjectURL(url)
+
+      toast.success('QR code downloaded!')
+    }
+    img.src = url
+  }
+
+  const shareProfile = async () => {
+    const shareData = {
+      title: `${profile?.firstName} ${profile?.lastName} - CareBrew+ Profile`,
+      text: `View my health profile on CareBrew+`,
+      url: getProfileUrl(),
+    }
+
+    try {
+      if (navigator.share && navigator.canShare(shareData)) {
+        await navigator.share(shareData)
+        toast.success('Shared successfully!')
+      } else {
+        // Fallback to copy link
+        await copyProfileLink()
+      }
+    } catch (error: any) {
+      if (error.name !== 'AbortError') {
+        // User didn't cancel, so copy to clipboard as fallback
+        await copyProfileLink()
+      }
+    }
+  }
+
+  const getInitials = () => {
+    const first = profile?.firstName?.[0] || ''
+    const last = profile?.lastName?.[0] || ''
+    return `${first}${last}`.toUpperCase() || 'U'
+  }
+
+  const getHealthScoreColor = (score: number) => {
+    if (score >= 80) return 'text-green-500'
+    if (score >= 60) return 'text-yellow-500'
+    if (score >= 40) return 'text-orange-500'
+    return 'text-red-500'
+  }
+
+  const getHealthScoreGradient = (score: number) => {
+    if (score >= 80) return 'from-green-500 to-emerald-500'
+    if (score >= 60) return 'from-yellow-500 to-orange-400'
+    if (score >= 40) return 'from-orange-500 to-red-400'
+    return 'from-red-500 to-red-600'
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading your profile...</p>
+        </div>
       </div>
     )
   }
 
   if (!profile) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <p>Profile not found</p>
+      <div className="flex flex-col items-center justify-center h-96">
+        <AlertCircle className="h-16 w-16 text-muted-foreground mb-4" />
+        <p className="text-lg font-medium">Profile not found</p>
+        <p className="text-muted-foreground">Please try logging in again</p>
       </div>
     )
   }
@@ -100,108 +391,362 @@ export default function Profile() {
           <h1 className="text-2xl font-bold">My Profile</h1>
           <p className="text-muted-foreground">Manage your personal information</p>
         </div>
-        <Button
-          variant={isEditing ? 'default' : 'outline'}
-          onClick={() => isEditing ? handleSave() : setIsEditing(true)}
-        >
-          {isEditing ? (
-            <>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setShowQRCode(!showQRCode)}
+            title="Show QR Code"
+          >
+            <QrCode className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={shareProfile}
+            title="Share Profile"
+          >
+            {linkCopied ? <Check className="h-4 w-4 text-green-500" /> : <Share2 className="h-4 w-4" />}
+          </Button>
+          <Button
+            variant={isEditing ? 'default' : 'outline'}
+            onClick={() => isEditing ? handleSave() : setIsEditing(true)}
+            disabled={saving}
+          >
+            {saving ? (
+              <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+            ) : isEditing ? (
               <CheckCircle className="h-4 w-4 mr-2" />
-              Save Changes
-            </>
-          ) : (
-            <>
+            ) : (
               <Edit className="h-4 w-4 mr-2" />
-              Edit Profile
-            </>
-          )}
-        </Button>
+            )}
+            {isEditing ? 'Save Changes' : 'Edit Profile'}
+          </Button>
+        </div>
       </div>
 
-      {/* Profile Header Card */}
-      <div className="card-dashboard p-6">
-        <div className="flex items-start gap-6">
-          <div className="relative">
-            <Avatar className="h-24 w-24">
-              <AvatarFallback className="text-2xl">
-                {profile.firstName[0]}
-                {profile.lastName[0]}
-              </AvatarFallback>
-            </Avatar>
-            {isEditing && (
-              <Button
-                size="icon"
-                className="absolute -bottom-1 -right-1 h-8 w-8 rounded-full"
-              >
-                <Camera className="h-4 w-4" />
-              </Button>
-            )}
+      {/* QR Code Modal */}
+      {showQRCode && (
+        <div className="card-dashboard p-6 animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold flex items-center gap-2">
+              <QrCode className="h-5 w-5 text-primary" />
+              Share Your Profile
+            </h3>
+            <Button variant="ghost" size="icon" onClick={() => setShowQRCode(false)}>
+              <span className="text-xl">×</span>
+            </Button>
           </div>
-          <div className="flex-1">
-            <div className="flex items-center gap-3 mb-2">
-              <h2 className="text-2xl font-bold">
-                {profile.firstName} {profile.lastName}
-              </h2>
-              {profile.verified && (
-                <Badge variant="verified" className="gap-1">
-                  <Shield className="h-3 w-3" />
-                  Verified
-                </Badge>
+          <div className="flex flex-col md:flex-row items-center gap-6">
+            {/* QR Code */}
+            <div ref={qrCodeRef} className="bg-white p-4 rounded-xl shadow-lg">
+              <QRCodeSVG
+                value={getProfileUrl()}
+                size={160}
+                level="H"
+                includeMargin={true}
+                fgColor="#0F1D18"
+                bgColor="#FFFFFF"
+                imageSettings={{
+                  src: '/carebrew-icon.png',
+                  height: 30,
+                  width: 30,
+                  excavate: true,
+                }}
+              />
+            </div>
+
+            {/* Share Options */}
+            <div className="flex-1 space-y-4">
+              <div>
+                <p className="text-sm text-muted-foreground mb-2">
+                  Scan this QR code to view your public health profile or share it with healthcare providers.
+                </p>
+                <p className="text-xs text-muted-foreground/70">
+                  Your shared profile will only show publicly safe information.
+                </p>
+              </div>
+
+              {/* Profile URL */}
+              <div className="flex items-center gap-2 p-3 rounded-lg bg-[#192A23] border border-[#2a3f35]">
+                <LinkIcon className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                <span className="text-sm text-muted-foreground truncate flex-1">
+                  {getProfileUrl()}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={copyProfileLink}
+                  className="flex-shrink-0"
+                >
+                  {linkCopied ? (
+                    <Check className="h-4 w-4 text-green-500" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" onClick={copyProfileLink}>
+                  {linkCopied ? (
+                    <>
+                      <Check className="h-4 w-4 mr-2 text-green-500" />
+                      Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4 mr-2" />
+                      Copy Link
+                    </>
+                  )}
+                </Button>
+                <Button variant="outline" size="sm" onClick={downloadQRCode}>
+                  <Download className="h-4 w-4 mr-2" />
+                  Download QR
+                </Button>
+                <Button variant="outline" size="sm" onClick={shareProfile}>
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  Share
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Profile Header Card with Health Score */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Profile Card */}
+        <div className="lg:col-span-2 card-dashboard p-6">
+          <div className="flex items-start gap-6">
+            <div className="relative group">
+              <Avatar className="h-24 w-24 ring-4 ring-primary/20">
+                <AvatarImage src={profile.avatar} />
+                <AvatarFallback className="text-2xl bg-gradient-to-br from-primary to-secondary text-white">
+                  {getInitials()}
+                </AvatarFallback>
+              </Avatar>
+              {isEditing && (
+                <>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleAvatarUpload}
+                    className="hidden"
+                  />
+                  <Button
+                    size="icon"
+                    className="absolute -bottom-1 -right-1 h-8 w-8 rounded-full"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Camera className="h-4 w-4" />
+                  </Button>
+                </>
               )}
             </div>
-            <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
-              <span className="flex items-center gap-1">
-                <Mail className="h-4 w-4" />
-                {profile.email}
-              </span>
-              <span className="flex items-center gap-1">
-                <Phone className="h-4 w-4" />
-                {profile.phone}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <LinkIcon className="h-3 w-3 text-primary" />
-              <span>Wallet: </span>
-              <code className="text-primary">
-                {profile.walletAddress.slice(0, 10)}...
-                {profile.walletAddress.slice(-8)}
-              </code>
+            <div className="flex-1">
+              <div className="flex items-center gap-3 mb-2">
+                <h2 className="text-2xl font-bold">
+                  {profile.firstName} {profile.lastName}
+                </h2>
+                {profile.verified && (
+                  <Badge variant="default" className="gap-1 bg-primary/20 text-primary border-primary/30">
+                    <Shield className="h-3 w-3" />
+                    Verified
+                  </Badge>
+                )}
+                {profile.achievements?.find((a: any) => a.id === 'early_adopter') && (
+                  <Badge variant="secondary" className="gap-1">
+                    <Rocket className="h-3 w-3" />
+                    Early Adopter
+                  </Badge>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-4">
+                <span className="flex items-center gap-1">
+                  <Mail className="h-4 w-4" />
+                  {profile.email}
+                </span>
+                {profile.phone && (
+                  <span className="flex items-center gap-1">
+                    <Phone className="h-4 w-4" />
+                    {profile.phone}
+                  </span>
+                )}
+                {profile.age && (
+                  <span className="flex items-center gap-1">
+                    <Calendar className="h-4 w-4" />
+                    {profile.age} years old
+                  </span>
+                )}
+              </div>
+              {profile.address?.city && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                  <MapPin className="h-4 w-4" />
+                  <span>{profile.address.city}{profile.address.country ? `, ${profile.address.country}` : ''}</span>
+                </div>
+              )}
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Clock className="h-3 w-3 text-primary" />
+                <span>Member since {formatDate(profile.memberSince)}</span>
+              </div>
             </div>
           </div>
-          <div className="text-right">
-            <div className="mb-2">
-              <span className="text-3xl font-bold text-primary">
-                {profile.profileCompletion}%
-              </span>
-              <p className="text-sm text-muted-foreground">Profile Complete</p>
+
+          {/* Profile Completion */}
+          <div className="mt-6 pt-6 border-t">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium">Profile Completion</span>
+              <span className="text-sm font-bold text-primary">{profile.profileCompletion || 0}%</span>
             </div>
-            {profile.profileCompletion < 100 && (
-              <Button variant="link" className="p-0 h-auto text-sm">
-                Complete Profile
-              </Button>
+            <Progress value={profile.profileCompletion || 0} className="h-2" />
+            {(profile.profileCompletion || 0) < 100 && (
+              <p className="text-xs text-muted-foreground mt-2">
+                Complete your profile to unlock all features
+              </p>
             )}
+          </div>
+        </div>
+
+        {/* Health Score Card */}
+        <div className="card-dashboard p-6 bg-gradient-to-br from-[#192A23] to-[#0F1D18]">
+          <div className="text-center">
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <Activity className="h-5 w-5 text-primary" />
+              <h3 className="font-semibold">Health Score</h3>
+            </div>
+            <div className="relative inline-flex items-center justify-center mb-4">
+              <svg className="w-32 h-32 transform -rotate-90">
+                <circle
+                  cx="64"
+                  cy="64"
+                  r="56"
+                  stroke="currentColor"
+                  strokeWidth="8"
+                  fill="none"
+                  className="text-[#2a3f35]"
+                />
+                <circle
+                  cx="64"
+                  cy="64"
+                  r="56"
+                  stroke="url(#healthGradient)"
+                  strokeWidth="8"
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeDasharray={`${((profile.healthScore || 0) / 100) * 352} 352`}
+                />
+                <defs>
+                  <linearGradient id="healthGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#4CAD7C" />
+                    <stop offset="100%" stopColor="#2D8B5E" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className={cn("text-4xl font-bold", getHealthScoreColor(profile.healthScore || 0))}>
+                  {profile.healthScore || 0}
+                </span>
+                <span className="text-xs text-muted-foreground">out of 100</span>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">BMI</span>
+                <span className="font-medium">{profile.bmi || 'N/A'}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Blood Type</span>
+                <span className="font-medium">{profile.bloodType || 'N/A'}</span>
+              </div>
+            </div>
+            <Button variant="outline" className="w-full mt-4" asChild>
+              <Link to="/profile/medical">
+                <Heart className="h-4 w-4 mr-2" />
+                View Health Details
+              </Link>
+            </Button>
           </div>
         </div>
       </div>
 
-      {/* Quick Links */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {profileSections.map((section) => {
-          const Icon = section.icon
-          return (
-            <Link
-              key={section.id}
-              to={section.href}
-              className="card-dashboard p-4 flex items-center gap-3 hover:border-primary/50 transition-colors"
-            >
-              <div className="p-2 rounded-lg bg-primary/10">
-                <Icon className="h-5 w-5 text-primary" />
-              </div>
-              <span className="font-medium flex-1">{section.label}</span>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
-            </Link>
-          )
-        })}
+      {/* Achievements Section */}
+      {profile.achievements && profile.achievements.length > 0 && (
+        <div className="card-dashboard p-6">
+          <div className="flex items-center gap-2 mb-4">
+            <Trophy className="h-5 w-5 text-yellow-500" />
+            <h3 className="font-semibold">Achievements</h3>
+            <Badge variant="secondary">{profile.achievements.length}</Badge>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            {profile.achievements.map((achievement: any) => {
+              const IconComponent = achievementIcons[achievement.icon] || Star
+              return (
+                <div
+                  key={achievement.id}
+                  className="flex flex-col items-center p-4 rounded-lg bg-[#192A23] hover:bg-[#1a3329] transition-colors group cursor-pointer"
+                  title={achievement.description}
+                >
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                    <IconComponent className="h-6 w-6 text-primary" />
+                  </div>
+                  <span className="text-xs font-medium text-center">{achievement.name}</span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Activity Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="card-dashboard p-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-blue-500/10">
+              <Calendar className="h-5 w-5 text-blue-500" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold">{profile.activityStats?.appointmentsCompleted || 0}</p>
+              <p className="text-xs text-muted-foreground">Appointments</p>
+            </div>
+          </div>
+        </div>
+        <div className="card-dashboard p-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-green-500/10">
+              <FileText className="h-5 w-5 text-green-500" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold">{profile.activityStats?.documentsUploaded || 0}</p>
+              <p className="text-xs text-muted-foreground">Documents</p>
+            </div>
+          </div>
+        </div>
+        <div className="card-dashboard p-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-purple-500/10">
+              <Activity className="h-5 w-5 text-purple-500" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold">{profile.activityStats?.treatmentsActive || 0}</p>
+              <p className="text-xs text-muted-foreground">Treatments</p>
+            </div>
+          </div>
+        </div>
+        <div className="card-dashboard p-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-orange-500/10">
+              <Mail className="h-5 w-5 text-orange-500" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold">{profile.activityStats?.messagesExchanged || 0}</p>
+              <p className="text-xs text-muted-foreground">Messages</p>
+            </div>
+          </div>
+        </div>
       </div>
 
       <Tabs defaultValue="personal">
@@ -218,49 +763,55 @@ export default function Profile() {
                 <label className="text-sm font-medium text-muted-foreground">First Name</label>
                 {isEditing ? (
                   <Input
-                    value={formData.firstName}
+                    value={formData.firstName || ''}
                     onChange={(e) => handleInputChange('firstName', e.target.value)}
                     className="mt-1"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{profile.firstName}</p>
+                  <p className="mt-1 font-medium">{profile.firstName || '-'}</p>
                 )}
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Last Name</label>
                 {isEditing ? (
                   <Input
-                    value={formData.lastName}
+                    value={formData.lastName || ''}
                     onChange={(e) => handleInputChange('lastName', e.target.value)}
                     className="mt-1"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{profile.lastName}</p>
+                  <p className="mt-1 font-medium">{profile.lastName || '-'}</p>
                 )}
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Email</label>
-                {isEditing ? (
-                  <Input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => handleInputChange('email', e.target.value)}
-                    className="mt-1"
-                  />
-                ) : (
-                  <p className="mt-1 font-medium">{profile.email}</p>
-                )}
+                <div className="flex items-center gap-2 mt-1">
+                  <p className="font-medium">{profile.email || '-'}</p>
+                  {profile.emailVerified && (
+                    <Badge variant="outline" className="text-xs bg-green-500/10 text-green-500 border-green-500/30">
+                      Verified
+                    </Badge>
+                  )}
+                </div>
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Phone</label>
                 {isEditing ? (
                   <Input
-                    value={formData.phone}
+                    value={formData.phone || ''}
                     onChange={(e) => handleInputChange('phone', e.target.value)}
                     className="mt-1"
+                    placeholder="+1234567890"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{profile.phone}</p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <p className="font-medium">{profile.phone || '-'}</p>
+                    {profile.phoneVerified && (
+                      <Badge variant="outline" className="text-xs bg-green-500/10 text-green-500 border-green-500/30">
+                        Verified
+                      </Badge>
+                    )}
+                  </div>
                 )}
               </div>
               <div>
@@ -268,112 +819,257 @@ export default function Profile() {
                 {isEditing ? (
                   <Input
                     type="date"
-                    value={formData.dateOfBirth}
+                    value={formData.dateOfBirth ? new Date(formData.dateOfBirth).toISOString().split('T')[0] : ''}
                     onChange={(e) => handleInputChange('dateOfBirth', e.target.value)}
                     className="mt-1"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{formatDate(profile.dateOfBirth)}</p>
+                  <p className="mt-1 font-medium">
+                    {profile.dateOfBirth ? formatDate(profile.dateOfBirth) : '-'}
+                  </p>
                 )}
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Gender</label>
-                <p className="mt-1 font-medium">{profile.gender}</p>
+                {isEditing ? (
+                  <select
+                    value={formData.gender || ''}
+                    onChange={(e) => handleInputChange('gender', e.target.value)}
+                    className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    <option value="">Select gender</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                    <option value="other">Other</option>
+                    <option value="prefer-not-to-say">Prefer not to say</option>
+                  </select>
+                ) : (
+                  <p className="mt-1 font-medium capitalize">{profile.gender || '-'}</p>
+                )}
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Nationality</label>
-                <p className="mt-1 font-medium">{profile.nationality}</p>
+                {isEditing ? (
+                  <Input
+                    value={formData.nationality || ''}
+                    onChange={(e) => handleInputChange('nationality', e.target.value)}
+                    className="mt-1"
+                  />
+                ) : (
+                  <p className="mt-1 font-medium">{profile.nationality || '-'}</p>
+                )}
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Passport Number</label>
-                <p className="mt-1 font-medium">{profile.passportNumber}</p>
+                {isEditing ? (
+                  <Input
+                    value={formData.passportNumber || ''}
+                    onChange={(e) => handleInputChange('passportNumber', e.target.value)}
+                    className="mt-1"
+                  />
+                ) : (
+                  <p className="mt-1 font-medium">{profile.passportNumber || '-'}</p>
+                )}
               </div>
-            </div>
-            <div className="mt-6 pt-6 border-t">
-              <p className="text-sm text-muted-foreground">
-                Member since {formatDate(profile.memberSince)}
-              </p>
             </div>
           </div>
         </TabsContent>
 
-        <TabsContent value="address" className="mt-6">
-          <div className="card-dashboard p-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="md:col-span-2">
-                <label className="text-sm font-medium text-muted-foreground">Street Address</label>
-                {isEditing ? (
+        <TabsContent value="address" className="mt-6 space-y-4">
+          {/* Add Address Button */}
+          <div className="flex justify-end">
+            <Button
+              onClick={() => {
+                resetAddressForm()
+                setShowAddressForm(true)
+              }}
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Address
+            </Button>
+          </div>
+
+          {/* Address Form */}
+          {showAddressForm && (
+            <div className="card-dashboard p-6 animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold">
+                  {editingAddress ? 'Edit Address' : 'Add New Address'}
+                </h3>
+                <Button variant="ghost" size="icon" onClick={resetAddressForm}>
+                  <span className="text-xl">×</span>
+                </Button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="md:col-span-2">
+                  <label className="text-sm font-medium text-muted-foreground">Street Address *</label>
                   <Input
-                    value={formData.address.street}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        address: { ...prev.address, street: e.target.value },
-                      }))
-                    }
+                    value={addressForm.street}
+                    onChange={(e) => setAddressForm({ ...addressForm, street: e.target.value })}
+                    placeholder="123 Main Street"
                     className="mt-1"
                   />
-                ) : (
-                  <p className="mt-1 font-medium">{profile.address.street}</p>
-                )}
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">City</label>
-                {isEditing ? (
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Apartment/Suite</label>
                   <Input
-                    value={formData.address.city}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        address: { ...prev.address, city: e.target.value },
-                      }))
-                    }
+                    value={addressForm.apartment}
+                    onChange={(e) => setAddressForm({ ...addressForm, apartment: e.target.value })}
+                    placeholder="Apt 4B"
                     className="mt-1"
                   />
-                ) : (
-                  <p className="mt-1 font-medium">{profile.address.city}</p>
-                )}
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">State</label>
-                {isEditing ? (
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">City *</label>
                   <Input
-                    value={formData.address.state}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        address: { ...prev.address, state: e.target.value },
-                      }))
-                    }
+                    value={addressForm.city}
+                    onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })}
+                    placeholder="New York"
                     className="mt-1"
                   />
-                ) : (
-                  <p className="mt-1 font-medium">{profile.address.state}</p>
-                )}
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Country</label>
-                <p className="mt-1 font-medium">{profile.address.country}</p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">ZIP Code</label>
-                {isEditing ? (
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">State/Province</label>
                   <Input
-                    value={formData.address.zipCode}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        address: { ...prev.address, zipCode: e.target.value },
-                      }))
-                    }
+                    value={addressForm.state}
+                    onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value })}
+                    placeholder="NY"
                     className="mt-1"
                   />
-                ) : (
-                  <p className="mt-1 font-medium">{profile.address.zipCode}</p>
-                )}
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Country *</label>
+                  <Input
+                    value={addressForm.country}
+                    onChange={(e) => setAddressForm({ ...addressForm, country: e.target.value })}
+                    placeholder="United States"
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">ZIP/Postal Code *</label>
+                  <Input
+                    value={addressForm.zipCode}
+                    onChange={(e) => setAddressForm({ ...addressForm, zipCode: e.target.value })}
+                    placeholder="10001"
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Address Type</label>
+                  <select
+                    value={addressForm.type}
+                    onChange={(e) => setAddressForm({ ...addressForm, type: e.target.value as AddressType })}
+                    className="mt-1 w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                  >
+                    <option value={AddressType.HOME}>Home</option>
+                    <option value={AddressType.WORK}>Work</option>
+                    <option value={AddressType.BILLING}>Billing</option>
+                    <option value={AddressType.SHIPPING}>Shipping</option>
+                    <option value={AddressType.OTHER}>Other</option>
+                  </select>
+                </div>
+                <div className="flex items-center gap-2 mt-6">
+                  <input
+                    type="checkbox"
+                    id="isDefault"
+                    checked={addressForm.isDefault}
+                    onChange={(e) => setAddressForm({ ...addressForm, isDefault: e.target.checked })}
+                    className="h-4 w-4 rounded border-gray-300"
+                  />
+                  <label htmlFor="isDefault" className="text-sm text-muted-foreground">
+                    Set as default address
+                  </label>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 mt-6">
+                <Button variant="outline" onClick={resetAddressForm}>
+                  Cancel
+                </Button>
+                <Button onClick={handleAddressSubmit} disabled={savingAddress}>
+                  {savingAddress ? (
+                    <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+                  ) : null}
+                  {editingAddress ? 'Update Address' : 'Save Address'}
+                </Button>
               </div>
             </div>
-          </div>
+          )}
+
+          {/* Addresses List */}
+          {addresses.length === 0 ? (
+            <div className="card-dashboard p-8 text-center">
+              <MapPin className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-muted-foreground">No addresses added yet</p>
+              <p className="text-sm text-muted-foreground mt-1">Add your address to make checkout easier</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {addresses.map((address) => {
+                const TypeIcon = getAddressTypeIcon(address.type)
+                return (
+                  <div
+                    key={address.index}
+                    className={cn(
+                      'card-dashboard p-4 flex items-start gap-4',
+                      address.isDefault && 'border-primary/50'
+                    )}
+                  >
+                    <div className="p-2 rounded-lg bg-primary/10">
+                      <TypeIcon className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="font-medium capitalize">{address.type}</span>
+                        {address.isDefault && (
+                          <Badge variant="secondary" className="text-xs">Default</Badge>
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {address.street}
+                        {address.apartment && `, ${address.apartment}`}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {address.city}
+                        {address.state && `, ${address.state}`}
+                        {` ${address.zipCode}`}
+                      </p>
+                      <p className="text-sm text-muted-foreground">{address.country}</p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {!address.isDefault && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleSetDefaultAddress(address.index)}
+                          title="Set as default"
+                        >
+                          <CheckCircle className="h-4 w-4" />
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleEditAddress(address)}
+                        title="Edit"
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDeleteAddress(address.index)}
+                        title="Delete"
+                        className="text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="emergency" className="mt-6">
@@ -390,38 +1086,60 @@ export default function Profile() {
                 <label className="text-sm font-medium text-muted-foreground">Contact Name</label>
                 {isEditing ? (
                   <Input
-                    value={formData.emergencyContact.name}
+                    value={formData.emergencyContact?.name || ''}
                     onChange={(e) =>
-                      setFormData((prev) => ({
+                      setFormData((prev: any) => ({
                         ...prev,
-                        emergencyContact: { ...prev.emergencyContact, name: e.target.value },
+                        emergencyContact: { ...(prev.emergencyContact || {}), name: e.target.value },
                       }))
                     }
                     className="mt-1"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{profile.emergencyContact.name}</p>
+                  <p className="mt-1 font-medium">{profile.emergencyContact?.name || '-'}</p>
                 )}
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Relationship</label>
-                <p className="mt-1 font-medium">{profile.emergencyContact.relationship}</p>
+                {isEditing ? (
+                  <select
+                    value={formData.emergencyContact?.relationship || ''}
+                    onChange={(e) =>
+                      setFormData((prev: any) => ({
+                        ...prev,
+                        emergencyContact: { ...(prev.emergencyContact || {}), relationship: e.target.value },
+                      }))
+                    }
+                    className="mt-1 w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    <option value="">Select relationship</option>
+                    <option value="spouse">Spouse</option>
+                    <option value="parent">Parent</option>
+                    <option value="sibling">Sibling</option>
+                    <option value="child">Child</option>
+                    <option value="friend">Friend</option>
+                    <option value="other">Other</option>
+                  </select>
+                ) : (
+                  <p className="mt-1 font-medium capitalize">{profile.emergencyContact?.relationship || '-'}</p>
+                )}
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Phone Number</label>
                 {isEditing ? (
                   <Input
-                    value={formData.emergencyContact.phone}
+                    value={formData.emergencyContact?.phone || ''}
                     onChange={(e) =>
-                      setFormData((prev) => ({
+                      setFormData((prev: any) => ({
                         ...prev,
-                        emergencyContact: { ...prev.emergencyContact, phone: e.target.value },
+                        emergencyContact: { ...(prev.emergencyContact || {}), phone: e.target.value },
                       }))
                     }
                     className="mt-1"
+                    placeholder="+1234567890"
                   />
                 ) : (
-                  <p className="mt-1 font-medium">{profile.emergencyContact.phone}</p>
+                  <p className="mt-1 font-medium">{profile.emergencyContact?.phone || '-'}</p>
                 )}
               </div>
             </div>

@@ -18,6 +18,7 @@ import { Appointment } from '../modules/follow-up/entities/appointment.entity';
 import { Medication } from '../modules/follow-up/entities/medication.entity';
 import { MedicationLog } from '../modules/follow-up/entities/medication-log.entity';
 import { Notification } from '../modules/notifications/entities/notification.entity';
+import { Reminder } from '../modules/reminders/entities/reminder.entity';
 
 export const typeOrmConfig = (
   configService: ConfigService,
@@ -44,6 +45,7 @@ export const typeOrmConfig = (
     Medication,
     MedicationLog,
     Notification,
+    Reminder,
   ],
   synchronize: configService.get('DB_SYNCHRONIZE') === 'true',
   logging: configService.get('DB_LOGGING') === 'true',
@@ -78,7 +80,8 @@ export const AppDataSource = new DataSource({
     Medication,
     MedicationLog,
     Notification,
+    Reminder,
   ],
-  synchronize: false,
+  synchronize: true,
   logging: true,
 } as DataSourceOptions);

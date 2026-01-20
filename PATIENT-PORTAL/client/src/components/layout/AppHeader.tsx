@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -24,17 +24,10 @@ import {
   HelpCircle,
   ChevronDown,
 } from 'lucide-react'
+import { useAuth } from '@/contexts/AuthContext'
 
 interface AppHeaderProps {
   sidebarCollapsed: boolean
-}
-
-// Mock user data
-const currentUser = {
-  name: 'Ahmed Khalil',
-  email: 'ahmed.k@email.com',
-  avatar: null,
-  nationality: '🇦🇪',
 }
 
 // Mock notifications
@@ -67,10 +60,16 @@ const notifications = [
 
 export function AppHeader({ sidebarCollapsed }: AppHeaderProps) {
   const { theme, setTheme } = useTheme()
+  const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
 
   const unreadCount = notifications.filter(n => n.unread).length
+
+  // Get user display name
+  const userName = user ? `${user.firstName} ${user.lastName}` : 'Guest'
+  const userEmail = user?.email || ''
+  const userInitials = user ? `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}` : 'G'
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
@@ -78,6 +77,10 @@ export function AppHeader({ sidebarCollapsed }: AppHeaderProps) {
       // Handle search
       console.log('Searching:', searchQuery)
     }
+  }
+
+  const handleLogout = async () => {
+    await logout()
   }
 
   return (
@@ -174,14 +177,14 @@ export function AppHeader({ sidebarCollapsed }: AppHeaderProps) {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-10 gap-2 px-2">
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src={currentUser.avatar || undefined} />
+                  <AvatarImage src={user?.avatar || user?.profilePicture || undefined} />
                   <AvatarFallback className="text-xs">
-                    {currentUser.name.split(' ').map(n => n[0]).join('')}
+                    {userInitials}
                   </AvatarFallback>
                 </Avatar>
                 <div className="hidden md:flex flex-col items-start">
-                  <span className="text-sm font-medium">{currentUser.name}</span>
-                  <span className="text-[10px] text-muted-foreground">{currentUser.nationality} Patient</span>
+                  <span className="text-sm font-medium">{userName}</span>
+                  <span className="text-[10px] text-muted-foreground">{user?.nationality || ''} Patient</span>
                 </div>
                 <ChevronDown className="h-4 w-4 text-muted-foreground hidden md:block" />
               </Button>
@@ -189,9 +192,9 @@ export function AppHeader({ sidebarCollapsed }: AppHeaderProps) {
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>
                 <div className="flex flex-col">
-                  <span>{currentUser.name}</span>
+                  <span>{userName}</span>
                   <span className="text-xs font-normal text-muted-foreground">
-                    {currentUser.email}
+                    {userEmail}
                   </span>
                 </div>
               </DropdownMenuLabel>
@@ -209,7 +212,10 @@ export function AppHeader({ sidebarCollapsed }: AppHeaderProps) {
                 Help & Support
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-destructive focus:text-destructive">
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive cursor-pointer"
+                onClick={handleLogout}
+              >
                 <LogOut className="mr-2 h-4 w-4" />
                 Logout
               </DropdownMenuItem>

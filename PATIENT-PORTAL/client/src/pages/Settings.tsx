@@ -2,33 +2,31 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { notificationsService } from '@/services/notifications.service'
+import { remindersService, ReminderType, Reminder } from '@/services/reminders.service'
+import { useAuth } from '@/contexts/AuthContext'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import {
   Bell,
-  Moon,
-  Sun,
   Globe,
   Lock,
-  Shield,
-  Smartphone,
   Mail,
   MessageSquare,
   ChevronRight,
-  Check,
   Volume2,
   Vibrate,
   Clock,
-  Languages,
   DollarSign,
   HelpCircle,
   FileText,
   LogOut,
   Trash2,
   AlertCircle,
+  Plus,
+  X,
+  Calendar,
+  Pill,
 } from 'lucide-react'
-import { useTheme } from '@/components/theme-provider'
 
 interface SettingToggle {
   id: string
@@ -61,7 +59,7 @@ const currencies = [
 ]
 
 export default function Settings() {
-  const { theme, setTheme } = useTheme()
+  const { logout } = useAuth()
   const [notifications, setNotifications] = useState(notificationSettings)
   const [selectedLanguage, setSelectedLanguage] = useState('en')
   const [selectedCurrency, setSelectedCurrency] = useState('USD')
@@ -69,8 +67,21 @@ export default function Settings() {
   const [vibrationEnabled, setVibrationEnabled] = useState(true)
   const [loading, setLoading] = useState(true)
 
+  // Reminder states
+  const [showReminderModal, setShowReminderModal] = useState(false)
+  const [reminderType, setReminderType] = useState<ReminderType>(ReminderType.APPOINTMENT)
+  const [upcomingReminders, setUpcomingReminders] = useState<Reminder[]>([])
+  const [reminderForm, setReminderForm] = useState({
+    title: '',
+    description: '',
+    scheduledAt: '',
+    isRecurring: false,
+    recurrencePattern: 'daily',
+  })
+
   useEffect(() => {
     loadPreferences()
+    loadUpcomingReminders()
   }, [])
 
   const loadPreferences = async () => {
@@ -105,9 +116,27 @@ export default function Settings() {
     }
   }
 
+  const loadUpcomingReminders = async () => {
+    try {
+      const reminders = await remindersService.getUpcoming(5)
+      setUpcomingReminders(reminders)
+    } catch (error: any) {
+      console.error('Failed to load reminders:', error)
+    }
+  }
+
   const toggleNotification = async (id: string) => {
+    const setting = notifications.find(n => n.id === id)
+    const newEnabled = !setting?.enabled
+
+    // For appointments and medications, open the reminder modal when enabling
+    if ((id === 'appointments' || id === 'medications') && newEnabled) {
+      setReminderType(id === 'appointments' ? ReminderType.APPOINTMENT : ReminderType.MEDICATION)
+      setShowReminderModal(true)
+    }
+
     const updatedNotifications = notifications.map((n) =>
-      n.id === id ? { ...n, enabled: !n.enabled } : n
+      n.id === id ? { ...n, enabled: newEnabled } : n
     )
     setNotifications(updatedNotifications)
 
@@ -119,9 +148,72 @@ export default function Settings() {
       }), {})
 
       await notificationsService.updatePreferences(prefsToSave)
+
+      // Also update reminder preferences
+      if (id === 'appointments' || id === 'medications') {
+        await remindersService.updatePreferences({
+          [id]: newEnabled
+        })
+      }
+
+      toast.success('Preference updated')
     } catch (error: any) {
       console.error('Failed to save notification preferences:', error)
       toast.error('Failed to save preferences')
+    }
+  }
+
+  const handleCreateReminder = async () => {
+    if (!reminderForm.title || !reminderForm.scheduledAt) {
+      toast.error('Please fill in all required fields')
+      return
+    }
+
+    try {
+      await remindersService.create({
+        type: reminderType,
+        title: reminderForm.title,
+        description: reminderForm.description,
+        scheduledAt: new Date(reminderForm.scheduledAt).toISOString(),
+        isEnabled: true,
+        isRecurring: reminderForm.isRecurring,
+        recurrencePattern: reminderForm.isRecurring ? reminderForm.recurrencePattern : undefined,
+      })
+
+      toast.success('Reminder created successfully')
+      setShowReminderModal(false)
+      setReminderForm({
+        title: '',
+        description: '',
+        scheduledAt: '',
+        isRecurring: false,
+        recurrencePattern: 'daily',
+      })
+      loadUpcomingReminders()
+    } catch (error: any) {
+      console.error('Failed to create reminder:', error)
+      toast.error('Failed to create reminder')
+    }
+  }
+
+  const handleDeleteReminder = async (id: string) => {
+    try {
+      await remindersService.delete(id)
+      toast.success('Reminder deleted')
+      loadUpcomingReminders()
+    } catch (error: any) {
+      console.error('Failed to delete reminder:', error)
+      toast.error('Failed to delete reminder')
+    }
+  }
+
+  const handleToggleReminder = async (id: string) => {
+    try {
+      await remindersService.toggle(id)
+      loadUpcomingReminders()
+    } catch (error: any) {
+      console.error('Failed to toggle reminder:', error)
+      toast.error('Failed to update reminder')
     }
   }
 
@@ -149,61 +241,25 @@ export default function Settings() {
     localStorage.setItem('vibrationEnabled', String(newValue))
   }
 
+  const handleLogout = async () => {
+    await logout()
+  }
+
+  const formatDate = (dateStr: string) => {
+    return new Date(dateStr).toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold">Settings</h1>
         <p className="text-muted-foreground">Customize your app experience</p>
-      </div>
-
-      {/* Appearance */}
-      <div className="card-dashboard p-6">
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-          <Moon className="h-5 w-5 text-primary" />
-          Appearance
-        </h2>
-        <div className="grid grid-cols-3 gap-4">
-          <button
-            onClick={() => setTheme('light')}
-            className={cn(
-              'p-4 rounded-lg border-2 text-center transition-colors',
-              theme === 'light'
-                ? 'border-primary bg-primary/5'
-                : 'border-border hover:border-primary/50'
-            )}
-          >
-            <Sun className="h-8 w-8 mx-auto mb-2 text-warning" />
-            <p className="font-medium">Light</p>
-            {theme === 'light' && <Check className="h-4 w-4 mx-auto mt-2 text-primary" />}
-          </button>
-          <button
-            onClick={() => setTheme('dark')}
-            className={cn(
-              'p-4 rounded-lg border-2 text-center transition-colors',
-              theme === 'dark'
-                ? 'border-primary bg-primary/5'
-                : 'border-border hover:border-primary/50'
-            )}
-          >
-            <Moon className="h-8 w-8 mx-auto mb-2 text-primary" />
-            <p className="font-medium">Dark</p>
-            {theme === 'dark' && <Check className="h-4 w-4 mx-auto mt-2 text-primary" />}
-          </button>
-          <button
-            onClick={() => setTheme('system')}
-            className={cn(
-              'p-4 rounded-lg border-2 text-center transition-colors',
-              theme === 'system'
-                ? 'border-primary bg-primary/5'
-                : 'border-border hover:border-primary/50'
-            )}
-          >
-            <Smartphone className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-            <p className="font-medium">System</p>
-            {theme === 'system' && <Check className="h-4 w-4 mx-auto mt-2 text-primary" />}
-          </button>
-        </div>
       </div>
 
       {/* Notifications */}
@@ -214,11 +270,11 @@ export default function Settings() {
         </h2>
         <div className="space-y-4">
           {[
-            { id: 'appointments', label: 'Appointment Reminders', icon: Clock },
-            { id: 'medications', label: 'Medication Reminders', icon: Bell },
-            { id: 'messages', label: 'New Messages', icon: MessageSquare },
-            { id: 'billing', label: 'Billing Updates', icon: DollarSign },
-            { id: 'marketing', label: 'News & Promotions', icon: Mail },
+            { id: 'appointments', label: 'Appointment Reminders', icon: Clock, hasReminder: true },
+            { id: 'medications', label: 'Medication Reminders', icon: Pill, hasReminder: true },
+            { id: 'messages', label: 'New Messages', icon: MessageSquare, hasReminder: false },
+            { id: 'billing', label: 'Billing Updates', icon: DollarSign, hasReminder: false },
+            { id: 'marketing', label: 'News & Promotions', icon: Mail, hasReminder: false },
           ].map((item) => {
             const Icon = item.icon
             const setting = notifications.find((n) => n.id === item.id)
@@ -226,22 +282,42 @@ export default function Settings() {
               <div key={item.id} className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <Icon className="h-5 w-5 text-muted-foreground" />
-                  <span>{item.label}</span>
-                </div>
-                <button
-                  onClick={() => toggleNotification(item.id)}
-                  className={cn(
-                    'w-12 h-6 rounded-full transition-colors relative',
-                    setting?.enabled ? 'bg-primary' : 'bg-muted'
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'absolute top-1 w-4 h-4 rounded-full bg-white transition-transform',
-                      setting?.enabled ? 'translate-x-7' : 'translate-x-1'
+                  <div>
+                    <span>{item.label}</span>
+                    {item.hasReminder && setting?.enabled && (
+                      <p className="text-xs text-muted-foreground">Email reminders enabled</p>
                     )}
-                  />
-                </button>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  {item.hasReminder && setting?.enabled && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2"
+                      onClick={() => {
+                        setReminderType(item.id === 'appointments' ? ReminderType.APPOINTMENT : ReminderType.MEDICATION)
+                        setShowReminderModal(true)
+                      }}
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  )}
+                  <button
+                    onClick={() => toggleNotification(item.id)}
+                    className={cn(
+                      'w-12 h-6 rounded-full transition-colors relative',
+                      setting?.enabled ? 'bg-primary' : 'bg-muted'
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'absolute top-1 w-4 h-4 rounded-full bg-white transition-transform',
+                        setting?.enabled ? 'translate-x-7' : 'translate-x-1'
+                      )}
+                    />
+                  </button>
+                </div>
               </div>
             )
           })}
@@ -254,7 +330,7 @@ export default function Settings() {
               <span>Sound</span>
             </div>
             <button
-              onClick={() => setSoundEnabled(!soundEnabled)}
+              onClick={handleSoundToggle}
               className={cn(
                 'w-12 h-6 rounded-full transition-colors relative',
                 soundEnabled ? 'bg-primary' : 'bg-muted'
@@ -274,7 +350,7 @@ export default function Settings() {
               <span>Vibration</span>
             </div>
             <button
-              onClick={() => setVibrationEnabled(!vibrationEnabled)}
+              onClick={handleVibrationToggle}
               className={cn(
                 'w-12 h-6 rounded-full transition-colors relative',
                 vibrationEnabled ? 'bg-primary' : 'bg-muted'
@@ -291,6 +367,63 @@ export default function Settings() {
         </div>
       </div>
 
+      {/* Upcoming Reminders */}
+      {upcomingReminders.length > 0 && (
+        <div className="card-dashboard p-6">
+          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+            <Calendar className="h-5 w-5 text-primary" />
+            Upcoming Reminders
+          </h2>
+          <div className="space-y-3">
+            {upcomingReminders.map((reminder) => (
+              <div
+                key={reminder.id}
+                className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
+              >
+                <div className="flex items-center gap-3">
+                  {reminder.type === ReminderType.APPOINTMENT ? (
+                    <Clock className="h-5 w-5 text-primary" />
+                  ) : (
+                    <Pill className="h-5 w-5 text-primary" />
+                  )}
+                  <div>
+                    <p className="font-medium text-sm">{reminder.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatDate(reminder.scheduledAt)}
+                      {reminder.isRecurring && ` (${reminder.recurrencePattern})`}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => handleToggleReminder(reminder.id)}
+                    className={cn(
+                      'w-10 h-5 rounded-full transition-colors relative',
+                      reminder.isEnabled ? 'bg-primary' : 'bg-muted'
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'absolute top-0.5 w-4 h-4 rounded-full bg-white transition-transform',
+                        reminder.isEnabled ? 'translate-x-5' : 'translate-x-0.5'
+                      )}
+                    />
+                  </button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                    onClick={() => handleDeleteReminder(reminder.id)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Language & Region */}
       <div className="card-dashboard p-6">
         <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
@@ -304,7 +437,7 @@ export default function Settings() {
               {languages.slice(0, 6).map((lang) => (
                 <button
                   key={lang.code}
-                  onClick={() => setSelectedLanguage(lang.code)}
+                  onClick={() => handleLanguageChange(lang.code)}
                   className={cn(
                     'p-2 rounded-lg border text-sm text-center transition-colors',
                     selectedLanguage === lang.code
@@ -324,7 +457,7 @@ export default function Settings() {
               {currencies.map((curr) => (
                 <button
                   key={curr.code}
-                  onClick={() => setSelectedCurrency(curr.code)}
+                  onClick={() => handleCurrencyChange(curr.code)}
                   className={cn(
                     'p-2 rounded-lg border text-center transition-colors',
                     selectedCurrency === curr.code
@@ -391,7 +524,7 @@ export default function Settings() {
           Danger Zone
         </h2>
         <div className="space-y-3">
-          <Button variant="outline" className="w-full justify-start gap-2">
+          <Button variant="outline" className="w-full justify-start gap-2" onClick={handleLogout}>
             <LogOut className="h-4 w-4" />
             Sign Out
           </Button>
@@ -409,6 +542,112 @@ export default function Settings() {
       <p className="text-center text-sm text-muted-foreground">
         CareBrew+ Patient Portal v1.0.0
       </p>
+
+      {/* Reminder Modal */}
+      {showReminderModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-background rounded-xl w-full max-w-md p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold">
+                {reminderType === ReminderType.APPOINTMENT ? 'Appointment Reminder' : 'Medication Reminder'}
+              </h3>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 p-0"
+                onClick={() => setShowReminderModal(false)}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="text-sm font-medium">Title *</label>
+                <input
+                  type="text"
+                  className="w-full mt-1 px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none"
+                  placeholder={reminderType === ReminderType.APPOINTMENT ? 'e.g., Doctor Appointment' : 'e.g., Take Blood Pressure Medicine'}
+                  value={reminderForm.title}
+                  onChange={(e) => setReminderForm({ ...reminderForm, title: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-medium">Description</label>
+                <textarea
+                  className="w-full mt-1 px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none resize-none"
+                  rows={2}
+                  placeholder="Add any notes or instructions..."
+                  value={reminderForm.description}
+                  onChange={(e) => setReminderForm({ ...reminderForm, description: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-medium">Reminder Date & Time *</label>
+                <input
+                  type="datetime-local"
+                  className="w-full mt-1 px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none"
+                  value={reminderForm.scheduledAt}
+                  onChange={(e) => setReminderForm({ ...reminderForm, scheduledAt: e.target.value })}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium">Recurring</span>
+                </div>
+                <button
+                  onClick={() => setReminderForm({ ...reminderForm, isRecurring: !reminderForm.isRecurring })}
+                  className={cn(
+                    'w-12 h-6 rounded-full transition-colors relative',
+                    reminderForm.isRecurring ? 'bg-primary' : 'bg-muted'
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'absolute top-1 w-4 h-4 rounded-full bg-white transition-transform',
+                      reminderForm.isRecurring ? 'translate-x-7' : 'translate-x-1'
+                    )}
+                  />
+                </button>
+              </div>
+
+              {reminderForm.isRecurring && (
+                <div>
+                  <label className="text-sm font-medium">Repeat</label>
+                  <select
+                    className="w-full mt-1 px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none"
+                    value={reminderForm.recurrencePattern}
+                    onChange={(e) => setReminderForm({ ...reminderForm, recurrencePattern: e.target.value })}
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                  </select>
+                </div>
+              )}
+            </div>
+
+            <div className="flex gap-3 pt-4">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => setShowReminderModal(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                className="flex-1"
+                onClick={handleCreateReminder}
+              >
+                Create Reminder
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

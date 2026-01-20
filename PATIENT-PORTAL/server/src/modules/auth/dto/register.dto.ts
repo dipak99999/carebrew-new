@@ -1,7 +1,18 @@
-import { IsEmail, IsString, MinLength, IsOptional, Matches, IsNotEmpty } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import {
+  IsEmail,
+  IsString,
+  MinLength,
+  IsOptional,
+  Matches,
+  IsNotEmpty,
+  IsDateString,
+  IsIn,
+  IsArray,
+} from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class RegisterDto {
+  // Step 1: Personal Information (Required)
   @ApiProperty({ example: 'john@example.com' })
   @IsEmail()
   @IsNotEmpty()
@@ -26,8 +37,76 @@ export class RegisterDto {
   @IsNotEmpty()
   lastName: string;
 
-  @ApiProperty({ example: '+1234567890', required: false })
+  @ApiPropertyOptional({ example: '+1234567890' })
   @IsOptional()
   @IsString()
   phone?: string;
+
+  @ApiPropertyOptional({ example: '1990-01-15' })
+  @IsOptional()
+  @IsDateString()
+  dateOfBirth?: string;
+
+  @ApiPropertyOptional({ example: 'Male', enum: ['Male', 'Female', 'Other', 'Prefer not to say'] })
+  @IsOptional()
+  @IsString()
+  @IsIn(['Male', 'Female', 'Other', 'Prefer not to say'])
+  gender?: string;
+
+  @ApiPropertyOptional({ example: 'Indian' })
+  @IsOptional()
+  @IsString()
+  nationality?: string;
+
+  @ApiPropertyOptional({ example: 'AB1234567' })
+  @IsOptional()
+  @IsString()
+  passportNumber?: string;
+
+  // Emergency Contact
+  @ApiPropertyOptional({ example: 'Jane Doe' })
+  @IsOptional()
+  @IsString()
+  emergencyContactName?: string;
+
+  @ApiPropertyOptional({ example: '+1234567890' })
+  @IsOptional()
+  @IsString()
+  emergencyContactPhone?: string;
+
+  @ApiPropertyOptional({ example: 'Spouse' })
+  @IsOptional()
+  @IsString()
+  emergencyContactRelation?: string;
+
+  // Step 2: Medical Profile (Optional)
+  @ApiPropertyOptional({ example: 'A+', enum: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] })
+  @IsOptional()
+  @IsString()
+  @IsIn(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'])
+  bloodType?: string;
+
+  @ApiPropertyOptional({ example: ['Penicillin', 'Peanuts'] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  allergies?: string[];
+
+  @ApiPropertyOptional({ example: ['Diabetes', 'Hypertension'] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  chronicConditions?: string[];
+
+  @ApiPropertyOptional({ example: ['Metformin 500mg', 'Lisinopril 10mg'] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  currentMedications?: string[];
+
+  @ApiPropertyOptional({ example: ['Appendectomy 2015', 'Knee surgery 2020'] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  pastSurgeries?: string[];
 }

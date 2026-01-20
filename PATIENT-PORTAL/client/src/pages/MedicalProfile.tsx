@@ -55,81 +55,9 @@ interface FamilyHistory {
   relation: string
 }
 
-const mockConditions: Condition[] = [
-  {
-    id: '1',
-    name: 'Coronary Artery Disease',
-    diagnosedDate: '2023-06-15',
-    status: 'managed',
-    notes: 'Triple vessel disease, managed with medications',
-  },
-  {
-    id: '2',
-    name: 'Type 2 Diabetes',
-    diagnosedDate: '2020-03-10',
-    status: 'managed',
-    notes: 'Well controlled with diet and metformin',
-  },
-  {
-    id: '3',
-    name: 'Hypertension',
-    diagnosedDate: '2018-08-22',
-    status: 'managed',
-  },
-]
-
-const mockAllergies: Allergy[] = [
-  {
-    id: '1',
-    allergen: 'Penicillin',
-    severity: 'severe',
-    reaction: 'Anaphylaxis',
-  },
-  {
-    id: '2',
-    allergen: 'Shellfish',
-    severity: 'moderate',
-    reaction: 'Hives, swelling',
-  },
-  {
-    id: '3',
-    allergen: 'Latex',
-    severity: 'mild',
-    reaction: 'Skin rash',
-  },
-]
-
-const mockSurgeries: Surgery[] = [
-  {
-    id: '1',
-    procedure: 'Cardiac Bypass Surgery (CABG)',
-    date: '2024-01-15',
-    hospital: 'Apollo Hospital, Chennai',
-    surgeon: 'Dr. Rajesh Patel',
-    notes: 'Triple vessel bypass, successful',
-  },
-  {
-    id: '2',
-    procedure: 'Appendectomy',
-    date: '2015-05-20',
-    hospital: 'City General Hospital',
-    surgeon: 'Dr. James Wilson',
-  },
-]
-
-const mockFamilyHistory: FamilyHistory[] = [
-  { id: '1', condition: 'Heart Disease', relation: 'Father' },
-  { id: '2', condition: 'Type 2 Diabetes', relation: 'Mother' },
-  { id: '3', condition: 'Hypertension', relation: 'Both Parents' },
-]
-
-const mockVitals = {
-  bloodType: 'O+',
-  height: '5\'10"',
-  weight: '175 lbs',
-  bmi: 25.1,
-  lastUpdated: '2024-01-16',
-}
+// Note: Mock data removed - now using real data from backend API
+// The backend returns: bloodType, height, weight, bmi, allergies[], chronicConditions[],
+// currentMedications[], pastSurgeries[], familyMedicalHistory
 
 const statusColors = {
   active: 'destructive',
@@ -192,16 +120,40 @@ export default function MedicalProfile() {
     )
   }
 
-  const mockConditions = medicalProfile.conditions || []
-  const mockAllergies = medicalProfile.allergies || []
-  const mockSurgeries = medicalProfile.surgeries || []
-  const mockFamilyHistory = medicalProfile.familyHistory || []
-  const mockVitals = medicalProfile.vitals || {
-    bloodType: 'O+',
-    height: '5\'10"',
-    weight: '175 lbs',
-    bmi: 25.1,
-    lastUpdated: '2024-01-16',
+  // Transform backend data to frontend format
+  // Backend returns arrays of strings, frontend expects objects
+  const transformedConditions: Condition[] = (medicalProfile.chronicConditions || []).map((condition: string, index: number) => ({
+    id: String(index + 1),
+    name: condition,
+    diagnosedDate: new Date().toISOString(),
+    status: 'managed' as const,
+  }))
+
+  const transformedAllergies: Allergy[] = (medicalProfile.allergies || []).map((allergy: string, index: number) => ({
+    id: String(index + 1),
+    allergen: allergy,
+    severity: 'moderate' as const,
+    reaction: 'Unknown - please update',
+  }))
+
+  const transformedSurgeries: Surgery[] = (medicalProfile.pastSurgeries || []).map((surgery: string, index: number) => ({
+    id: String(index + 1),
+    procedure: surgery,
+    date: new Date().toISOString(),
+    hospital: 'Unknown - please update',
+    surgeon: 'Unknown - please update',
+  }))
+
+  const transformedFamilyHistory: FamilyHistory[] = medicalProfile.familyMedicalHistory
+    ? [{ id: '1', condition: medicalProfile.familyMedicalHistory, relation: 'Family' }]
+    : []
+
+  const vitals = {
+    bloodType: medicalProfile.bloodType || 'N/A',
+    height: medicalProfile.height ? `${medicalProfile.height} cm` : 'N/A',
+    weight: medicalProfile.weight ? `${medicalProfile.weight} kg` : 'N/A',
+    bmi: medicalProfile.bmi || 'N/A',
+    lastUpdated: new Date().toISOString(),
   }
 
   return (
@@ -235,34 +187,34 @@ export default function MedicalProfile() {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
           <div className="text-center p-4 rounded-lg bg-destructive/10">
             <Droplet className="h-6 w-6 text-destructive mx-auto mb-2" />
-            <p className="text-2xl font-bold">{mockVitals.bloodType}</p>
+            <p className="text-2xl font-bold">{vitals.bloodType}</p>
             <p className="text-sm text-muted-foreground">Blood Type</p>
           </div>
           <div className="text-center p-4 rounded-lg bg-muted">
             <Activity className="h-6 w-6 text-primary mx-auto mb-2" />
-            <p className="text-2xl font-bold">{mockVitals.height}</p>
+            <p className="text-2xl font-bold">{vitals.height}</p>
             <p className="text-sm text-muted-foreground">Height</p>
           </div>
           <div className="text-center p-4 rounded-lg bg-muted">
             <Activity className="h-6 w-6 text-primary mx-auto mb-2" />
-            <p className="text-2xl font-bold">{mockVitals.weight}</p>
+            <p className="text-2xl font-bold">{vitals.weight}</p>
             <p className="text-sm text-muted-foreground">Weight</p>
           </div>
           <div className="text-center p-4 rounded-lg bg-muted">
             <Activity className="h-6 w-6 text-primary mx-auto mb-2" />
-            <p className="text-2xl font-bold">{mockVitals.bmi}</p>
+            <p className="text-2xl font-bold">{vitals.bmi}</p>
             <p className="text-sm text-muted-foreground">BMI</p>
           </div>
           <div className="text-center p-4 rounded-lg bg-muted">
             <Clock className="h-6 w-6 text-muted-foreground mx-auto mb-2" />
-            <p className="text-sm font-medium">{formatDate(mockVitals.lastUpdated)}</p>
+            <p className="text-sm font-medium">{formatDate(vitals.lastUpdated)}</p>
             <p className="text-sm text-muted-foreground">Last Updated</p>
           </div>
         </div>
       </div>
 
       {/* Important Alert */}
-      {mockAllergies.some((a) => a.severity === 'severe') && (
+      {transformedAllergies.some((a) => a.severity === 'severe') && (
         <div className="flex items-start gap-3 p-4 rounded-lg bg-destructive/10 border border-destructive/30">
           <AlertTriangle className="h-5 w-5 text-destructive mt-0.5" />
           <div>
@@ -279,13 +231,13 @@ export default function MedicalProfile() {
           <TabsTrigger value="conditions">
             Conditions
             <Badge variant="secondary" className="ml-2 h-5 px-1.5">
-              {mockConditions.length}
+              {transformedConditions.length}
             </Badge>
           </TabsTrigger>
           <TabsTrigger value="allergies">
             Allergies
             <Badge variant="destructive" className="ml-2 h-5 px-1.5">
-              {mockAllergies.length}
+              {transformedAllergies.length}
             </Badge>
           </TabsTrigger>
           <TabsTrigger value="surgeries">Surgical History</TabsTrigger>
@@ -299,7 +251,13 @@ export default function MedicalProfile() {
               Add Condition
             </Button>
           </div>
-          {mockConditions.map((condition) => (
+          {transformedConditions.length === 0 ? (
+            <div className="card-dashboard p-8 text-center">
+              <Stethoscope className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-muted-foreground">No chronic conditions recorded</p>
+              <p className="text-sm text-muted-foreground mt-1">Add your medical conditions to keep track of your health</p>
+            </div>
+          ) : transformedConditions.map((condition) => (
             <div key={condition.id} className="card-dashboard p-4">
               <div className="flex items-start justify-between">
                 <div className="flex items-start gap-3">
@@ -341,7 +299,13 @@ export default function MedicalProfile() {
               Add Allergy
             </Button>
           </div>
-          {mockAllergies.map((allergy) => (
+          {transformedAllergies.length === 0 ? (
+            <div className="card-dashboard p-8 text-center">
+              <AlertTriangle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-muted-foreground">No allergies recorded</p>
+              <p className="text-sm text-muted-foreground mt-1">Add your allergies to alert healthcare providers</p>
+            </div>
+          ) : transformedAllergies.map((allergy) => (
             <div
               key={allergy.id}
               className={cn(
@@ -402,7 +366,13 @@ export default function MedicalProfile() {
               Add Surgery
             </Button>
           </div>
-          {mockSurgeries.map((surgery) => (
+          {transformedSurgeries.length === 0 ? (
+            <div className="card-dashboard p-8 text-center">
+              <Heart className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-muted-foreground">No surgical history recorded</p>
+              <p className="text-sm text-muted-foreground mt-1">Add your past surgeries for complete medical records</p>
+            </div>
+          ) : transformedSurgeries.map((surgery) => (
             <div key={surgery.id} className="card-dashboard p-4">
               <div className="flex items-start justify-between">
                 <div className="flex items-start gap-3">
@@ -445,8 +415,15 @@ export default function MedicalProfile() {
               Add Family History
             </Button>
           </div>
+          {transformedFamilyHistory.length === 0 ? (
+            <div className="card-dashboard p-8 text-center">
+              <User className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-muted-foreground">No family medical history recorded</p>
+              <p className="text-sm text-muted-foreground mt-1">Add your family's medical history for better health insights</p>
+            </div>
+          ) : (
           <div className="card-dashboard divide-y divide-border">
-            {mockFamilyHistory.map((history) => (
+            {transformedFamilyHistory.map((history) => (
               <div key={history.id} className="p-4 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-lg bg-muted">
@@ -468,6 +445,7 @@ export default function MedicalProfile() {
               </div>
             ))}
           </div>
+          )}
         </TabsContent>
       </Tabs>
     </div>
