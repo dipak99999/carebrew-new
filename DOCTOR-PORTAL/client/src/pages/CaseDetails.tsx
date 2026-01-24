@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useNavigate } from 'react-router-dom'
 import { cn, formatDate, formatDateTime, getRelativeTime } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   ArrowLeft,
   User,
@@ -28,56 +29,86 @@ import {
   Heart,
   Pill,
   AlertTriangle,
+  Loader2,
+  Mail,
 } from 'lucide-react'
+import { useCase, useCaseTimeline, useAssignCase, useUpdateCaseStatus } from '@/hooks/useCases'
+import { toast } from 'sonner'
 
-const mockCase = {
-  id: '1',
-  patientName: 'John Smith',
-  email: 'john.smith@email.com',
-  phone: '+1 (555) 123-4567',
-  country: 'United States',
-  dateOfBirth: '1985-06-15',
-  gender: 'Male',
-  procedure: 'Cardiac Bypass Surgery',
-  status: 'active',
-  urgency: 'high',
-  createdAt: '2024-01-10',
-  lastActivity: '2024-01-16T14:30:00',
-  chiefComplaint: 'Chest pain and shortness of breath during physical activity. History of coronary artery disease.',
-  medicalHistory: [
-    'Coronary Artery Disease (diagnosed 2023)',
-    'Type 2 Diabetes (diagnosed 2020)',
-    'Hypertension (diagnosed 2018)',
-  ],
-  allergies: ['Penicillin (Severe)', 'Shellfish (Moderate)'],
-  currentMedications: [
-    { name: 'Aspirin', dosage: '75mg daily' },
-    { name: 'Atorvastatin', dosage: '20mg daily' },
-    { name: 'Metformin', dosage: '500mg twice daily' },
-  ],
+const statusConfig: Record<string, { label: string; color: string }> = {
+  new: { label: 'New Request', color: 'info' },
+  under_review: { label: 'Under Review', color: 'warning' },
+  in_progress: { label: 'In Progress', color: 'success' },
+  completed: { label: 'Completed', color: 'secondary' },
+  on_hold: { label: 'On Hold', color: 'destructive' },
+  cancelled: { label: 'Cancelled', color: 'destructive' },
 }
 
-const mockRecords = [
-  { id: '1', name: 'Echocardiogram Report', type: 'Diagnostic', date: '2024-01-08', verified: true },
-  { id: '2', name: 'Blood Test Results', type: 'Lab Report', date: '2024-01-05', verified: true },
-  { id: '3', name: 'Cardiac Catheterization', type: 'Procedure', date: '2024-01-03', verified: true },
-  { id: '4', name: 'Chest X-Ray', type: 'Imaging', date: '2024-01-02', verified: false },
-]
-
-const mockTimeline = [
-  { id: '1', event: 'Patient submitted treatment request', date: '2024-01-10T09:00:00', type: 'request' },
-  { id: '2', event: 'Medical records received and verified', date: '2024-01-10T14:30:00', type: 'records' },
-  { id: '3', event: 'Initial assessment completed', date: '2024-01-11T10:00:00', type: 'assessment' },
-  { id: '4', event: 'Video consultation conducted', date: '2024-01-12T11:00:00', type: 'consultation' },
-  { id: '5', event: 'Treatment proposal sent', date: '2024-01-13T09:00:00', type: 'proposal' },
-  { id: '6', event: 'Patient approved treatment plan', date: '2024-01-14T15:00:00', type: 'approval' },
-  { id: '7', event: 'Surgery scheduled for Feb 15, 2024', date: '2024-01-15T10:00:00', type: 'schedule' },
-]
+const urgencyConfig: Record<string, { label: string; color: string }> = {
+  high: { label: 'High Priority', color: 'destructive' },
+  medium: { label: 'Medium Priority', color: 'warning' },
+  low: { label: 'Low Priority', color: 'secondary' },
+}
 
 export default function CaseDetails() {
-  const { id } = useParams()
+  const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState('overview')
   const [note, setNote] = useState('')
+
+  // Fetch case data
+  const { data: caseData, isLoading, error } = useCase(id || '')
+  const { data: timelineData, isLoading: timelineLoading } = useCaseTimeline(id || '')
+
+  // Mutations
+  const assignMutation = useAssignCase()
+  const updateStatusMutation = useUpdateCaseStatus()
+
+  const caseDetails = caseData?.data || caseData
+  const timeline = timelineData?.data || timelineData || []
+  const records = caseDetails?.records || []
+
+  const handleAssignCase = async () => {
+    if (!id) return
+    try {
+      await assignMutation.mutateAsync(id)
+    } catch (error) {
+      console.error('Failed to assign case:', error)
+    }
+  }
+
+  const handleStatusChange = async (status: string) => {
+    if (!id) return
+    try {
+      await updateStatusMutation.mutateAsync({ id, status })
+    } catch (error) {
+      console.error('Failed to update status:', error)
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
+  }
+
+  if (error || !caseDetails) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[60vh]">
+        <AlertCircle className="h-12 w-12 text-destructive mb-4" />
+        <h3 className="text-lg font-semibold mb-2">Case not found</h3>
+        <p className="text-muted-foreground mb-4">The case you're looking for doesn't exist or has been removed.</p>
+        <Button asChild>
+          <Link to="/cases">Back to Cases</Link>
+        </Button>
+      </div>
+    )
+  }
+
+  const status = statusConfig[caseDetails.status] || statusConfig.new
+  const urgency = urgencyConfig[caseDetails.urgency] || urgencyConfig.medium
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -90,16 +121,30 @@ export default function CaseDetails() {
         </Button>
         <div className="flex-1">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold">{mockCase.patientName}</h1>
-            <Badge variant="destructive">High Priority</Badge>
-            <Badge variant="success" className="gap-1">
+            <h1 className="text-2xl font-bold">{caseDetails.patientName}</h1>
+            <Badge variant={urgency.color as any}>{urgency.label}</Badge>
+            <Badge variant={status.color as any} className="gap-1">
               <CheckCircle className="h-3 w-3" />
-              Active Case
+              {status.label}
             </Badge>
           </div>
-          <p className="text-muted-foreground">{mockCase.procedure}</p>
+          <p className="text-muted-foreground">{caseDetails.caseTitle || caseDetails.chiefComplaint}</p>
         </div>
         <div className="flex gap-2">
+          {!caseDetails.doctorId && (
+            <Button
+              variant="outline"
+              onClick={handleAssignCase}
+              disabled={assignMutation.isPending}
+            >
+              {assignMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <User className="h-4 w-4 mr-2" />
+              )}
+              Assign to Me
+            </Button>
+          )}
           <Button variant="outline" asChild>
             <Link to={`/messages?patient=${id}`}>
               <MessageSquare className="h-4 w-4 mr-2" />
@@ -127,7 +172,7 @@ export default function CaseDetails() {
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="records">
                 Records
-                <Badge variant="secondary" className="ml-2 h-5 px-1.5">{mockRecords.length}</Badge>
+                <Badge variant="secondary" className="ml-2 h-5 px-1.5">{records.length}</Badge>
               </TabsTrigger>
               <TabsTrigger value="timeline">Timeline</TabsTrigger>
               <TabsTrigger value="notes">Clinical Notes</TabsTrigger>
@@ -140,165 +185,154 @@ export default function CaseDetails() {
                   <Activity className="h-5 w-5 text-primary" />
                   Chief Complaint
                 </h3>
-                <p className="text-muted-foreground">{mockCase.chiefComplaint}</p>
+                <p className="text-muted-foreground">{caseDetails.chiefComplaint || 'No chief complaint provided'}</p>
               </div>
 
               {/* Medical History */}
-              <div className="card-dashboard p-6">
-                <h3 className="font-semibold mb-3 flex items-center gap-2">
-                  <Heart className="h-5 w-5 text-primary" />
-                  Medical History
-                </h3>
-                <ul className="space-y-2">
-                  {mockCase.medicalHistory.map((condition, i) => (
-                    <li key={i} className="flex items-center gap-2 text-muted-foreground">
-                      <CheckCircle className="h-4 w-4 text-warning" />
-                      {condition}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {caseDetails.medicalHistory && (
+                <div className="card-dashboard p-6">
+                  <h3 className="font-semibold mb-3 flex items-center gap-2">
+                    <Heart className="h-5 w-5 text-primary" />
+                    Medical History
+                  </h3>
+                  <ul className="space-y-2">
+                    {(Array.isArray(caseDetails.medicalHistory)
+                      ? caseDetails.medicalHistory
+                      : [caseDetails.medicalHistory]
+                    ).map((item: string, index: number) => (
+                      <li key={index} className="flex items-center gap-2 text-muted-foreground">
+                        <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* Allergies */}
-              <div className="card-dashboard p-6">
-                <h3 className="font-semibold mb-3 flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5 text-destructive" />
-                  Allergies
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {mockCase.allergies.map((allergy, i) => (
-                    <Badge key={i} variant="destructive">
-                      {allergy}
-                    </Badge>
-                  ))}
+              {caseDetails.allergies && caseDetails.allergies.length > 0 && (
+                <div className="card-dashboard p-6">
+                  <h3 className="font-semibold mb-3 flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5 text-destructive" />
+                    Allergies
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {caseDetails.allergies.map((allergy: string, index: number) => (
+                      <Badge key={index} variant="destructive">{allergy}</Badge>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Current Medications */}
-              <div className="card-dashboard p-6">
-                <h3 className="font-semibold mb-3 flex items-center gap-2">
-                  <Pill className="h-5 w-5 text-primary" />
-                  Current Medications
-                </h3>
-                <div className="space-y-2">
-                  {mockCase.currentMedications.map((med, i) => (
-                    <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
-                      <span className="font-medium">{med.name}</span>
-                      <span className="text-sm text-muted-foreground">{med.dosage}</span>
-                    </div>
-                  ))}
+              {caseDetails.currentMedications && caseDetails.currentMedications.length > 0 && (
+                <div className="card-dashboard p-6">
+                  <h3 className="font-semibold mb-3 flex items-center gap-2">
+                    <Pill className="h-5 w-5 text-primary" />
+                    Current Medications
+                  </h3>
+                  <div className="space-y-2">
+                    {caseDetails.currentMedications.map((med: any, index: number) => (
+                      <div key={index} className="flex items-center justify-between py-2 border-b last:border-0">
+                        <span className="font-medium">{med.name || med}</span>
+                        {med.dosage && <span className="text-muted-foreground">{med.dosage}</span>}
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </TabsContent>
 
-            <TabsContent value="records" className="space-y-4 mt-6">
-              <div className="flex justify-between items-center">
-                <p className="text-sm text-muted-foreground">
-                  {mockRecords.length} records shared by patient
-                </p>
-                <Button variant="outline" size="sm">
-                  <Plus className="h-4 w-4 mr-1" />
-                  Request More Records
-                </Button>
-              </div>
-              {mockRecords.map((record) => (
-                <div key={record.id} className="card-dashboard p-4">
-                  <div className="flex items-center gap-4">
-                    <div className="p-2 rounded-lg bg-primary/10">
-                      <FileText className="h-5 w-5 text-primary" />
-                    </div>
-                    <div className="flex-1">
+            <TabsContent value="records" className="mt-6">
+              <div className="card-dashboard divide-y">
+                {records.length === 0 ? (
+                  <div className="p-12 text-center">
+                    <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="font-semibold mb-2">No records yet</h3>
+                    <p className="text-muted-foreground">Medical records will appear here once uploaded</p>
+                  </div>
+                ) : (
+                  records.map((record: any) => (
+                    <div key={record.id} className="flex items-center gap-4 p-4">
+                      <div className="p-2 rounded-lg bg-primary/10">
+                        <FileText className="h-5 w-5 text-primary" />
+                      </div>
+                      <div className="flex-1">
+                        <h4 className="font-medium">{record.name || record.fileName}</h4>
+                        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                          <span>{record.type || record.recordType}</span>
+                          <span>{formatDate(record.createdAt || record.date)}</span>
+                        </div>
+                      </div>
                       <div className="flex items-center gap-2">
-                        <h4 className="font-medium">{record.name}</h4>
                         {record.verified && (
-                          <Badge variant="verified" className="gap-1">
+                          <Badge variant="success" className="gap-1">
                             <Shield className="h-3 w-3" />
                             Verified
                           </Badge>
                         )}
+                        <Button variant="ghost" size="icon">
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon">
+                          <Download className="h-4 w-4" />
+                        </Button>
                       </div>
-                      <p className="text-sm text-muted-foreground">
-                        {record.type} &bull; {formatDate(record.date)}
-                      </p>
                     </div>
-                    <div className="flex gap-2">
-                      <Button variant="ghost" size="icon">
-                        <Eye className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon">
-                        <Download className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              ))}
+                  ))
+                )}
+              </div>
             </TabsContent>
 
             <TabsContent value="timeline" className="mt-6">
               <div className="card-dashboard p-6">
-                <div className="relative">
-                  {mockTimeline.map((event, index) => (
-                    <div key={event.id} className="flex gap-4 pb-6 last:pb-0">
-                      <div className="relative flex flex-col items-center">
-                        <div className="w-3 h-3 rounded-full bg-primary" />
-                        {index < mockTimeline.length - 1 && (
-                          <div className="w-0.5 flex-1 bg-border mt-2" />
-                        )}
-                      </div>
-                      <div className="flex-1 pb-2">
-                        <p className="font-medium">{event.event}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {formatDateTime(event.date)}
-                        </p>
-                      </div>
+                {timelineLoading ? (
+                  <div className="flex items-center justify-center py-12">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                  </div>
+                ) : timeline.length === 0 ? (
+                  <div className="text-center py-12">
+                    <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="font-semibold mb-2">No activity yet</h3>
+                    <p className="text-muted-foreground">Timeline events will appear here</p>
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-border" />
+                    <div className="space-y-6">
+                      {timeline.map((event: any, index: number) => (
+                        <div key={event.id || index} className="flex gap-4 relative">
+                          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0 z-10">
+                            <Activity className="h-4 w-4 text-primary" />
+                          </div>
+                          <div className="flex-1 pt-1">
+                            <p className="font-medium">{event.event || event.description}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {formatDateTime(event.createdAt || event.date)}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
+                  </div>
+                )}
               </div>
             </TabsContent>
 
-            <TabsContent value="notes" className="space-y-4 mt-6">
+            <TabsContent value="notes" className="mt-6">
               <div className="card-dashboard p-6">
-                <h3 className="font-semibold mb-3">Add Clinical Note</h3>
+                <h3 className="font-semibold mb-4">Add Clinical Note</h3>
                 <Textarea
-                  placeholder="Write your clinical notes here..."
+                  placeholder="Enter clinical notes..."
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   rows={4}
+                  className="mb-4"
                 />
-                <div className="flex justify-end mt-3">
-                  <Button disabled={!note.trim()}>
-                    <Send className="h-4 w-4 mr-2" />
-                    Save Note
-                  </Button>
-                </div>
-              </div>
-
-              {/* Previous Notes */}
-              <div className="card-dashboard p-6">
-                <h3 className="font-semibold mb-4">Previous Notes</h3>
-                <div className="space-y-4">
-                  <div className="p-4 rounded-lg bg-muted/50">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-medium">Post-Consultation Assessment</span>
-                      <span className="text-sm text-muted-foreground">Jan 12, 2024</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      Patient presents with typical angina symptoms. ECG shows ST depression in leads V4-V6.
-                      Recommend proceeding with planned CABG surgery. Pre-op clearance obtained.
-                    </p>
-                  </div>
-                  <div className="p-4 rounded-lg bg-muted/50">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-medium">Initial Assessment</span>
-                      <span className="text-sm text-muted-foreground">Jan 11, 2024</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      Reviewed medical records. Triple vessel disease confirmed by catheterization.
-                      Good candidate for surgical intervention based on cardiac function.
-                    </p>
-                  </div>
-                </div>
+                <Button disabled={!note.trim()}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Note
+                </Button>
               </div>
             </TabsContent>
           </Tabs>
@@ -306,63 +340,72 @@ export default function CaseDetails() {
 
         {/* Sidebar */}
         <div className="space-y-6">
-          {/* Patient Info Card */}
+          {/* Patient Info */}
           <div className="card-dashboard p-6">
-            <div className="flex items-center gap-4 mb-4">
-              <Avatar className="h-16 w-16">
-                <AvatarFallback className="text-lg">JS</AvatarFallback>
+            <h3 className="font-semibold mb-4">Patient Information</h3>
+            <div className="flex items-center gap-3 mb-4">
+              <Avatar className="h-12 w-12">
+                <AvatarFallback>
+                  {caseDetails.patientName?.split(' ').map((n: string) => n[0]).join('') || 'PT'}
+                </AvatarFallback>
               </Avatar>
               <div>
-                <h3 className="font-semibold">{mockCase.patientName}</h3>
+                <h4 className="font-medium">{caseDetails.patientName}</h4>
                 <p className="text-sm text-muted-foreground">
-                  {mockCase.gender}, {new Date().getFullYear() - new Date(mockCase.dateOfBirth).getFullYear()} years
+                  {caseDetails.patientAge ? `${caseDetails.patientAge} years old` : 'Age not specified'}
+                  {caseDetails.patientGender && ` • ${caseDetails.patientGender}`}
                 </p>
               </div>
             </div>
             <div className="space-y-3 text-sm">
-              <div className="flex items-center gap-2">
-                <Globe className="h-4 w-4 text-muted-foreground" />
-                <span>{mockCase.country}</span>
+              {caseDetails.patientEmail && (
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Mail className="h-4 w-4" />
+                  <span>{caseDetails.patientEmail}</span>
+                </div>
+              )}
+              {caseDetails.patientPhone && (
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Phone className="h-4 w-4" />
+                  <span>{caseDetails.patientPhone}</span>
+                </div>
+              )}
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Globe className="h-4 w-4" />
+                <span>{caseDetails.patientCountry || 'Country not specified'}</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-                <span>DOB: {formatDate(mockCase.dateOfBirth)}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-muted-foreground" />
-                <span>{mockCase.phone}</span>
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Calendar className="h-4 w-4" />
+                <span>Case opened {formatDate(caseDetails.createdAt)}</span>
               </div>
             </div>
           </div>
 
-          {/* Consent Status */}
+          {/* Case Status */}
           <div className="card-dashboard p-6">
-            <h3 className="font-semibold mb-3 flex items-center gap-2">
-              <Shield className="h-5 w-5 text-primary" />
-              Consent Status
-            </h3>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between p-2 rounded-lg bg-success/10">
-                <span className="text-sm">Medical Records</span>
-                <Badge variant="success">Granted</Badge>
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg bg-success/10">
-                <span className="text-sm">Lab Reports</span>
-                <Badge variant="success">Granted</Badge>
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg bg-warning/10">
-                <span className="text-sm">Imaging (DICOM)</span>
-                <Badge variant="warning">Pending</Badge>
-              </div>
-            </div>
-            <Button variant="outline" className="w-full mt-4" size="sm">
-              Request Additional Access
-            </Button>
+            <h3 className="font-semibold mb-4">Case Status</h3>
+            <Select
+              value={caseDetails.status}
+              onValueChange={handleStatusChange}
+              disabled={updateStatusMutation.isPending}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="new">New Request</SelectItem>
+                <SelectItem value="under_review">Under Review</SelectItem>
+                <SelectItem value="in_progress">In Progress</SelectItem>
+                <SelectItem value="on_hold">On Hold</SelectItem>
+                <SelectItem value="completed">Completed</SelectItem>
+                <SelectItem value="cancelled">Cancelled</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Quick Actions */}
           <div className="card-dashboard p-6">
-            <h3 className="font-semibold mb-3">Quick Actions</h3>
+            <h3 className="font-semibold mb-4">Quick Actions</h3>
             <div className="space-y-2">
               <Button variant="outline" className="w-full justify-start" asChild>
                 <Link to={`/treatments/create?case=${id}`}>
@@ -371,13 +414,48 @@ export default function CaseDetails() {
                 </Link>
               </Button>
               <Button variant="outline" className="w-full justify-start">
-                <Video className="h-4 w-4 mr-2" />
-                Schedule Consultation
+                <Calendar className="h-4 w-4 mr-2" />
+                Schedule Appointment
               </Button>
               <Button variant="outline" className="w-full justify-start">
                 <FileText className="h-4 w-4 mr-2" />
-                Request Records
+                Request Documents
               </Button>
+            </div>
+          </div>
+
+          {/* Consent Status */}
+          <div className="card-dashboard p-6">
+            <h3 className="font-semibold mb-4">Consent Status</h3>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm">Treatment Consent</span>
+                {caseDetails.consentGiven ? (
+                  <Badge variant="success" className="gap-1">
+                    <CheckCircle className="h-3 w-3" />
+                    Granted
+                  </Badge>
+                ) : (
+                  <Badge variant="warning" className="gap-1">
+                    <Clock className="h-3 w-3" />
+                    Pending
+                  </Badge>
+                )}
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm">Data Processing</span>
+                {caseDetails.dataProcessingConsent ? (
+                  <Badge variant="success" className="gap-1">
+                    <CheckCircle className="h-3 w-3" />
+                    Granted
+                  </Badge>
+                ) : (
+                  <Badge variant="warning" className="gap-1">
+                    <Clock className="h-3 w-3" />
+                    Pending
+                  </Badge>
+                )}
+              </div>
             </div>
           </div>
         </div>

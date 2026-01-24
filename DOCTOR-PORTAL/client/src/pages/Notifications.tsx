@@ -13,96 +13,71 @@ import {
   Users,
   Check,
   Trash2,
+  Loader2,
 } from 'lucide-react'
+import { useNotifications, useUnreadNotificationsCount, useMarkNotificationAsRead, useMarkAllNotificationsAsRead, useDeleteNotification } from '@/hooks/useNotifications'
 
-type NotificationType = 'message' | 'document' | 'appointment' | 'patient' | 'alert'
-
-interface Notification {
-  id: string
-  type: NotificationType
-  title: string
-  message: string
-  time: string
-  read: boolean
-}
-
-const mockNotifications: Notification[] = [
-  {
-    id: '1',
-    type: 'message',
-    title: 'New message from John Smith',
-    message: 'Thank you for the detailed treatment plan...',
-    time: '2024-01-16T14:30:00',
-    read: false,
-  },
-  {
-    id: '2',
-    type: 'document',
-    title: 'New documents uploaded',
-    message: 'Emma Wilson uploaded 3 new medical records',
-    time: '2024-01-16T10:00:00',
-    read: false,
-  },
-  {
-    id: '3',
-    type: 'appointment',
-    title: 'Upcoming appointment',
-    message: 'Video consultation with Sarah Johnson in 30 minutes',
-    time: '2024-01-16T09:30:00',
-    read: false,
-  },
-  {
-    id: '4',
-    type: 'patient',
-    title: 'New patient request',
-    message: 'David Brown submitted a treatment inquiry',
-    time: '2024-01-16T06:15:00',
-    read: true,
-  },
-  {
-    id: '5',
-    type: 'alert',
-    title: 'Treatment plan approved',
-    message: 'John Smith approved the treatment proposal',
-    time: '2024-01-14T15:00:00',
-    read: true,
-  },
-]
-
-const typeConfig = {
+const typeConfig: Record<string, { icon: any; color: string }> = {
   message: { icon: MessageSquare, color: 'info' },
+  new_message: { icon: MessageSquare, color: 'info' },
   document: { icon: FileText, color: 'primary' },
+  new_document: { icon: FileText, color: 'primary' },
   appointment: { icon: Calendar, color: 'warning' },
+  appointment_reminder: { icon: Calendar, color: 'warning' },
+  appointment_cancelled: { icon: Calendar, color: 'destructive' },
+  new_case: { icon: Users, color: 'success' },
   patient: { icon: Users, color: 'success' },
+  case_update: { icon: Users, color: 'success' },
   alert: { icon: AlertCircle, color: 'destructive' },
+  system: { icon: Bell, color: 'secondary' },
 }
 
 export default function Notifications() {
-  const [notifications, setNotifications] = useState(mockNotifications)
   const [activeTab, setActiveTab] = useState('all')
 
-  const unreadCount = notifications.filter((n) => !n.read).length
+  // Fetch notifications
+  const { data: notificationsData, isLoading } = useNotifications(activeTab === 'unread')
+  const notifications = notificationsData?.data || []
 
-  const markAsRead = (id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-    )
+  // Fetch unread count
+  const { data: unreadCountData } = useUnreadNotificationsCount()
+  const unreadCount = unreadCountData?.count || 0
+
+  // Mutations
+  const markAsReadMutation = useMarkNotificationAsRead()
+  const markAllAsReadMutation = useMarkAllNotificationsAsRead()
+  const deleteMutation = useDeleteNotification()
+
+  const handleMarkAsRead = async (id: string) => {
+    try {
+      await markAsReadMutation.mutateAsync(id)
+    } catch (error) {
+      console.error('Failed to mark as read:', error)
+    }
   }
 
-  const markAllAsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+  const handleMarkAllAsRead = async () => {
+    try {
+      await markAllAsReadMutation.mutateAsync()
+    } catch (error) {
+      console.error('Failed to mark all as read:', error)
+    }
   }
 
-  const deleteNotification = (id: string) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== id))
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteMutation.mutateAsync(id)
+    } catch (error) {
+      console.error('Failed to delete notification:', error)
+    }
   }
 
-  const filteredNotifications =
-    activeTab === 'all'
-      ? notifications
-      : activeTab === 'unread'
-        ? notifications.filter((n) => !n.read)
-        : notifications.filter((n) => n.type === activeTab)
+  // Filter notifications based on active tab
+  const filteredNotifications = notifications.filter((n: any) => {
+    if (activeTab === 'all') return true
+    if (activeTab === 'unread') return !n.isRead
+    return n.type?.includes(activeTab) || n.type === activeTab
+  })
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -115,8 +90,16 @@ export default function Notifications() {
           </p>
         </div>
         {unreadCount > 0 && (
-          <Button variant="outline" onClick={markAllAsRead}>
-            <Check className="h-4 w-4 mr-2" />
+          <Button
+            variant="outline"
+            onClick={handleMarkAllAsRead}
+            disabled={markAllAsReadMutation.isPending}
+          >
+            {markAllAsReadMutation.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Check className="h-4 w-4 mr-2" />
+            )}
             Mark All Read
           </Button>
         )}
@@ -135,53 +118,67 @@ export default function Notifications() {
             )}
           </TabsTrigger>
           <TabsTrigger value="message">Messages</TabsTrigger>
-          <TabsTrigger value="patient">Patients</TabsTrigger>
+          <TabsTrigger value="case">Patients</TabsTrigger>
         </TabsList>
 
         <TabsContent value={activeTab} className="mt-6">
           <div className="card-dashboard divide-y divide-border">
-            {filteredNotifications.length === 0 ? (
+            {isLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : filteredNotifications.length === 0 ? (
               <div className="p-12 text-center">
                 <Bell className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                 <h3 className="text-lg font-semibold mb-2">No notifications</h3>
                 <p className="text-muted-foreground">You're all caught up!</p>
               </div>
             ) : (
-              filteredNotifications.map((notification) => {
-                const config = typeConfig[notification.type]
+              filteredNotifications.map((notification: any) => {
+                const config = typeConfig[notification.type] || typeConfig.system
                 const Icon = config.icon
                 return (
                   <div
                     key={notification.id}
                     className={cn(
                       'flex items-start gap-4 p-4 hover:bg-muted/50 transition-colors',
-                      !notification.read && 'bg-primary/5'
+                      !notification.isRead && 'bg-primary/5'
                     )}
                   >
-                    <div className={`p-2 rounded-lg bg-${config.color}/10`}>
-                      <Icon className={`h-5 w-5 text-${config.color}`} />
+                    <div className={cn(
+                      'p-2 rounded-lg',
+                      `bg-${config.color}/10`
+                    )}>
+                      <Icon className={cn('h-5 w-5', `text-${config.color}`)} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
-                        <h3 className={cn('font-medium', !notification.read && 'font-semibold')}>
+                        <h3 className={cn('font-medium', !notification.isRead && 'font-semibold')}>
                           {notification.title}
                         </h3>
-                        {!notification.read && (
+                        {!notification.isRead && (
                           <span className="w-2 h-2 rounded-full bg-primary" />
+                        )}
+                        {notification.priority === 'urgent' && (
+                          <Badge variant="destructive" className="text-xs">Urgent</Badge>
+                        )}
+                        {notification.priority === 'high' && (
+                          <Badge variant="warning" className="text-xs">High Priority</Badge>
                         )}
                       </div>
                       <p className="text-sm text-muted-foreground">{notification.message}</p>
                       <p className="text-xs text-muted-foreground mt-1">
-                        {getRelativeTime(notification.time)}
+                        {getRelativeTime(notification.createdAt)}
                       </p>
                     </div>
                     <div className="flex gap-1">
-                      {!notification.read && (
+                      {!notification.isRead && (
                         <Button
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8"
-                          onClick={() => markAsRead(notification.id)}
+                          onClick={() => handleMarkAsRead(notification.id)}
+                          disabled={markAsReadMutation.isPending}
                         >
                           <Check className="h-4 w-4" />
                         </Button>
@@ -190,7 +187,8 @@ export default function Notifications() {
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 text-destructive"
-                        onClick={() => deleteNotification(notification.id)}
+                        onClick={() => handleDelete(notification.id)}
+                        disabled={deleteMutation.isPending}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>

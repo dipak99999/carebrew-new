@@ -3,6 +3,7 @@ import { messagesSocket } from './messages.socket';
 import { notificationsSocket } from './notifications.socket';
 import { appointmentsSocket } from './appointments.socket';
 
+// Re-export for individual use
 export { messagesSocket, notificationsSocket, appointmentsSocket };
 
 // Helper to connect all sockets

@@ -48,10 +48,10 @@ export class AuditLog {
   @Column('uuid')
   agencyId: string;
 
-  @Column('uuid')
+  @Column('uuid', { nullable: true })
   userId: string;
 
-  @ManyToOne(() => TeamMember, { onDelete: 'SET NULL' })
+  @ManyToOne(() => TeamMember, { onDelete: 'SET NULL', nullable: true })
   @JoinColumn({ name: 'userId' })
   user: TeamMember;
 
@@ -70,7 +70,7 @@ export class AuditLog {
   @Column('uuid')
   entityId: string;
 
-  @Column('jsonb', { nullable: true })
+  @Column('json', { nullable: true })
   changes: Array<{
     field: string;
     oldValue: any;

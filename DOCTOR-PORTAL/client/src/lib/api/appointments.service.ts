@@ -110,8 +110,8 @@ class AppointmentsService {
   /**
    * Complete appointment
    */
-  async complete(id: string): Promise<Appointment> {
-    const response = await apiClient.patch<Appointment>(`/appointments/${id}/complete`);
+  async complete(id: string, data?: { completionNotes?: string }): Promise<Appointment> {
+    const response = await apiClient.patch<Appointment>(`/appointments/${id}/complete`, data || {});
     return response.data;
   }
 

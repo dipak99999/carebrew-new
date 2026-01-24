@@ -75,3 +75,19 @@ export const useMarkAllNotificationsAsRead = () => {
     },
   });
 };
+
+export const useDeleteNotification = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => notificationsService.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['notifications', 'unread-count'] });
+      toast.success('Notification deleted');
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to delete notification');
+    },
+  });
+};

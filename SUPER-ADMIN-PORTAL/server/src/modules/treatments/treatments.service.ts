@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, Inject } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { AuditAction } from '../../common/types/admin-role.enum';
@@ -7,7 +8,7 @@ import { TreatmentQueryDto } from './dto/treatment-query.dto';
 @Injectable()
 export class TreatmentsService {
   constructor(
-    @Inject('PATIENT_PORTAL_DB')
+    @InjectDataSource('patientPortal')
     private readonly patientPortalDb: DataSource,
     private readonly auditService: AuditService,
   ) {}

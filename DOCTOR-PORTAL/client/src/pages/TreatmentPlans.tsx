@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { cn, formatDate, formatCurrency, getRelativeTime } from '@/lib/utils'
+import { formatDate, formatCurrency, getRelativeTime } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -21,113 +21,17 @@ import {
   DollarSign,
   Calendar,
   Shield,
-  ChevronRight,
   Copy,
+  Loader2,
 } from 'lucide-react'
-
-type PlanStatus = 'draft' | 'sent' | 'approved' | 'revision_requested' | 'rejected' | 'expired'
-
-interface TreatmentPlan {
-  id: string
-  patientName: string
-  procedure: string
-  status: PlanStatus
-  totalCost: number
-  createdAt: string
-  sentAt?: string
-  lastUpdated: string
-  version: number
-  isTemplate: boolean
-  blockchainHash?: string
-}
-
-const mockPlans: TreatmentPlan[] = [
-  {
-    id: '1',
-    patientName: 'John Smith',
-    procedure: 'Cardiac Bypass Surgery',
-    status: 'approved',
-    totalCost: 12500,
-    createdAt: '2024-01-13',
-    sentAt: '2024-01-13',
-    lastUpdated: '2024-01-14T15:00:00',
-    version: 2,
-    isTemplate: false,
-    blockchainHash: '0x8a7b9c0d...',
-  },
-  {
-    id: '2',
-    patientName: 'Emma Wilson',
-    procedure: 'Cardiac Bypass Surgery',
-    status: 'sent',
-    totalCost: 13200,
-    createdAt: '2024-01-16',
-    sentAt: '2024-01-16',
-    lastUpdated: '2024-01-16T10:00:00',
-    version: 1,
-    isTemplate: false,
-  },
-  {
-    id: '3',
-    patientName: 'David Brown',
-    procedure: 'Angioplasty',
-    status: 'draft',
-    totalCost: 5800,
-    createdAt: '2024-01-16',
-    lastUpdated: '2024-01-16T08:00:00',
-    version: 1,
-    isTemplate: false,
-  },
-  {
-    id: '4',
-    patientName: 'Michael Chen',
-    procedure: 'Coronary Stent Placement',
-    status: 'revision_requested',
-    totalCost: 7200,
-    createdAt: '2024-01-12',
-    sentAt: '2024-01-12',
-    lastUpdated: '2024-01-15T14:00:00',
-    version: 1,
-    isTemplate: false,
-  },
-  {
-    id: '5',
-    patientName: 'Lisa Anderson',
-    procedure: 'Heart Valve Replacement',
-    status: 'rejected',
-    totalCost: 18500,
-    createdAt: '2024-01-08',
-    sentAt: '2024-01-08',
-    lastUpdated: '2024-01-10T09:00:00',
-    version: 1,
-    isTemplate: false,
-  },
-]
-
-const mockTemplates: TreatmentPlan[] = [
-  {
-    id: 't1',
-    patientName: 'Template',
-    procedure: 'Cardiac Bypass Surgery - Standard',
-    status: 'draft',
-    totalCost: 12000,
-    createdAt: '2023-12-01',
-    lastUpdated: '2024-01-10T10:00:00',
-    version: 5,
-    isTemplate: true,
-  },
-  {
-    id: 't2',
-    patientName: 'Template',
-    procedure: 'Angioplasty - Single Vessel',
-    status: 'draft',
-    totalCost: 5500,
-    createdAt: '2023-11-15',
-    lastUpdated: '2024-01-05T14:00:00',
-    version: 3,
-    isTemplate: true,
-  },
-]
+import {
+  useTreatmentPlans,
+  useTreatmentPlanStats,
+  useTreatmentPlanTemplates,
+  useSendTreatmentPlan,
+  useDuplicateTreatmentPlan,
+} from '@/hooks/useTreatmentPlans'
+import type { TreatmentPlan } from '@/lib/api/treatment-plans.service'
 
 const statusConfig = {
   draft: { label: 'Draft', color: 'secondary', icon: Edit },
@@ -142,7 +46,15 @@ export default function TreatmentPlans() {
   const [searchQuery, setSearchQuery] = useState('')
   const [activeTab, setActiveTab] = useState('all')
 
-  const filteredPlans = mockPlans.filter((plan) =>
+  const { data: plansData, isLoading } = useTreatmentPlans({ search: searchQuery })
+  const { data: stats } = useTreatmentPlanStats()
+  const { data: templates } = useTreatmentPlanTemplates()
+  const sendPlan = useSendTreatmentPlan()
+  const duplicatePlan = useDuplicateTreatmentPlan()
+
+  const plans = plansData?.data || []
+
+  const filteredPlans = plans.filter((plan) =>
     plan.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
     plan.procedure.toLowerCase().includes(searchQuery.toLowerCase())
   )
@@ -150,6 +62,14 @@ export default function TreatmentPlans() {
   const draftPlans = filteredPlans.filter((p) => p.status === 'draft')
   const sentPlans = filteredPlans.filter((p) => p.status === 'sent' || p.status === 'revision_requested')
   const completedPlans = filteredPlans.filter((p) => p.status === 'approved' || p.status === 'rejected')
+
+  const handleSendPlan = (id: string) => {
+    sendPlan.mutate(id)
+  }
+
+  const handleDuplicatePlan = (id: string) => {
+    duplicatePlan.mutate(id)
+  }
 
   const PlanCard = ({ plan }: { plan: TreatmentPlan }) => {
     const status = statusConfig[plan.status]
@@ -201,25 +121,54 @@ export default function TreatmentPlans() {
           </div>
           <div className="flex flex-col items-end gap-2">
             <span className="text-xs text-muted-foreground">
-              {getRelativeTime(plan.lastUpdated)}
+              {getRelativeTime(plan.updatedAt)}
             </span>
             <div className="flex gap-1">
-              <Button variant="ghost" size="icon" className="h-8 w-8">
-                <Eye className="h-4 w-4" />
+              <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+                <Link to={`/treatments/${plan.id}`}>
+                  <Eye className="h-4 w-4" />
+                </Link>
               </Button>
               {plan.status === 'draft' && (
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  <Edit className="h-4 w-4" />
-                </Button>
+                <>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
+                    <Link to={`/treatments/${plan.id}/edit`}>
+                      <Edit className="h-4 w-4" />
+                    </Link>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => handleSendPlan(plan.id)}
+                    disabled={sendPlan.isPending}
+                  >
+                    <Send className="h-4 w-4" />
+                  </Button>
+                </>
               )}
               {plan.isTemplate && (
-                <Button variant="ghost" size="icon" className="h-8 w-8">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => handleDuplicatePlan(plan.id)}
+                  disabled={duplicatePlan.isPending}
+                >
                   <Copy className="h-4 w-4" />
                 </Button>
               )}
             </div>
           </div>
         </div>
+      </div>
+    )
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     )
   }
@@ -256,7 +205,7 @@ export default function TreatmentPlans() {
               <Edit className="h-5 w-5 text-secondary-foreground" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{draftPlans.length}</p>
+              <p className="text-2xl font-bold">{stats?.drafts || draftPlans.length}</p>
               <p className="text-sm text-muted-foreground">Drafts</p>
             </div>
           </div>
@@ -267,7 +216,7 @@ export default function TreatmentPlans() {
               <Send className="h-5 w-5 text-info" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{sentPlans.length}</p>
+              <p className="text-2xl font-bold">{stats?.sent || sentPlans.length}</p>
               <p className="text-sm text-muted-foreground">Pending</p>
             </div>
           </div>
@@ -278,9 +227,7 @@ export default function TreatmentPlans() {
               <CheckCircle className="h-5 w-5 text-success" />
             </div>
             <div>
-              <p className="text-2xl font-bold">
-                {mockPlans.filter((p) => p.status === 'approved').length}
-              </p>
+              <p className="text-2xl font-bold">{stats?.approved || 0}</p>
               <p className="text-sm text-muted-foreground">Approved</p>
             </div>
           </div>
@@ -291,7 +238,7 @@ export default function TreatmentPlans() {
               <ClipboardList className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{mockPlans.length}</p>
+              <p className="text-2xl font-bold">{stats?.total || plans.length}</p>
               <p className="text-sm text-muted-foreground">Total Plans</p>
             </div>
           </div>
@@ -383,7 +330,15 @@ export default function TreatmentPlans() {
         </TabsContent>
 
         <TabsContent value="templates" className="space-y-4 mt-6">
-          {mockTemplates.map((template) => <PlanCard key={template.id} plan={template} />)}
+          {templates && templates.length > 0 ? (
+            templates.map((template) => <PlanCard key={template.id} plan={template} />)
+          ) : (
+            <div className="card-dashboard p-12 text-center">
+              <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-semibold mb-2">No templates</h3>
+              <p className="text-muted-foreground">Create treatment plan templates for common procedures</p>
+            </div>
+          )}
         </TabsContent>
       </Tabs>
     </div>
