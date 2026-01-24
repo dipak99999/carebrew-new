@@ -1,10 +1,8 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { cn, formatDate, getRelativeTime } from '@/lib/utils'
+import { formatDate, getRelativeTime } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Search,
@@ -17,80 +15,20 @@ import {
   Download,
   Clock,
   CheckCircle,
-  AlertCircle,
-  Filter,
   User,
+  Loader2,
 } from 'lucide-react'
+import {
+  useRecords,
+  useRecordStats,
+  useMarkRecordAsReviewed,
+  useDownloadRecord,
+} from '@/hooks/useRecords'
+import type { PatientRecord } from '@/lib/api/records.service'
 
 type RecordType = 'lab' | 'imaging' | 'prescription' | 'report' | 'other'
 
-interface PatientRecord {
-  id: string
-  patientName: string
-  patientId: string
-  title: string
-  type: RecordType
-  date: string
-  verified: boolean
-  consentExpiry?: string
-  reviewed: boolean
-}
-
-const mockRecords: PatientRecord[] = [
-  {
-    id: '1',
-    patientName: 'John Smith',
-    patientId: 'case-1',
-    title: 'Echocardiogram Report',
-    type: 'imaging',
-    date: '2024-01-16T09:00:00',
-    verified: true,
-    consentExpiry: '2024-03-16',
-    reviewed: false,
-  },
-  {
-    id: '2',
-    patientName: 'John Smith',
-    patientId: 'case-1',
-    title: 'Complete Blood Count',
-    type: 'lab',
-    date: '2024-01-15T14:00:00',
-    verified: true,
-    reviewed: true,
-  },
-  {
-    id: '3',
-    patientName: 'Emma Wilson',
-    patientId: 'case-2',
-    title: 'Cardiac Catheterization',
-    type: 'report',
-    date: '2024-01-16T07:30:00',
-    verified: true,
-    reviewed: false,
-  },
-  {
-    id: '4',
-    patientName: 'David Brown',
-    patientId: 'case-3',
-    title: 'Lipid Panel Results',
-    type: 'lab',
-    date: '2024-01-14T10:00:00',
-    verified: false,
-    reviewed: false,
-  },
-  {
-    id: '5',
-    patientName: 'Michael Chen',
-    patientId: 'case-5',
-    title: 'Medication List',
-    type: 'prescription',
-    date: '2024-01-13T16:00:00',
-    verified: true,
-    reviewed: true,
-  },
-]
-
-const typeConfig = {
+const typeConfig: Record<RecordType, { label: string; icon: any; color: string }> = {
   lab: { label: 'Lab Report', icon: Activity, color: 'info' },
   imaging: { label: 'Imaging', icon: Image, color: 'primary' },
   prescription: { label: 'Prescription', icon: Pill, color: 'warning' },
@@ -102,7 +40,14 @@ export default function PatientRecords() {
   const [searchQuery, setSearchQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState<string>('all')
 
-  const filteredRecords = mockRecords.filter((record) => {
+  const { data: recordsData, isLoading } = useRecords({ search: searchQuery, type: typeFilter !== 'all' ? typeFilter : undefined })
+  const { data: stats } = useRecordStats()
+  const markAsReviewed = useMarkRecordAsReviewed()
+  const downloadRecord = useDownloadRecord()
+
+  const records = recordsData?.data || []
+
+  const filteredRecords = records.filter((record) => {
     const matchesSearch =
       record.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       record.patientName.toLowerCase().includes(searchQuery.toLowerCase())
@@ -112,6 +57,22 @@ export default function PatientRecords() {
 
   const pendingReview = filteredRecords.filter((r) => !r.reviewed)
   const reviewedRecords = filteredRecords.filter((r) => r.reviewed)
+
+  const handleMarkAsReviewed = (id: string) => {
+    markAsReviewed.mutate(id)
+  }
+
+  const handleDownload = (id: string) => {
+    downloadRecord.mutate(id)
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -131,7 +92,7 @@ export default function PatientRecords() {
               <Clock className="h-5 w-5 text-warning" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{pendingReview.length}</p>
+              <p className="text-2xl font-bold">{stats?.pendingReview || pendingReview.length}</p>
               <p className="text-sm text-muted-foreground">Pending Review</p>
             </div>
           </div>
@@ -142,7 +103,7 @@ export default function PatientRecords() {
               <CheckCircle className="h-5 w-5 text-success" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{reviewedRecords.length}</p>
+              <p className="text-2xl font-bold">{stats?.reviewed || reviewedRecords.length}</p>
               <p className="text-sm text-muted-foreground">Reviewed</p>
             </div>
           </div>
@@ -153,9 +114,7 @@ export default function PatientRecords() {
               <Shield className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <p className="text-2xl font-bold">
-                {mockRecords.filter((r) => r.verified).length}
-              </p>
+              <p className="text-2xl font-bold">{stats?.verified || 0}</p>
               <p className="text-sm text-muted-foreground">Verified</p>
             </div>
           </div>
@@ -166,7 +125,7 @@ export default function PatientRecords() {
               <FileText className="h-5 w-5 text-info" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{mockRecords.length}</p>
+              <p className="text-2xl font-bold">{stats?.total || records.length}</p>
               <p className="text-sm text-muted-foreground">Total Records</p>
             </div>
           </div>
@@ -246,7 +205,7 @@ export default function PatientRecords() {
                           {record.patientName}
                         </span>
                         <span>{config.label}</span>
-                        <span>{getRelativeTime(record.date)}</span>
+                        <span>{getRelativeTime(record.uploadedAt || record.createdAt)}</span>
                       </div>
                     </div>
                     <div className="flex gap-2">
@@ -254,7 +213,13 @@ export default function PatientRecords() {
                         <Eye className="h-4 w-4 mr-1" />
                         View
                       </Button>
-                      <Button size="sm">Mark Reviewed</Button>
+                      <Button
+                        size="sm"
+                        onClick={() => handleMarkAsReviewed(record.id)}
+                        disabled={markAsReviewed.isPending}
+                      >
+                        Mark Reviewed
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -264,90 +229,116 @@ export default function PatientRecords() {
         </TabsContent>
 
         <TabsContent value="reviewed" className="space-y-4 mt-6">
-          {reviewedRecords.map((record) => {
-            const config = typeConfig[record.type]
-            const TypeIcon = config.icon
-            return (
-              <div key={record.id} className="card-dashboard p-4">
-                <div className="flex items-center gap-4">
-                  <div className={`p-2 rounded-lg bg-${config.color}/10`}>
-                    <TypeIcon className={`h-5 w-5 text-${config.color}`} />
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-medium">{record.title}</h3>
-                      {record.verified && (
-                        <Badge variant="verified" className="gap-1">
-                          <Shield className="h-3 w-3" />
-                          Verified
-                        </Badge>
-                      )}
+          {reviewedRecords.length === 0 ? (
+            <div className="card-dashboard p-12 text-center">
+              <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-semibold mb-2">No reviewed records</h3>
+              <p className="text-muted-foreground">Records you review will appear here</p>
+            </div>
+          ) : (
+            reviewedRecords.map((record) => {
+              const config = typeConfig[record.type]
+              const TypeIcon = config.icon
+              return (
+                <div key={record.id} className="card-dashboard p-4">
+                  <div className="flex items-center gap-4">
+                    <div className={`p-2 rounded-lg bg-${config.color}/10`}>
+                      <TypeIcon className={`h-5 w-5 text-${config.color}`} />
                     </div>
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <User className="h-3 w-3" />
-                        {record.patientName}
-                      </span>
-                      <span>{config.label}</span>
-                      <span>{formatDate(record.date)}</span>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h3 className="font-medium">{record.title}</h3>
+                        {record.verified && (
+                          <Badge variant="verified" className="gap-1">
+                            <Shield className="h-3 w-3" />
+                            Verified
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <User className="h-3 w-3" />
+                          {record.patientName}
+                        </span>
+                        <span>{config.label}</span>
+                        <span>{formatDate(record.uploadedAt || record.createdAt)}</span>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="ghost" size="icon">
-                      <Eye className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon">
-                      <Download className="h-4 w-4" />
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button variant="ghost" size="icon">
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDownload(record.id)}
+                        disabled={downloadRecord.isPending}
+                      >
+                        <Download className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )
-          })}
+              )
+            })
+          )}
         </TabsContent>
 
         <TabsContent value="all" className="space-y-4 mt-6">
-          {filteredRecords.map((record) => {
-            const config = typeConfig[record.type]
-            const TypeIcon = config.icon
-            return (
-              <div key={record.id} className="card-dashboard p-4">
-                <div className="flex items-center gap-4">
-                  <div className={`p-2 rounded-lg bg-${config.color}/10`}>
-                    <TypeIcon className={`h-5 w-5 text-${config.color}`} />
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-medium">{record.title}</h3>
-                      {record.verified && (
-                        <Badge variant="verified" className="gap-1">
-                          <Shield className="h-3 w-3" />
-                          Verified
-                        </Badge>
-                      )}
-                      {!record.reviewed && <Badge variant="warning">Pending</Badge>}
+          {filteredRecords.length === 0 ? (
+            <div className="card-dashboard p-12 text-center">
+              <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-semibold mb-2">No records found</h3>
+              <p className="text-muted-foreground">Patient records will appear here when shared</p>
+            </div>
+          ) : (
+            filteredRecords.map((record) => {
+              const config = typeConfig[record.type]
+              const TypeIcon = config.icon
+              return (
+                <div key={record.id} className="card-dashboard p-4">
+                  <div className="flex items-center gap-4">
+                    <div className={`p-2 rounded-lg bg-${config.color}/10`}>
+                      <TypeIcon className={`h-5 w-5 text-${config.color}`} />
                     </div>
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <User className="h-3 w-3" />
-                        {record.patientName}
-                      </span>
-                      <span>{config.label}</span>
-                      <span>{formatDate(record.date)}</span>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h3 className="font-medium">{record.title}</h3>
+                        {record.verified && (
+                          <Badge variant="verified" className="gap-1">
+                            <Shield className="h-3 w-3" />
+                            Verified
+                          </Badge>
+                        )}
+                        {!record.reviewed && <Badge variant="warning">Pending</Badge>}
+                      </div>
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <User className="h-3 w-3" />
+                          {record.patientName}
+                        </span>
+                        <span>{config.label}</span>
+                        <span>{formatDate(record.uploadedAt || record.createdAt)}</span>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="ghost" size="icon">
-                      <Eye className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon">
-                      <Download className="h-4 w-4" />
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button variant="ghost" size="icon">
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDownload(record.id)}
+                        disabled={downloadRecord.isPending}
+                      >
+                        <Download className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )
-          })}
+              )
+            })
+          )}
         </TabsContent>
       </Tabs>
     </div>

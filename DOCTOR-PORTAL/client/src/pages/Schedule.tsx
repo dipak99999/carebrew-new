@@ -15,91 +15,131 @@ import {
   Settings,
   CheckCircle,
   XCircle,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react'
+import { useAppointments, useConfirmAppointment, useCancelAppointment, useStartAppointment, useCompleteAppointment } from '@/hooks/useAppointments'
+import { toast } from 'sonner'
 
-interface Appointment {
-  id: string
-  patientName: string
-  type: 'video' | 'in_person'
-  date: string
-  time: string
-  duration: number
-  status: 'scheduled' | 'completed' | 'cancelled' | 'no_show'
-  notes?: string
+const statusConfig: Record<string, { label: string; color: string }> = {
+  scheduled: { label: 'Scheduled', color: 'info' },
+  confirmed: { label: 'Confirmed', color: 'success' },
+  in_progress: { label: 'In Progress', color: 'warning' },
+  completed: { label: 'Completed', color: 'secondary' },
+  cancelled: { label: 'Cancelled', color: 'destructive' },
+  no_show: { label: 'No Show', color: 'destructive' },
 }
-
-const mockAppointments: Appointment[] = [
-  {
-    id: '1',
-    patientName: 'John Smith',
-    type: 'video',
-    date: '2024-01-17',
-    time: '10:00',
-    duration: 30,
-    status: 'scheduled',
-    notes: 'Post-surgery follow-up',
-  },
-  {
-    id: '2',
-    patientName: 'Sarah Johnson',
-    type: 'in_person',
-    date: '2024-01-17',
-    time: '11:30',
-    duration: 45,
-    status: 'scheduled',
-    notes: 'Initial consultation',
-  },
-  {
-    id: '3',
-    patientName: 'Michael Chen',
-    type: 'video',
-    date: '2024-01-17',
-    time: '14:00',
-    duration: 30,
-    status: 'scheduled',
-    notes: 'Treatment plan review',
-  },
-  {
-    id: '4',
-    patientName: 'Emma Wilson',
-    type: 'video',
-    date: '2024-01-18',
-    time: '09:00',
-    duration: 30,
-    status: 'scheduled',
-  },
-  {
-    id: '5',
-    patientName: 'David Brown',
-    type: 'in_person',
-    date: '2024-01-18',
-    time: '15:00',
-    duration: 60,
-    status: 'scheduled',
-  },
-]
-
-const timeSlots = [
-  '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
-  '12:00', '12:30', '14:00', '14:30', '15:00', '15:30',
-  '16:00', '16:30', '17:00',
-]
-
-const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 export default function Schedule() {
   const [selectedDate, setSelectedDate] = useState(new Date())
-  const [view, setView] = useState<'day' | 'week'>('day')
+  const [activeTab, setActiveTab] = useState('day')
 
-  const todayAppointments = mockAppointments.filter(
-    (apt) => apt.date === selectedDate.toISOString().split('T')[0]
-  )
+  // Calculate date range based on view
+  const getDateRange = () => {
+    const start = new Date(selectedDate)
+    const end = new Date(selectedDate)
 
-  const statusConfig = {
-    scheduled: { label: 'Scheduled', color: 'info' },
-    completed: { label: 'Completed', color: 'success' },
-    cancelled: { label: 'Cancelled', color: 'destructive' },
-    no_show: { label: 'No Show', color: 'warning' },
+    if (activeTab === 'week') {
+      const dayOfWeek = start.getDay()
+      start.setDate(start.getDate() - dayOfWeek)
+      end.setDate(end.getDate() + (6 - dayOfWeek))
+    }
+
+    start.setHours(0, 0, 0, 0)
+    end.setHours(23, 59, 59, 999)
+
+    return {
+      startDate: start.toISOString(),
+      endDate: end.toISOString(),
+    }
+  }
+
+  const { startDate, endDate } = getDateRange()
+
+  // Fetch appointments
+  const { data: appointmentsData, isLoading, error } = useAppointments({
+    startDate,
+    endDate,
+    limit: 100,
+  })
+  const appointments = appointmentsData?.data || []
+
+  // Mutations
+  const confirmMutation = useConfirmAppointment()
+  const cancelMutation = useCancelAppointment()
+  const startMutation = useStartAppointment()
+  const completeMutation = useCompleteAppointment()
+
+  const handleConfirm = async (id: string) => {
+    try {
+      await confirmMutation.mutateAsync(id)
+      toast.success('Appointment confirmed')
+    } catch (error) {
+      toast.error('Failed to confirm appointment')
+    }
+  }
+
+  const handleCancel = async (id: string) => {
+    try {
+      await cancelMutation.mutateAsync({ id, reason: 'Cancelled by doctor' })
+      toast.success('Appointment cancelled')
+    } catch (error) {
+      toast.error('Failed to cancel appointment')
+    }
+  }
+
+  const handleStart = async (id: string) => {
+    try {
+      await startMutation.mutateAsync(id)
+      toast.success('Appointment started')
+    } catch (error) {
+      toast.error('Failed to start appointment')
+    }
+  }
+
+  const handleComplete = async (id: string) => {
+    try {
+      await completeMutation.mutateAsync({ id, notes: '' })
+      toast.success('Appointment completed')
+    } catch (error) {
+      toast.error('Failed to complete appointment')
+    }
+  }
+
+  const navigateDate = (direction: 'prev' | 'next') => {
+    const newDate = new Date(selectedDate)
+    if (activeTab === 'day') {
+      newDate.setDate(newDate.getDate() + (direction === 'next' ? 1 : -1))
+    } else {
+      newDate.setDate(newDate.getDate() + (direction === 'next' ? 7 : -7))
+    }
+    setSelectedDate(newDate)
+  }
+
+  const goToToday = () => {
+    setSelectedDate(new Date())
+  }
+
+  // Group appointments by hour for day view
+  const groupedByHour = appointments.reduce((acc: any, apt: any) => {
+    const hour = new Date(apt.scheduledAt).getHours()
+    if (!acc[hour]) acc[hour] = []
+    acc[hour].push(apt)
+    return acc
+  }, {})
+
+  // Generate time slots (8am - 8pm)
+  const timeSlots = Array.from({ length: 13 }, (_, i) => i + 8)
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[60vh]">
+        <AlertCircle className="h-12 w-12 text-destructive mb-4" />
+        <h3 className="text-lg font-semibold mb-2">Failed to load schedule</h3>
+        <p className="text-muted-foreground mb-4">Please try again later</p>
+        <Button onClick={() => window.location.reload()}>Retry</Button>
+      </div>
+    )
   }
 
   return (
@@ -111,53 +151,54 @@ export default function Schedule() {
           <p className="text-muted-foreground">Manage your appointments and availability</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline">
-            <Settings className="h-4 w-4 mr-2" />
-            Availability
-          </Button>
-          <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            New Appointment
+          <Button variant="outline" asChild>
+            <a href="/settings">
+              <Settings className="h-4 w-4 mr-2" />
+              Availability
+            </a>
           </Button>
         </div>
+      </div>
+
+      {/* Calendar Navigation */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon" onClick={() => navigateDate('prev')}>
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button variant="outline" size="icon" onClick={() => navigateDate('next')}>
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+          <h2 className="text-lg font-semibold">
+            {activeTab === 'day'
+              ? formatDate(selectedDate.toISOString())
+              : `Week of ${formatDate(new Date(selectedDate.setDate(selectedDate.getDate() - selectedDate.getDay())).toISOString())}`
+            }
+          </h2>
+          <Button variant="ghost" size="sm" onClick={goToToday}>
+            Today
+          </Button>
+        </div>
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList>
+            <TabsTrigger value="day">Day</TabsTrigger>
+            <TabsTrigger value="week">Week</TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-4 gap-4">
         <div className="card-stats p-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <Calendar className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{todayAppointments.length}</p>
-              <p className="text-sm text-muted-foreground">Today</p>
-            </div>
-          </div>
-        </div>
-        <div className="card-stats p-4">
-          <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-info/10">
-              <Video className="h-5 w-5 text-info" />
+              <Calendar className="h-5 w-5 text-info" />
             </div>
             <div>
-              <p className="text-2xl font-bold">
-                {mockAppointments.filter((a) => a.type === 'video').length}
-              </p>
-              <p className="text-sm text-muted-foreground">Video Calls</p>
-            </div>
-          </div>
-        </div>
-        <div className="card-stats p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-success/10">
-              <User className="h-5 w-5 text-success" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold">
-                {mockAppointments.filter((a) => a.type === 'in_person').length}
-              </p>
-              <p className="text-sm text-muted-foreground">In-Person</p>
+              <p className="text-2xl font-bold">{appointments.length}</p>
+              <p className="text-sm text-muted-foreground">Total Appointments</p>
             </div>
           </div>
         </div>
@@ -167,170 +208,164 @@ export default function Schedule() {
               <Clock className="h-5 w-5 text-warning" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{mockAppointments.length}</p>
-              <p className="text-sm text-muted-foreground">This Week</p>
+              <p className="text-2xl font-bold">
+                {appointments.filter((a: any) => a.status === 'scheduled').length}
+              </p>
+              <p className="text-sm text-muted-foreground">Pending</p>
+            </div>
+          </div>
+        </div>
+        <div className="card-stats p-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-success/10">
+              <CheckCircle className="h-5 w-5 text-success" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold">
+                {appointments.filter((a: any) => a.status === 'confirmed').length}
+              </p>
+              <p className="text-sm text-muted-foreground">Confirmed</p>
+            </div>
+          </div>
+        </div>
+        <div className="card-stats p-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-primary/10">
+              <Video className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold">
+                {appointments.filter((a: any) => a.isVideoCall).length}
+              </p>
+              <p className="text-sm text-muted-foreground">Video Calls</p>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Calendar View */}
-        <div className="lg:col-span-2">
-          <div className="card-dashboard p-6">
-            {/* Date Navigation */}
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-4">
-                <Button variant="ghost" size="icon">
-                  <ChevronLeft className="h-5 w-5" />
-                </Button>
-                <h2 className="text-lg font-semibold">
-                  {selectedDate.toLocaleDateString('en-US', {
-                    weekday: 'long',
-                    month: 'long',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
-                </h2>
-                <Button variant="ghost" size="icon">
-                  <ChevronRight className="h-5 w-5" />
-                </Button>
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  variant={view === 'day' ? 'secondary' : 'ghost'}
-                  size="sm"
-                  onClick={() => setView('day')}
-                >
-                  Day
-                </Button>
-                <Button
-                  variant={view === 'week' ? 'secondary' : 'ghost'}
-                  size="sm"
-                  onClick={() => setView('week')}
-                >
-                  Week
-                </Button>
-              </div>
-            </div>
-
-            {/* Time Slots */}
-            <div className="space-y-2">
-              {timeSlots.map((time) => {
-                const appointment = todayAppointments.find((a) => a.time === time)
-                return (
-                  <div
-                    key={time}
-                    className={cn(
-                      'flex items-center gap-4 p-3 rounded-lg border transition-colors',
-                      appointment ? 'bg-primary/5 border-primary/30' : 'border-border hover:bg-muted/50'
-                    )}
-                  >
-                    <span className="w-16 text-sm font-medium text-muted-foreground">{time}</span>
-                    {appointment ? (
-                      <div className="flex-1 flex items-center gap-3">
-                        <Avatar className="h-8 w-8">
-                          <AvatarFallback className="text-xs">
-                            {appointment.patientName.split(' ').map((n) => n[0]).join('')}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium">{appointment.patientName}</span>
-                            <Badge variant={appointment.type === 'video' ? 'info' : 'secondary'}>
-                              {appointment.type === 'video' ? 'Video' : 'In-Person'}
-                            </Badge>
-                          </div>
-                          {appointment.notes && (
-                            <p className="text-xs text-muted-foreground">{appointment.notes}</p>
-                          )}
-                        </div>
-                        <span className="text-sm text-muted-foreground">{appointment.duration} min</span>
-                        {appointment.type === 'video' && (
-                          <Button size="sm">Join Call</Button>
+      {/* Schedule Grid */}
+      <div className="card-dashboard">
+        {isLoading ? (
+          <div className="flex items-center justify-center py-16">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        ) : appointments.length === 0 ? (
+          <div className="p-16 text-center">
+            <Calendar className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+            <h3 className="text-lg font-semibold mb-2">No appointments</h3>
+            <p className="text-muted-foreground">No appointments scheduled for this {activeTab}</p>
+          </div>
+        ) : (
+          <div className="divide-y">
+            {timeSlots.map((hour) => (
+              <div key={hour} className="flex">
+                <div className="w-20 py-4 px-4 text-sm text-muted-foreground shrink-0 border-r">
+                  {hour === 12 ? '12:00 PM' : hour > 12 ? `${hour - 12}:00 PM` : `${hour}:00 AM`}
+                </div>
+                <div className="flex-1 min-h-[80px] p-2">
+                  {groupedByHour[hour]?.map((appointment: any) => {
+                    const status = statusConfig[appointment.status] || statusConfig.scheduled
+                    return (
+                      <div
+                        key={appointment.id}
+                        className={cn(
+                          'p-3 rounded-lg mb-2 border',
+                          appointment.isVideoCall ? 'bg-primary/5 border-primary/20' : 'bg-muted/50'
                         )}
+                      >
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center gap-3">
+                            <Avatar className="h-10 w-10">
+                              <AvatarFallback>
+                                {appointment.patientInfo?.patientName?.split(' ').map((n: string) => n[0]).join('') || 'PT'}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <h3 className="font-medium">
+                                  {appointment.patientInfo?.patientName || 'Patient'}
+                                </h3>
+                                <Badge variant={status.color as any}>
+                                  {status.label}
+                                </Badge>
+                                {appointment.isVideoCall && (
+                                  <Badge variant="info" className="gap-1">
+                                    <Video className="h-3 w-3" />
+                                    Video
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="text-sm text-muted-foreground">
+                                {appointment.reasonForVisit || appointment.title || 'Consultation'}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {formatTime(appointment.scheduledAt)} - {appointment.duration} min
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex gap-2">
+                            {appointment.status === 'scheduled' && (
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleConfirm(appointment.id)}
+                                  disabled={confirmMutation.isPending}
+                                >
+                                  <CheckCircle className="h-4 w-4 mr-1" />
+                                  Confirm
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="text-destructive"
+                                  onClick={() => handleCancel(appointment.id)}
+                                  disabled={cancelMutation.isPending}
+                                >
+                                  <XCircle className="h-4 w-4" />
+                                </Button>
+                              </>
+                            )}
+                            {appointment.status === 'confirmed' && (
+                              <Button
+                                size="sm"
+                                onClick={() => handleStart(appointment.id)}
+                                disabled={startMutation.isPending}
+                              >
+                                {appointment.isVideoCall ? (
+                                  <>
+                                    <Video className="h-4 w-4 mr-1" />
+                                    Start Call
+                                  </>
+                                ) : (
+                                  <>
+                                    <User className="h-4 w-4 mr-1" />
+                                    Start
+                                  </>
+                                )}
+                              </Button>
+                            )}
+                            {appointment.status === 'in_progress' && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleComplete(appointment.id)}
+                                disabled={completeMutation.isPending}
+                              >
+                                <CheckCircle className="h-4 w-4 mr-1" />
+                                Complete
+                              </Button>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                    ) : (
-                      <div className="flex-1 text-sm text-muted-foreground">Available</div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Sidebar */}
-        <div className="space-y-6">
-          {/* Mini Calendar */}
-          <div className="card-dashboard p-6">
-            <h3 className="font-semibold mb-4">January 2024</h3>
-            <div className="grid grid-cols-7 gap-1 text-center text-sm">
-              {weekDays.map((day) => (
-                <div key={day} className="p-2 text-muted-foreground font-medium">
-                  {day}
+                    )
+                  })}
                 </div>
-              ))}
-              {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
-                <button
-                  key={day}
-                  className={cn(
-                    'p-2 rounded-lg hover:bg-muted transition-colors',
-                    day === 17 && 'bg-primary text-white hover:bg-primary'
-                  )}
-                >
-                  {day}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Upcoming */}
-          <div className="card-dashboard p-6">
-            <h3 className="font-semibold mb-4">Upcoming Appointments</h3>
-            <div className="space-y-3">
-              {mockAppointments.slice(0, 4).map((apt) => (
-                <div key={apt.id} className="flex items-center gap-3 p-2 rounded-lg bg-muted/50">
-                  <div className="p-1.5 rounded-lg bg-primary/10">
-                    {apt.type === 'video' ? (
-                      <Video className="h-4 w-4 text-primary" />
-                    ) : (
-                      <User className="h-4 w-4 text-primary" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{apt.patientName}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDate(apt.date)} at {apt.time}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Availability Settings */}
-          <div className="card-dashboard p-6">
-            <h3 className="font-semibold mb-4">Your Availability</h3>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Monday - Friday</span>
-                <span>9:00 AM - 5:00 PM</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Saturday</span>
-                <span>9:00 AM - 1:00 PM</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Sunday</span>
-                <span className="text-muted-foreground">Closed</span>
-              </div>
-            </div>
-            <Button variant="outline" className="w-full mt-4" size="sm">
-              Edit Availability
-            </Button>
+            ))}
           </div>
-        </div>
+        )}
       </div>
     </div>
   )

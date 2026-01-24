@@ -91,11 +91,42 @@ export const useCancelAppointment = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: { cancellationReason: string; cancellationNotes?: string } }) =>
-      appointmentsService.cancel(id, data),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      appointmentsService.cancel(id, { cancellationReason: reason }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
       toast.success('Appointment cancelled');
+    },
+  });
+};
+
+export const useStartAppointment = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => appointmentsService.start(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['appointments'] });
+      toast.success('Appointment started');
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to start appointment');
+    },
+  });
+};
+
+export const useCompleteAppointment = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, notes }: { id: string; notes?: string }) =>
+      appointmentsService.complete(id, { completionNotes: notes }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['appointments'] });
+      toast.success('Appointment completed');
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to complete appointment');
     },
   });
 };

@@ -70,7 +70,7 @@ export class Notification {
   @Column({ nullable: true })
   actionUrl: string;
 
-  @Column('jsonb', { nullable: true })
+  @Column('json', { nullable: true })
   metadata: Record<string, any>;
 
   @Column({ type: 'timestamp', nullable: true })

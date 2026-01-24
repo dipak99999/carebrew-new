@@ -1,7 +1,12 @@
 import { Routes, Route } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
+import { ProtectedRoute, PublicRoute } from '@/components/ProtectedRoute'
 
-// Pages
+// Auth Pages
+import Login from '@/pages/auth/Login'
+import Register from '@/pages/auth/Register'
+
+// App Pages
 import Dashboard from '@/pages/Dashboard'
 import PatientCases from '@/pages/PatientCases'
 import CaseDetails from '@/pages/CaseDetails'
@@ -18,7 +23,32 @@ import NotFound from '@/pages/NotFound'
 function App() {
   return (
     <Routes>
-      <Route element={<AppLayout />}>
+      {/* Public Auth Routes */}
+      <Route
+        path="/login"
+        element={
+          <PublicRoute>
+            <Login />
+          </PublicRoute>
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          <PublicRoute>
+            <Register />
+          </PublicRoute>
+        }
+      />
+
+      {/* Protected App Routes */}
+      <Route
+        element={
+          <ProtectedRoute>
+            <AppLayout />
+          </ProtectedRoute>
+        }
+      >
         {/* Dashboard */}
         <Route path="/" element={<Dashboard />} />
         <Route path="/notifications" element={<Notifications />} />
@@ -49,10 +79,10 @@ function App() {
 
         {/* Settings */}
         <Route path="/settings" element={<Settings />} />
-
-        {/* 404 */}
-        <Route path="*" element={<NotFound />} />
       </Route>
+
+      {/* 404 */}
+      <Route path="*" element={<NotFound />} />
     </Routes>
   )
 }

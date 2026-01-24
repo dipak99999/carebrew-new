@@ -1,5 +1,5 @@
-import { Injectable, Inject } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
+import { Injectable } from '@nestjs/common';
+import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { AdminUser } from '../auth/entities/admin-user.entity';
 import { AuditService } from '../audit/audit.service';
@@ -10,7 +10,7 @@ export class AnalyticsService {
   constructor(
     @InjectRepository(AdminUser)
     private readonly adminUserRepository: Repository<AdminUser>,
-    @Inject('PATIENT_PORTAL_DB')
+    @InjectDataSource('patientPortal')
     private readonly patientPortalDb: DataSource,
     private readonly auditService: AuditService,
   ) {}

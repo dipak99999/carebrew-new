@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { cn, formatDate, getRelativeTime } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,152 +15,79 @@ import {
 } from '@/components/ui/select'
 import {
   Search,
-  Filter,
   Users,
   Clock,
   CheckCircle,
   AlertCircle,
-  ChevronRight,
   FileText,
   MessageSquare,
   Globe,
   Calendar,
-  Shield,
+  Loader2,
 } from 'lucide-react'
+import { useCases, useCaseStats } from '@/hooks/useCases'
 
-type CaseStatus = 'new' | 'reviewing' | 'active' | 'completed' | 'on_hold'
-type Urgency = 'high' | 'medium' | 'low'
-
-interface PatientCase {
-  id: string
-  patientName: string
-  country: string
-  procedure: string
-  status: CaseStatus
-  urgency: Urgency
-  createdAt: string
-  lastActivity: string
-  hasRecords: boolean
-  recordsCount: number
-  unreadMessages: number
-}
-
-const mockCases: PatientCase[] = [
-  {
-    id: '1',
-    patientName: 'John Smith',
-    country: 'United States',
-    procedure: 'Cardiac Bypass Surgery',
-    status: 'active',
-    urgency: 'high',
-    createdAt: '2024-01-10',
-    lastActivity: '2024-01-16T14:30:00',
-    hasRecords: true,
-    recordsCount: 12,
-    unreadMessages: 2,
-  },
-  {
-    id: '2',
-    patientName: 'Emma Wilson',
-    country: 'United States',
-    procedure: 'Cardiac Bypass Surgery',
-    status: 'new',
-    urgency: 'high',
-    createdAt: '2024-01-16',
-    lastActivity: '2024-01-16T08:30:00',
-    hasRecords: true,
-    recordsCount: 5,
-    unreadMessages: 0,
-  },
-  {
-    id: '3',
-    patientName: 'David Brown',
-    country: 'United Kingdom',
-    procedure: 'Angioplasty',
-    status: 'new',
-    urgency: 'medium',
-    createdAt: '2024-01-16',
-    lastActivity: '2024-01-16T06:15:00',
-    hasRecords: true,
-    recordsCount: 8,
-    unreadMessages: 1,
-  },
-  {
-    id: '4',
-    patientName: 'Lisa Anderson',
-    country: 'Australia',
-    procedure: 'Heart Valve Replacement',
-    status: 'reviewing',
-    urgency: 'medium',
-    createdAt: '2024-01-14',
-    lastActivity: '2024-01-15T22:00:00',
-    hasRecords: false,
-    recordsCount: 0,
-    unreadMessages: 0,
-  },
-  {
-    id: '5',
-    patientName: 'Michael Chen',
-    country: 'Canada',
-    procedure: 'Coronary Stent Placement',
-    status: 'active',
-    urgency: 'medium',
-    createdAt: '2024-01-08',
-    lastActivity: '2024-01-15T10:00:00',
-    hasRecords: true,
-    recordsCount: 15,
-    unreadMessages: 0,
-  },
-  {
-    id: '6',
-    patientName: 'Sarah Johnson',
-    country: 'Germany',
-    procedure: 'Pacemaker Implantation',
-    status: 'completed',
-    urgency: 'low',
-    createdAt: '2023-12-20',
-    lastActivity: '2024-01-12T16:00:00',
-    hasRecords: true,
-    recordsCount: 22,
-    unreadMessages: 0,
-  },
-]
-
-const statusConfig = {
+const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
   new: { label: 'New Request', color: 'info', icon: Clock },
-  reviewing: { label: 'Under Review', color: 'warning', icon: FileText },
-  active: { label: 'Active', color: 'success', icon: CheckCircle },
+  under_review: { label: 'Under Review', color: 'warning', icon: FileText },
+  in_progress: { label: 'Active', color: 'success', icon: CheckCircle },
   completed: { label: 'Completed', color: 'secondary', icon: CheckCircle },
   on_hold: { label: 'On Hold', color: 'destructive', icon: AlertCircle },
+  cancelled: { label: 'Cancelled', color: 'destructive', icon: AlertCircle },
 }
 
-const urgencyConfig = {
+const urgencyConfig: Record<string, { label: string; color: string }> = {
   high: { label: 'High', color: 'destructive' },
   medium: { label: 'Medium', color: 'warning' },
   low: { label: 'Low', color: 'secondary' },
 }
 
 export default function PatientCases() {
-  const [searchQuery, setSearchQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState<string>('all')
-  const [urgencyFilter, setUrgencyFilter] = useState<string>('all')
+  const location = useLocation()
+  const isNewCasesRoute = location.pathname === '/cases/new'
 
-  const filteredCases = mockCases.filter((c) => {
-    const matchesSearch =
-      c.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.procedure.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesStatus = statusFilter === 'all' || c.status === statusFilter
-    const matchesUrgency = urgencyFilter === 'all' || c.urgency === urgencyFilter
-    return matchesSearch && matchesStatus && matchesUrgency
+  const [searchQuery, setSearchQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState<string>(isNewCasesRoute ? 'new' : 'all')
+  const [urgencyFilter, setUrgencyFilter] = useState<string>('all')
+  const [activeTab, setActiveTab] = useState(isNewCasesRoute ? 'new' : 'all')
+
+  // Fetch cases from API
+  const { data: casesData, isLoading, error } = useCases({
+    status: statusFilter === 'all' ? undefined : statusFilter,
+    urgency: urgencyFilter === 'all' ? undefined : urgencyFilter,
+    search: searchQuery || undefined,
+    limit: 50,
   })
 
-  const newCases = filteredCases.filter((c) => c.status === 'new')
-  const activeCases = filteredCases.filter((c) => c.status === 'active' || c.status === 'reviewing')
-  const completedCases = filteredCases.filter((c) => c.status === 'completed')
+  // Fetch case statistics
+  const { data: statsData } = useCaseStats()
 
-  const CaseCard = ({ caseData }: { caseData: PatientCase }) => {
-    const status = statusConfig[caseData.status]
-    const urgency = urgencyConfig[caseData.urgency]
+  const cases = casesData?.data || []
+
+  // Filter cases based on active tab
+  const filteredCases = cases.filter((c: any) => {
+    if (activeTab === 'all') return true
+    if (activeTab === 'new') return c.status === 'new'
+    if (activeTab === 'active') return c.status === 'in_progress' || c.status === 'under_review'
+    if (activeTab === 'completed') return c.status === 'completed'
+    return true
+  })
+
+  const newCases = cases.filter((c: any) => c.status === 'new')
+  const activeCases = cases.filter((c: any) => c.status === 'in_progress' || c.status === 'under_review')
+  const completedCases = cases.filter((c: any) => c.status === 'completed')
+
+  // Stats from API or calculated
+  const stats = {
+    new: statsData?.newCases || newCases.length,
+    underReview: statsData?.underReview || cases.filter((c: any) => c.status === 'under_review').length,
+    active: statsData?.activeCases || cases.filter((c: any) => c.status === 'in_progress').length,
+    completed: statsData?.completedCases || completedCases.length,
+  }
+
+  const CaseCard = ({ caseData }: { caseData: any }) => {
+    const status = statusConfig[caseData.status] || statusConfig.new
+    const urgency = urgencyConfig[caseData.urgency] || urgencyConfig.medium
     const StatusIcon = status.icon
 
     return (
@@ -171,7 +98,7 @@ export default function PatientCases() {
         <div className="flex items-start gap-4">
           <Avatar className="h-12 w-12">
             <AvatarFallback>
-              {caseData.patientName.split(' ').map((n) => n[0]).join('')}
+              {caseData.patientName?.split(' ').map((n: string) => n[0]).join('') || 'PT'}
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
@@ -185,17 +112,19 @@ export default function PatientCases() {
                 {status.label}
               </Badge>
             </div>
-            <p className="text-sm text-muted-foreground truncate">{caseData.procedure}</p>
+            <p className="text-sm text-muted-foreground truncate">
+              {caseData.caseTitle || caseData.chiefComplaint || 'No description'}
+            </p>
             <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
               <span className="flex items-center gap-1">
                 <Globe className="h-3 w-3" />
-                {caseData.country}
+                {caseData.patientCountry || 'Unknown'}
               </span>
               <span className="flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
                 {formatDate(caseData.createdAt)}
               </span>
-              {caseData.hasRecords && (
+              {caseData.recordsCount > 0 && (
                 <span className="flex items-center gap-1">
                   <FileText className="h-3 w-3" />
                   {caseData.recordsCount} records
@@ -205,7 +134,7 @@ export default function PatientCases() {
           </div>
           <div className="flex flex-col items-end gap-2">
             <span className="text-xs text-muted-foreground">
-              {getRelativeTime(caseData.lastActivity)}
+              {getRelativeTime(caseData.updatedAt || caseData.createdAt)}
             </span>
             <div className="flex items-center gap-2">
               {caseData.unreadMessages > 0 && (
@@ -214,7 +143,7 @@ export default function PatientCases() {
                   {caseData.unreadMessages}
                 </Badge>
               )}
-              {!caseData.hasRecords && (
+              {caseData.recordsCount === 0 && (
                 <Badge variant="warning" className="gap-1">
                   <AlertCircle className="h-3 w-3" />
                   No Records
@@ -224,6 +153,17 @@ export default function PatientCases() {
           </div>
         </div>
       </Link>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[60vh]">
+        <AlertCircle className="h-12 w-12 text-destructive mb-4" />
+        <h3 className="text-lg font-semibold mb-2">Failed to load cases</h3>
+        <p className="text-muted-foreground mb-4">Please try again later</p>
+        <Button onClick={() => window.location.reload()}>Retry</Button>
+      </div>
     )
   }
 
@@ -245,7 +185,7 @@ export default function PatientCases() {
               <Clock className="h-5 w-5 text-info" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{mockCases.filter((c) => c.status === 'new').length}</p>
+              <p className="text-2xl font-bold">{stats.new}</p>
               <p className="text-sm text-muted-foreground">New Requests</p>
             </div>
           </div>
@@ -256,7 +196,7 @@ export default function PatientCases() {
               <FileText className="h-5 w-5 text-warning" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{mockCases.filter((c) => c.status === 'reviewing').length}</p>
+              <p className="text-2xl font-bold">{stats.underReview}</p>
               <p className="text-sm text-muted-foreground">Under Review</p>
             </div>
           </div>
@@ -267,7 +207,7 @@ export default function PatientCases() {
               <Users className="h-5 w-5 text-success" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{mockCases.filter((c) => c.status === 'active').length}</p>
+              <p className="text-2xl font-bold">{stats.active}</p>
               <p className="text-sm text-muted-foreground">Active Cases</p>
             </div>
           </div>
@@ -278,7 +218,7 @@ export default function PatientCases() {
               <CheckCircle className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{mockCases.filter((c) => c.status === 'completed').length}</p>
+              <p className="text-2xl font-bold">{stats.completed}</p>
               <p className="text-sm text-muted-foreground">Completed</p>
             </div>
           </div>
@@ -304,8 +244,8 @@ export default function PatientCases() {
           <SelectContent>
             <SelectItem value="all">All Status</SelectItem>
             <SelectItem value="new">New Requests</SelectItem>
-            <SelectItem value="reviewing">Under Review</SelectItem>
-            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="under_review">Under Review</SelectItem>
+            <SelectItem value="in_progress">Active</SelectItem>
             <SelectItem value="completed">Completed</SelectItem>
           </SelectContent>
         </Select>
@@ -323,11 +263,11 @@ export default function PatientCases() {
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="all">
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="all">
             All Cases
-            <Badge variant="secondary" className="ml-2 h-5 px-1.5">{filteredCases.length}</Badge>
+            <Badge variant="secondary" className="ml-2 h-5 px-1.5">{cases.length}</Badge>
           </TabsTrigger>
           <TabsTrigger value="new">
             New Requests
@@ -344,51 +284,59 @@ export default function PatientCases() {
           <TabsTrigger value="completed">Completed</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="all" className="space-y-4 mt-6">
-          {filteredCases.length === 0 ? (
-            <div className="card-dashboard p-12 text-center">
-              <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No cases found</h3>
-              <p className="text-muted-foreground">Try adjusting your search or filters</p>
-            </div>
-          ) : (
-            filteredCases.map((c) => <CaseCard key={c.id} caseData={c} />)
-          )}
-        </TabsContent>
+        {isLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        ) : (
+          <>
+            <TabsContent value="all" className="space-y-4 mt-6">
+              {filteredCases.length === 0 ? (
+                <div className="card-dashboard p-12 text-center">
+                  <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">No cases found</h3>
+                  <p className="text-muted-foreground">Try adjusting your search or filters</p>
+                </div>
+              ) : (
+                filteredCases.map((c: any) => <CaseCard key={c.id} caseData={c} />)
+              )}
+            </TabsContent>
 
-        <TabsContent value="new" className="space-y-4 mt-6">
-          {newCases.length === 0 ? (
-            <div className="card-dashboard p-12 text-center">
-              <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No new requests</h3>
-              <p className="text-muted-foreground">All caught up!</p>
-            </div>
-          ) : (
-            newCases.map((c) => <CaseCard key={c.id} caseData={c} />)
-          )}
-        </TabsContent>
+            <TabsContent value="new" className="space-y-4 mt-6">
+              {newCases.length === 0 ? (
+                <div className="card-dashboard p-12 text-center">
+                  <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">No new requests</h3>
+                  <p className="text-muted-foreground">All caught up!</p>
+                </div>
+              ) : (
+                newCases.map((c: any) => <CaseCard key={c.id} caseData={c} />)
+              )}
+            </TabsContent>
 
-        <TabsContent value="active" className="space-y-4 mt-6">
-          {activeCases.length === 0 ? (
-            <div className="card-dashboard p-12 text-center">
-              <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No active cases</h3>
-            </div>
-          ) : (
-            activeCases.map((c) => <CaseCard key={c.id} caseData={c} />)
-          )}
-        </TabsContent>
+            <TabsContent value="active" className="space-y-4 mt-6">
+              {activeCases.length === 0 ? (
+                <div className="card-dashboard p-12 text-center">
+                  <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">No active cases</h3>
+                </div>
+              ) : (
+                activeCases.map((c: any) => <CaseCard key={c.id} caseData={c} />)
+              )}
+            </TabsContent>
 
-        <TabsContent value="completed" className="space-y-4 mt-6">
-          {completedCases.length === 0 ? (
-            <div className="card-dashboard p-12 text-center">
-              <CheckCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No completed cases yet</h3>
-            </div>
-          ) : (
-            completedCases.map((c) => <CaseCard key={c.id} caseData={c} />)
-          )}
-        </TabsContent>
+            <TabsContent value="completed" className="space-y-4 mt-6">
+              {completedCases.length === 0 ? (
+                <div className="card-dashboard p-12 text-center">
+                  <CheckCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">No completed cases yet</h3>
+                </div>
+              ) : (
+                completedCases.map((c: any) => <CaseCard key={c.id} caseData={c} />)
+              )}
+            </TabsContent>
+          </>
+        )}
       </Tabs>
     </div>
   )

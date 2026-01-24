@@ -35,7 +35,7 @@ export class AlertRule {
   @Column({ default: true })
   isActive: boolean;
 
-  @Column('jsonb')
+  @Column('json')
   triggerCondition: {
     field: string;
     operator: string;
@@ -45,10 +45,10 @@ export class AlertRule {
   @Column({ type: 'int', nullable: true })
   triggerDays: number;
 
-  @Column('jsonb')
+  @Column('json')
   notifyRoles: string[];
 
-  @Column('jsonb')
+  @Column('json')
   notifyUsers: string[];
 
   @Column('text')

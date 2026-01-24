@@ -15,16 +15,16 @@ export enum UserStatus {
 @Index(['employeeId'], { unique: true })
 export class User extends BaseEntity {
   // Personal Information
-  @Column({ name: 'first_name', length: 100 })
+  @Column({ name: 'first_name', type: 'varchar', length: 100 })
   firstName: string;
 
-  @Column({ name: 'last_name', length: 100 })
+  @Column({ name: 'last_name', type: 'varchar', length: 100 })
   lastName: string;
 
-  @Column({ unique: true, length: 255 })
+  @Column({ type: 'varchar', unique: true, length: 255 })
   email: string;
 
-  @Column({ nullable: true, unique: true, length: 20 })
+  @Column({ type: 'varchar', nullable: true, unique: true, length: 20 })
   phone: string | null;
 
   @Column({ type: 'text' })
@@ -32,23 +32,23 @@ export class User extends BaseEntity {
   password: string;
 
   // Employment Details
-  @Column({ name: 'employee_id', unique: true, length: 50, nullable: true })
+  @Column({ name: 'employee_id', type: 'varchar', unique: true, length: 50, nullable: true })
   employeeId: string | null;
 
-  @Column({ length: 100, nullable: true })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   department: string | null;
 
-  @Column({ length: 100, nullable: true })
+  @Column({ type: 'varchar', length: 100, nullable: true })
   designation: string | null;
 
-  @Column({ length: 255, nullable: true })
+  @Column({ type: 'varchar', length: 255, nullable: true })
   specialization: string | null; // For doctors
 
-  @Column({ name: 'license_number', length: 100, nullable: true })
+  @Column({ name: 'license_number', type: 'varchar', length: 100, nullable: true })
   licenseNumber: string | null; // For doctors
 
   // Role & Permissions
-  @Column({ name: 'role_id' })
+  @Column({ name: 'role_id', type: 'uuid' })
   roleId: string;
 
   @ManyToOne(() => Role, { eager: true, onDelete: 'RESTRICT' })
@@ -79,7 +79,7 @@ export class User extends BaseEntity {
   @Exclude()
   twoFactorSecret: string | null;
 
-  @Column({ name: 'login_otp', length: 6, nullable: true })
+  @Column({ name: 'login_otp', type: 'varchar', length: 6, nullable: true })
   @Exclude()
   loginOtp: string | null;
 
@@ -100,10 +100,10 @@ export class User extends BaseEntity {
   @Exclude()
   avatar: string | null; // Base64 or URL
 
-  @Column({ name: 'preferred_language', length: 10, default: 'en' })
+  @Column({ name: 'preferred_language', type: 'varchar', length: 10, default: 'en' })
   preferredLanguage: string;
 
-  @Column({ length: 50, default: 'UTC' })
+  @Column({ type: 'varchar', length: 50, default: 'UTC' })
   timezone: string;
 
   // Status & Settings
