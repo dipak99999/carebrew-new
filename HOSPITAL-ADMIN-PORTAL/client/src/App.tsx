@@ -4,6 +4,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 
 // Auth
 import Login from '@/pages/Login'
+import Register from '@/pages/Register'
 
 // Dashboard
 import Dashboard from '@/pages/Dashboard'
@@ -69,6 +70,7 @@ function App() {
     <Routes>
       {/* Public Routes */}
       <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
 
       {/* Protected Routes */}
       <Route

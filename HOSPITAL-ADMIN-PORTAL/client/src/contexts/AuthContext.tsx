@@ -24,6 +24,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  sendOtp: (email: string) => Promise<{ message: string; otp?: string }>;
+  verifyOtp: (email: string, otp: string) => Promise<void>;
   logout: () => void;
   refetchUser: () => Promise<void>;
 }
@@ -84,6 +86,39 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  // Send OTP function
+  const sendOtp = async (email: string): Promise<{ message: string; otp?: string }> => {
+    try {
+      const response = await apiClient.post<ApiResponse<{ message: string; otp?: string }>>('/auth/send-otp', { email });
+      return response.data.data;
+    } catch (error) {
+      const errorMessage = handleApiError(error);
+      throw new Error(errorMessage);
+    }
+  };
+
+  // Verify OTP function
+  const verifyOtp = async (email: string, otp: string) => {
+    try {
+      const response = await apiClient.post<ApiResponse<{
+        user: User;
+        accessToken: string;
+        refreshToken: string;
+      }>>('/auth/verify-otp', { email, otp });
+
+      const { user, accessToken, refreshToken } = response.data.data;
+
+      // Store tokens
+      tokenManager.setTokens(accessToken, refreshToken);
+
+      // Set user
+      setUser(user);
+    } catch (error) {
+      const errorMessage = handleApiError(error);
+      throw new Error(errorMessage);
+    }
+  };
+
   // Logout function
   const logout = () => {
     tokenManager.clearTokens();
@@ -106,6 +141,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     isAuthenticated: !!user,
     isLoading,
     login,
+    sendOtp,
+    verifyOtp,
     logout,
     refetchUser,
   };

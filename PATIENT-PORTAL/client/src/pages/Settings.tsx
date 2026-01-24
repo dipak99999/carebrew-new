@@ -33,6 +33,42 @@ interface SettingToggle {
   enabled: boolean
 }
 
+// Custom Switch Component
+const Switch = ({
+  checked,
+  onChange,
+  size = 'default'
+}: {
+  checked: boolean
+  onChange: () => void
+  size?: 'default' | 'small'
+}) => {
+  const isSmall = size === 'small'
+
+  return (
+    <button
+      role="switch"
+      aria-checked={checked}
+      onClick={onChange}
+      className={cn(
+        'relative inline-flex shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+        isSmall ? 'h-5 w-9' : 'h-6 w-11',
+        checked ? 'bg-primary' : 'bg-muted-foreground/30'
+      )}
+    >
+      <span
+        className={cn(
+          'pointer-events-none inline-block rounded-full bg-white shadow-lg ring-0 transition-transform duration-200 ease-in-out',
+          isSmall ? 'h-4 w-4' : 'h-5 w-5',
+          checked
+            ? isSmall ? 'translate-x-4' : 'translate-x-5'
+            : 'translate-x-0'
+        )}
+      />
+    </button>
+  )
+}
+
 const notificationSettings: SettingToggle[] = [
   { id: 'appointments', enabled: true },
   { id: 'medications', enabled: true },
@@ -89,7 +125,6 @@ export default function Settings() {
       setLoading(true)
       const prefs = await notificationsService.getPreferences()
 
-      // Update notification settings from backend
       if (prefs) {
         const updatedNotifications = notifications.map(n => ({
           ...n,
@@ -98,7 +133,6 @@ export default function Settings() {
         setNotifications(updatedNotifications)
       }
 
-      // Load other preferences from localStorage
       const savedLanguage = localStorage.getItem('language')
       const savedCurrency = localStorage.getItem('currency')
       const savedSound = localStorage.getItem('soundEnabled')
@@ -129,7 +163,6 @@ export default function Settings() {
     const setting = notifications.find(n => n.id === id)
     const newEnabled = !setting?.enabled
 
-    // For appointments and medications, open the reminder modal when enabling
     if ((id === 'appointments' || id === 'medications') && newEnabled) {
       setReminderType(id === 'appointments' ? ReminderType.APPOINTMENT : ReminderType.MEDICATION)
       setShowReminderModal(true)
@@ -140,7 +173,6 @@ export default function Settings() {
     )
     setNotifications(updatedNotifications)
 
-    // Save to backend
     try {
       const prefsToSave = updatedNotifications.reduce((acc, n) => ({
         ...acc,
@@ -149,7 +181,6 @@ export default function Settings() {
 
       await notificationsService.updatePreferences(prefsToSave)
 
-      // Also update reminder preferences
       if (id === 'appointments' || id === 'medications') {
         await remindersService.updatePreferences({
           [id]: newEnabled
@@ -263,156 +294,164 @@ export default function Settings() {
       </div>
 
       {/* Notifications */}
-      <div className="card-dashboard p-6">
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-          <Bell className="h-5 w-5 text-primary" />
+      <div className="card-dashboard p-6 rounded-xl">
+        <h2 className="text-lg font-semibold mb-6 flex items-center gap-2">
+          <div className="p-2 rounded-lg bg-primary/10">
+            <Bell className="h-5 w-5 text-primary" />
+          </div>
           Notifications
         </h2>
-        <div className="space-y-4">
+
+        <div className="space-y-1">
           {[
-            { id: 'appointments', label: 'Appointment Reminders', icon: Clock, hasReminder: true },
-            { id: 'medications', label: 'Medication Reminders', icon: Pill, hasReminder: true },
-            { id: 'messages', label: 'New Messages', icon: MessageSquare, hasReminder: false },
-            { id: 'billing', label: 'Billing Updates', icon: DollarSign, hasReminder: false },
-            { id: 'marketing', label: 'News & Promotions', icon: Mail, hasReminder: false },
-          ].map((item) => {
+            { id: 'appointments', label: 'Appointment Reminders', description: 'Get notified about upcoming appointments', icon: Clock, hasReminder: true },
+            { id: 'medications', label: 'Medication Reminders', description: 'Never miss your medication schedule', icon: Pill, hasReminder: true },
+            { id: 'messages', label: 'New Messages', description: 'Notifications for new messages from providers', icon: MessageSquare, hasReminder: false },
+            { id: 'billing', label: 'Billing Updates', description: 'Invoice and payment notifications', icon: DollarSign, hasReminder: false },
+            { id: 'marketing', label: 'News & Promotions', description: 'Updates about new features and offers', icon: Mail, hasReminder: false },
+          ].map((item, index) => {
             const Icon = item.icon
             const setting = notifications.find((n) => n.id === item.id)
             return (
-              <div key={item.id} className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Icon className="h-5 w-5 text-muted-foreground" />
+              <div
+                key={item.id}
+                className={cn(
+                  "flex items-center justify-between py-4 px-3 rounded-lg hover:bg-muted/50 transition-colors",
+                  index !== 4 && "border-b border-border/50"
+                )}
+              >
+                <div className="flex items-center gap-4">
+                  <div className={cn(
+                    "p-2.5 rounded-lg",
+                    setting?.enabled ? "bg-primary/10" : "bg-muted"
+                  )}>
+                    <Icon className={cn(
+                      "h-5 w-5",
+                      setting?.enabled ? "text-primary" : "text-muted-foreground"
+                    )} />
+                  </div>
                   <div>
-                    <span>{item.label}</span>
-                    {item.hasReminder && setting?.enabled && (
-                      <p className="text-xs text-muted-foreground">Email reminders enabled</p>
-                    )}
+                    <p className="font-medium">{item.label}</p>
+                    <p className="text-sm text-muted-foreground">{item.description}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-3">
                   {item.hasReminder && setting?.enabled && (
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
-                      className="h-8 px-2"
+                      className="h-8 px-3 text-xs"
                       onClick={() => {
                         setReminderType(item.id === 'appointments' ? ReminderType.APPOINTMENT : ReminderType.MEDICATION)
                         setShowReminderModal(true)
                       }}
                     >
-                      <Plus className="h-4 w-4" />
+                      <Plus className="h-3.5 w-3.5 mr-1" />
+                      Add
                     </Button>
                   )}
-                  <button
-                    onClick={() => toggleNotification(item.id)}
-                    className={cn(
-                      'w-12 h-6 rounded-full transition-colors relative',
-                      setting?.enabled ? 'bg-primary' : 'bg-muted'
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'absolute top-1 w-4 h-4 rounded-full bg-white transition-transform',
-                        setting?.enabled ? 'translate-x-7' : 'translate-x-1'
-                      )}
-                    />
-                  </button>
+                  <Switch
+                    checked={setting?.enabled || false}
+                    onChange={() => toggleNotification(item.id)}
+                  />
                 </div>
               </div>
             )
           })}
         </div>
 
-        <div className="mt-6 pt-6 border-t space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Volume2 className="h-5 w-5 text-muted-foreground" />
-              <span>Sound</span>
+        {/* Sound & Vibration */}
+        <div className="mt-6 pt-6 border-t border-border/50">
+          <p className="text-sm font-medium text-muted-foreground mb-4 px-3">Alert Preferences</p>
+          <div className="space-y-1">
+            <div className="flex items-center justify-between py-3 px-3 rounded-lg hover:bg-muted/50 transition-colors">
+              <div className="flex items-center gap-4">
+                <div className={cn(
+                  "p-2.5 rounded-lg",
+                  soundEnabled ? "bg-primary/10" : "bg-muted"
+                )}>
+                  <Volume2 className={cn(
+                    "h-5 w-5",
+                    soundEnabled ? "text-primary" : "text-muted-foreground"
+                  )} />
+                </div>
+                <div>
+                  <p className="font-medium">Sound</p>
+                  <p className="text-sm text-muted-foreground">Play sound for notifications</p>
+                </div>
+              </div>
+              <Switch checked={soundEnabled} onChange={handleSoundToggle} />
             </div>
-            <button
-              onClick={handleSoundToggle}
-              className={cn(
-                'w-12 h-6 rounded-full transition-colors relative',
-                soundEnabled ? 'bg-primary' : 'bg-muted'
-              )}
-            >
-              <span
-                className={cn(
-                  'absolute top-1 w-4 h-4 rounded-full bg-white transition-transform',
-                  soundEnabled ? 'translate-x-7' : 'translate-x-1'
-                )}
-              />
-            </button>
-          </div>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Vibrate className="h-5 w-5 text-muted-foreground" />
-              <span>Vibration</span>
+            <div className="flex items-center justify-between py-3 px-3 rounded-lg hover:bg-muted/50 transition-colors">
+              <div className="flex items-center gap-4">
+                <div className={cn(
+                  "p-2.5 rounded-lg",
+                  vibrationEnabled ? "bg-primary/10" : "bg-muted"
+                )}>
+                  <Vibrate className={cn(
+                    "h-5 w-5",
+                    vibrationEnabled ? "text-primary" : "text-muted-foreground"
+                  )} />
+                </div>
+                <div>
+                  <p className="font-medium">Vibration</p>
+                  <p className="text-sm text-muted-foreground">Vibrate for notifications</p>
+                </div>
+              </div>
+              <Switch checked={vibrationEnabled} onChange={handleVibrationToggle} />
             </div>
-            <button
-              onClick={handleVibrationToggle}
-              className={cn(
-                'w-12 h-6 rounded-full transition-colors relative',
-                vibrationEnabled ? 'bg-primary' : 'bg-muted'
-              )}
-            >
-              <span
-                className={cn(
-                  'absolute top-1 w-4 h-4 rounded-full bg-white transition-transform',
-                  vibrationEnabled ? 'translate-x-7' : 'translate-x-1'
-                )}
-              />
-            </button>
           </div>
         </div>
       </div>
 
       {/* Upcoming Reminders */}
       {upcomingReminders.length > 0 && (
-        <div className="card-dashboard p-6">
+        <div className="card-dashboard p-6 rounded-xl">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-            <Calendar className="h-5 w-5 text-primary" />
+            <div className="p-2 rounded-lg bg-primary/10">
+              <Calendar className="h-5 w-5 text-primary" />
+            </div>
             Upcoming Reminders
           </h2>
           <div className="space-y-3">
             {upcomingReminders.map((reminder) => (
               <div
                 key={reminder.id}
-                className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
+                className="flex items-center justify-between p-4 bg-muted/30 rounded-xl border border-border/50"
               >
-                <div className="flex items-center gap-3">
-                  {reminder.type === ReminderType.APPOINTMENT ? (
-                    <Clock className="h-5 w-5 text-primary" />
-                  ) : (
-                    <Pill className="h-5 w-5 text-primary" />
-                  )}
+                <div className="flex items-center gap-4">
+                  <div className={cn(
+                    "p-2.5 rounded-lg",
+                    reminder.isEnabled ? "bg-primary/10" : "bg-muted"
+                  )}>
+                    {reminder.type === ReminderType.APPOINTMENT ? (
+                      <Clock className={cn("h-5 w-5", reminder.isEnabled ? "text-primary" : "text-muted-foreground")} />
+                    ) : (
+                      <Pill className={cn("h-5 w-5", reminder.isEnabled ? "text-primary" : "text-muted-foreground")} />
+                    )}
+                  </div>
                   <div>
-                    <p className="font-medium text-sm">{reminder.title}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="font-medium">{reminder.title}</p>
+                    <p className="text-sm text-muted-foreground">
                       {formatDate(reminder.scheduledAt)}
-                      {reminder.isRecurring && ` (${reminder.recurrencePattern})`}
+                      {reminder.isRecurring && (
+                        <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-primary/10 text-primary">
+                          {reminder.recurrencePattern}
+                        </span>
+                      )}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handleToggleReminder(reminder.id)}
-                    className={cn(
-                      'w-10 h-5 rounded-full transition-colors relative',
-                      reminder.isEnabled ? 'bg-primary' : 'bg-muted'
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'absolute top-0.5 w-4 h-4 rounded-full bg-white transition-transform',
-                        reminder.isEnabled ? 'translate-x-5' : 'translate-x-0.5'
-                      )}
-                    />
-                  </button>
+                <div className="flex items-center gap-3">
+                  <Switch
+                    checked={reminder.isEnabled}
+                    onChange={() => handleToggleReminder(reminder.id)}
+                    size="small"
+                  />
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                    className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                     onClick={() => handleDeleteReminder(reminder.id)}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -425,48 +464,50 @@ export default function Settings() {
       )}
 
       {/* Language & Region */}
-      <div className="card-dashboard p-6">
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-          <Globe className="h-5 w-5 text-primary" />
+      <div className="card-dashboard p-6 rounded-xl">
+        <h2 className="text-lg font-semibold mb-6 flex items-center gap-2">
+          <div className="p-2 rounded-lg bg-primary/10">
+            <Globe className="h-5 w-5 text-primary" />
+          </div>
           Language & Region
         </h2>
-        <div className="space-y-4">
+        <div className="space-y-6">
           <div>
-            <label className="text-sm font-medium text-muted-foreground">Language</label>
-            <div className="grid grid-cols-3 gap-2 mt-2">
+            <label className="text-sm font-medium text-muted-foreground mb-3 block">Language</label>
+            <div className="grid grid-cols-3 gap-3">
               {languages.slice(0, 6).map((lang) => (
                 <button
                   key={lang.code}
                   onClick={() => handleLanguageChange(lang.code)}
                   className={cn(
-                    'p-2 rounded-lg border text-sm text-center transition-colors',
+                    'p-3 rounded-xl border-2 text-sm text-center transition-all duration-200',
                     selectedLanguage === lang.code
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border hover:border-primary/50'
+                      ? 'border-primary bg-primary/5 shadow-sm'
+                      : 'border-border hover:border-primary/50 hover:bg-muted/50'
                   )}
                 >
-                  <p className="font-medium">{lang.native}</p>
-                  <p className="text-xs text-muted-foreground">{lang.name}</p>
+                  <p className="font-semibold">{lang.native}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{lang.name}</p>
                 </button>
               ))}
             </div>
           </div>
           <div>
-            <label className="text-sm font-medium text-muted-foreground">Currency</label>
-            <div className="grid grid-cols-5 gap-2 mt-2">
+            <label className="text-sm font-medium text-muted-foreground mb-3 block">Currency</label>
+            <div className="grid grid-cols-5 gap-3">
               {currencies.map((curr) => (
                 <button
                   key={curr.code}
                   onClick={() => handleCurrencyChange(curr.code)}
                   className={cn(
-                    'p-2 rounded-lg border text-center transition-colors',
+                    'p-3 rounded-xl border-2 text-center transition-all duration-200',
                     selectedCurrency === curr.code
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border hover:border-primary/50'
+                      ? 'border-primary bg-primary/5 shadow-sm'
+                      : 'border-border hover:border-primary/50 hover:bg-muted/50'
                   )}
                 >
-                  <p className="text-lg font-bold">{curr.symbol}</p>
-                  <p className="text-xs text-muted-foreground">{curr.code}</p>
+                  <p className="text-xl font-bold">{curr.symbol}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{curr.code}</p>
                 </button>
               ))}
             </div>
@@ -475,12 +516,12 @@ export default function Settings() {
       </div>
 
       {/* Quick Links */}
-      <div className="card-dashboard divide-y divide-border">
+      <div className="card-dashboard rounded-xl overflow-hidden">
         <Link
           to="/settings/security"
-          className="flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors"
+          className="flex items-center gap-4 p-4 hover:bg-muted/50 transition-colors border-b border-border/50"
         >
-          <div className="p-2 rounded-lg bg-primary/10">
+          <div className="p-2.5 rounded-lg bg-primary/10">
             <Lock className="h-5 w-5 text-primary" />
           </div>
           <div className="flex-1">
@@ -491,9 +532,9 @@ export default function Settings() {
         </Link>
         <a
           href="#"
-          className="flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors"
+          className="flex items-center gap-4 p-4 hover:bg-muted/50 transition-colors border-b border-border/50"
         >
-          <div className="p-2 rounded-lg bg-muted">
+          <div className="p-2.5 rounded-lg bg-muted">
             <HelpCircle className="h-5 w-5 text-muted-foreground" />
           </div>
           <div className="flex-1">
@@ -504,9 +545,9 @@ export default function Settings() {
         </a>
         <a
           href="#"
-          className="flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors"
+          className="flex items-center gap-4 p-4 hover:bg-muted/50 transition-colors"
         >
-          <div className="p-2 rounded-lg bg-muted">
+          <div className="p-2.5 rounded-lg bg-muted">
             <FileText className="h-5 w-5 text-muted-foreground" />
           </div>
           <div className="flex-1">
@@ -518,19 +559,25 @@ export default function Settings() {
       </div>
 
       {/* Danger Zone */}
-      <div className="card-dashboard p-6 border-destructive/30">
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 text-destructive">
-          <AlertCircle className="h-5 w-5" />
-          Danger Zone
+      <div className="card-dashboard p-6 rounded-xl border-destructive/20">
+        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+          <div className="p-2 rounded-lg bg-destructive/10">
+            <AlertCircle className="h-5 w-5 text-destructive" />
+          </div>
+          <span className="text-destructive">Danger Zone</span>
         </h2>
         <div className="space-y-3">
-          <Button variant="outline" className="w-full justify-start gap-2" onClick={handleLogout}>
+          <Button
+            variant="outline"
+            className="w-full justify-start gap-3 h-12"
+            onClick={handleLogout}
+          >
             <LogOut className="h-4 w-4" />
             Sign Out
           </Button>
           <Button
             variant="outline"
-            className="w-full justify-start gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
+            className="w-full justify-start gap-3 h-12 border-destructive/30 text-destructive hover:bg-destructive/10 hover:border-destructive"
           >
             <Trash2 className="h-4 w-4" />
             Delete Account
@@ -539,22 +586,31 @@ export default function Settings() {
       </div>
 
       {/* Version */}
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-sm text-muted-foreground pb-4">
         CareBrew+ Patient Portal v1.0.0
       </p>
 
       {/* Reminder Modal */}
       {showReminderModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-background rounded-xl w-full max-w-md p-6 space-y-4">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-background rounded-2xl w-full max-w-md p-6 space-y-5 shadow-2xl border border-border/50">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold">
-                {reminderType === ReminderType.APPOINTMENT ? 'Appointment Reminder' : 'Medication Reminder'}
-              </h3>
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-lg bg-primary/10">
+                  {reminderType === ReminderType.APPOINTMENT ? (
+                    <Clock className="h-5 w-5 text-primary" />
+                  ) : (
+                    <Pill className="h-5 w-5 text-primary" />
+                  )}
+                </div>
+                <h3 className="text-lg font-semibold">
+                  {reminderType === ReminderType.APPOINTMENT ? 'Appointment Reminder' : 'Medication Reminder'}
+                </h3>
+              </div>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 w-8 p-0"
+                className="h-8 w-8 p-0 rounded-full"
                 onClick={() => setShowReminderModal(false)}
               >
                 <X className="h-4 w-4" />
@@ -563,10 +619,10 @@ export default function Settings() {
 
             <div className="space-y-4">
               <div>
-                <label className="text-sm font-medium">Title *</label>
+                <label className="text-sm font-medium mb-1.5 block">Title *</label>
                 <input
                   type="text"
-                  className="w-full mt-1 px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none"
+                  className="w-full px-4 py-3 bg-muted/50 rounded-xl border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
                   placeholder={reminderType === ReminderType.APPOINTMENT ? 'e.g., Doctor Appointment' : 'e.g., Take Blood Pressure Medicine'}
                   value={reminderForm.title}
                   onChange={(e) => setReminderForm({ ...reminderForm, title: e.target.value })}
@@ -574,9 +630,9 @@ export default function Settings() {
               </div>
 
               <div>
-                <label className="text-sm font-medium">Description</label>
+                <label className="text-sm font-medium mb-1.5 block">Description</label>
                 <textarea
-                  className="w-full mt-1 px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none resize-none"
+                  className="w-full px-4 py-3 bg-muted/50 rounded-xl border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none resize-none transition-all"
                   rows={2}
                   placeholder="Add any notes or instructions..."
                   value={reminderForm.description}
@@ -585,40 +641,31 @@ export default function Settings() {
               </div>
 
               <div>
-                <label className="text-sm font-medium">Reminder Date & Time *</label>
+                <label className="text-sm font-medium mb-1.5 block">Reminder Date & Time *</label>
                 <input
                   type="datetime-local"
-                  className="w-full mt-1 px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none"
+                  className="w-full px-4 py-3 bg-muted/50 rounded-xl border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
                   value={reminderForm.scheduledAt}
                   onChange={(e) => setReminderForm({ ...reminderForm, scheduledAt: e.target.value })}
                 />
               </div>
 
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium">Recurring</span>
+              <div className="flex items-center justify-between py-3 px-4 bg-muted/30 rounded-xl">
+                <div>
+                  <p className="font-medium">Recurring</p>
+                  <p className="text-sm text-muted-foreground">Repeat this reminder</p>
                 </div>
-                <button
-                  onClick={() => setReminderForm({ ...reminderForm, isRecurring: !reminderForm.isRecurring })}
-                  className={cn(
-                    'w-12 h-6 rounded-full transition-colors relative',
-                    reminderForm.isRecurring ? 'bg-primary' : 'bg-muted'
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'absolute top-1 w-4 h-4 rounded-full bg-white transition-transform',
-                      reminderForm.isRecurring ? 'translate-x-7' : 'translate-x-1'
-                    )}
-                  />
-                </button>
+                <Switch
+                  checked={reminderForm.isRecurring}
+                  onChange={() => setReminderForm({ ...reminderForm, isRecurring: !reminderForm.isRecurring })}
+                />
               </div>
 
               {reminderForm.isRecurring && (
                 <div>
-                  <label className="text-sm font-medium">Repeat</label>
+                  <label className="text-sm font-medium mb-1.5 block">Repeat Frequency</label>
                   <select
-                    className="w-full mt-1 px-3 py-2 bg-muted rounded-lg border border-border focus:border-primary focus:outline-none"
+                    className="w-full px-4 py-3 bg-muted/50 rounded-xl border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
                     value={reminderForm.recurrencePattern}
                     onChange={(e) => setReminderForm({ ...reminderForm, recurrencePattern: e.target.value })}
                   >
@@ -630,16 +677,16 @@ export default function Settings() {
               )}
             </div>
 
-            <div className="flex gap-3 pt-4">
+            <div className="flex gap-3 pt-2">
               <Button
                 variant="outline"
-                className="flex-1"
+                className="flex-1 h-12 rounded-xl"
                 onClick={() => setShowReminderModal(false)}
               >
                 Cancel
               </Button>
               <Button
-                className="flex-1"
+                className="flex-1 h-12 rounded-xl"
                 onClick={handleCreateReminder}
               >
                 Create Reminder

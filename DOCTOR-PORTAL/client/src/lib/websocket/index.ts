@@ -1,14 +1,12 @@
 // WebSocket clients
-export { messagesSocket } from './messages.socket';
-export { notificationsSocket } from './notifications.socket';
-export { appointmentsSocket } from './appointments.socket';
+import { messagesSocket } from './messages.socket';
+import { notificationsSocket } from './notifications.socket';
+import { appointmentsSocket } from './appointments.socket';
+
+export { messagesSocket, notificationsSocket, appointmentsSocket };
 
 // Helper to connect all sockets
 export const connectAllSockets = (): void => {
-  const { messagesSocket } = require('./messages.socket');
-  const { notificationsSocket } = require('./notifications.socket');
-  const { appointmentsSocket } = require('./appointments.socket');
-
   messagesSocket.connect();
   notificationsSocket.connect();
   appointmentsSocket.connect();
@@ -16,10 +14,6 @@ export const connectAllSockets = (): void => {
 
 // Helper to disconnect all sockets
 export const disconnectAllSockets = (): void => {
-  const { messagesSocket } = require('./messages.socket');
-  const { notificationsSocket } = require('./notifications.socket');
-  const { appointmentsSocket } = require('./appointments.socket');
-
   messagesSocket.disconnect();
   notificationsSocket.disconnect();
   appointmentsSocket.disconnect();

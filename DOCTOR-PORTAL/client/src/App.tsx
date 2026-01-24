@@ -1,5 +1,10 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
+import { useAuth } from '@/contexts/AuthContext'
+
+// Auth Pages
+import Login from '@/pages/Login'
+import Register from '@/pages/Register'
 
 // Pages
 import Dashboard from '@/pages/Dashboard'
@@ -15,10 +20,34 @@ import Settings from '@/pages/Settings'
 import Notifications from '@/pages/Notifications'
 import NotFound from '@/pages/NotFound'
 
+// Protected Route Component
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0F1D18]">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <>{children}</>;
+}
+
 function App() {
   return (
     <Routes>
-      <Route element={<AppLayout />}>
+      {/* Public Routes */}
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+
+      {/* Protected Routes */}
+      <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
         {/* Dashboard */}
         <Route path="/" element={<Dashboard />} />
         <Route path="/notifications" element={<Notifications />} />

@@ -5,6 +5,7 @@ import { AdminAuthProvider } from './contexts/AdminAuthContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AppLayout } from './components/layout/AppLayout';
 import { Login } from './pages/auth/Login';
+import { Register } from './pages/auth/Register';
 import { Dashboard } from './pages/dashboard/Dashboard';
 import { PatientsList } from './pages/patients/PatientsList';
 import { ProviderApproval } from './pages/providers/ProviderApproval';
@@ -26,6 +27,7 @@ function App() {
           <Toaster position="top-right" richColors />
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
             <Route
               path="/"
               element={

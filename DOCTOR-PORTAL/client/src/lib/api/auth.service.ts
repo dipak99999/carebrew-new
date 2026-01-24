@@ -64,10 +64,27 @@ class AuthService {
   }
 
   /**
+   * Send OTP (alias for requestOtp with enhanced response)
+   */
+  async sendOtp(email: string): Promise<{ message: string; otp?: string }> {
+    const response = await apiClient.post<{ message: string; otp?: string }>('/auth/send-otp', { email });
+    return response.data;
+  }
+
+  /**
    * Login with OTP
    */
   async loginWithOtp(data: LoginOtpDto): Promise<AuthResponse> {
     const response = await apiClient.post<AuthResponse>('/auth/login/otp', data);
+    this.saveTokens(response.data);
+    return response.data;
+  }
+
+  /**
+   * Verify OTP and login
+   */
+  async verifyOtp(email: string, otp: string): Promise<AuthResponse> {
+    const response = await apiClient.post<AuthResponse>('/auth/verify-otp', { email, otp });
     this.saveTokens(response.data);
     return response.data;
   }

@@ -7,6 +7,16 @@ interface AdminAuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  sendOtp: (email: string) => Promise<{ message: string; otp?: string }>;
+  verifyOtp: (email: string, otp: string) => Promise<void>;
+  register: (data: {
+    email: string;
+    password: string;
+    firstName: string;
+    lastName: string;
+    phone?: string;
+    role?: string;
+  }) => Promise<void>;
   logout: () => Promise<void>;
   hasRole: (roles: AdminRole[]) => boolean;
 }
@@ -44,6 +54,31 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     setUser(response.user);
   };
 
+  const sendOtp = async (email: string): Promise<{ message: string; otp?: string }> => {
+    return await authService.sendOTP(email);
+  };
+
+  const verifyOtp = async (email: string, otp: string) => {
+    const response = await authService.verifyOTP(email, otp);
+    authService.setTokens(response.accessToken, response.refreshToken);
+    authService.setUser(response.user);
+    setUser(response.user);
+  };
+
+  const register = async (data: {
+    email: string;
+    password: string;
+    firstName: string;
+    lastName: string;
+    phone?: string;
+    role?: string;
+  }) => {
+    const response = await authService.register(data);
+    authService.setTokens(response.accessToken, response.refreshToken);
+    authService.setUser(response.user);
+    setUser(response.user);
+  };
+
   const logout = async () => {
     try {
       await authService.logout();
@@ -66,6 +101,9 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: !!user,
         isLoading,
         login,
+        sendOtp,
+        verifyOtp,
+        register,
         logout,
         hasRole,
       }}

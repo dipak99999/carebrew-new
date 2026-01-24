@@ -18,6 +18,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  sendOtp: (email: string) => Promise<{ message: string; otp?: string }>;
+  verifyOtp: (email: string, otp: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -71,6 +73,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const sendOtp = async (email: string): Promise<{ message: string; otp?: string }> => {
+    setIsLoading(true);
+    try {
+      const response = await authService.sendOtp(email);
+      return response;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const verifyOtp = async (email: string, otp: string) => {
+    setIsLoading(true);
+    try {
+      const response = await authService.verifyOtp(email, otp);
+      setDoctor(response.doctor as Doctor);
+
+      // Connect WebSockets after successful login
+      connectAllSockets();
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const logout = async () => {
     setIsLoading(true);
     try {
@@ -94,6 +119,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     isAuthenticated: authService.isAuthenticated(),
     isLoading,
     login,
+    sendOtp,
+    verifyOtp,
     logout,
     refreshProfile,
   };

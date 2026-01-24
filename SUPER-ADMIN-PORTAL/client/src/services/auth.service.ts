@@ -7,6 +7,28 @@ export const authService = {
     return response.data;
   },
 
+  async sendOTP(email: string): Promise<{ message: string; otp?: string }> {
+    const response = await apiClient.post<{ message: string; otp?: string }>('/auth/send-otp', { email });
+    return response.data;
+  },
+
+  async verifyOTP(email: string, otp: string): Promise<AuthResponse> {
+    const response = await apiClient.post<AuthResponse>('/auth/verify-otp', { email, otp });
+    return response.data;
+  },
+
+  async register(data: {
+    email: string;
+    password: string;
+    firstName: string;
+    lastName: string;
+    phone?: string;
+    role?: string;
+  }): Promise<AuthResponse> {
+    const response = await apiClient.post<AuthResponse>('/auth/register', data);
+    return response.data;
+  },
+
   async logout(): Promise<void> {
     await apiClient.post('/auth/logout');
     localStorage.removeItem('accessToken');
