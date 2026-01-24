@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   Users,
   Globe,
@@ -7,6 +8,7 @@ import {
   PieChart,
   ArrowUp,
   ArrowDown,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -28,54 +30,83 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { formatNumber } from '@/lib/utils'
+import { usePatientAnalytics } from '@/hooks/useAnalytics'
 
-// Mock analytics data
-const patientsByCountry = [
-  { country: 'United States', patients: 45, percentage: 30, flag: '🇺🇸', trend: 12 },
-  { country: 'United Arab Emirates', patients: 28, percentage: 19, flag: '🇦🇪', trend: 8 },
-  { country: 'United Kingdom', patients: 22, percentage: 15, flag: '🇬🇧', trend: -3 },
-  { country: 'Germany', patients: 18, percentage: 12, flag: '🇩🇪', trend: 5 },
-  { country: 'India', patients: 15, percentage: 10, flag: '🇮🇳', trend: 15 },
-  { country: 'Others', patients: 22, percentage: 14, flag: '🌍', trend: 2 },
-]
-
-const patientsByTreatment = [
-  { treatment: 'Cardiac Surgery', patients: 35, percentage: 23 },
-  { treatment: 'Orthopedics', patients: 42, percentage: 28 },
-  { treatment: 'Neurology', patients: 25, percentage: 17 },
-  { treatment: 'Oncology', patients: 20, percentage: 13 },
-  { treatment: 'General Surgery', patients: 28, percentage: 19 },
-]
-
-const patientsByAgeGroup = [
-  { group: '18-30', patients: 15, percentage: 10 },
-  { group: '31-45', patients: 35, percentage: 23 },
-  { group: '46-60', patients: 55, percentage: 37 },
-  { group: '61-75', patients: 35, percentage: 23 },
-  { group: '75+', patients: 10, percentage: 7 },
-]
-
-const patientsBySource = [
-  { source: 'Direct Website', patients: 45, percentage: 30 },
-  { source: 'Referral', patients: 38, percentage: 25 },
-  { source: 'Medical Tourism Agency', patients: 32, percentage: 21 },
-  { source: 'Insurance Partner', patients: 20, percentage: 13 },
-  { source: 'Social Media', patients: 15, percentage: 10 },
-]
-
-const monthlyTrend = [
-  { month: 'Aug', patients: 95 },
-  { month: 'Sep', patients: 110 },
-  { month: 'Oct', patients: 125 },
-  { month: 'Nov', patients: 115 },
-  { month: 'Dec', patients: 135 },
-  { month: 'Jan', patients: 150 },
-]
+// Helper function to get date range based on selection
+const getDateRange = (period: string) => {
+  const now = new Date()
+  const ranges: Record<string, { startDate: string; endDate: string }> = {
+    '30days': {
+      startDate: new Date(now.setDate(now.getDate() - 30)).toISOString(),
+      endDate: new Date().toISOString(),
+    },
+    '3months': {
+      startDate: new Date(now.setMonth(now.getMonth() - 3)).toISOString(),
+      endDate: new Date().toISOString(),
+    },
+    '6months': {
+      startDate: new Date(now.setMonth(now.getMonth() - 6)).toISOString(),
+      endDate: new Date().toISOString(),
+    },
+    'year': {
+      startDate: new Date(now.setFullYear(now.getFullYear() - 1)).toISOString(),
+      endDate: new Date().toISOString(),
+    },
+  }
+  return ranges[period]
+}
 
 export default function PatientAnalytics() {
-  const totalPatients = patientsByCountry.reduce((sum, c) => sum + c.patients, 0)
-  const previousTotal = 135
-  const growthRate = ((totalPatients - previousTotal) / previousTotal) * 100
+  const [dateRange, setDateRange] = useState('6months')
+  const filters = getDateRange(dateRange)
+
+  const { data: analytics, isLoading, error } = usePatientAnalytics(filters)
+
+  // Calculate metrics from API data
+  const totalPatients = analytics?.totalPatients || 0
+  const previousTotal = 135 // TODO: Get from historical data
+  const growthRate = previousTotal > 0 ? ((totalPatients - previousTotal) / previousTotal) * 100 : 0
+
+  // Loading state
+  if (isLoading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <div className="text-center">
+          <p className="text-lg font-semibold text-destructive">Failed to load analytics</p>
+          <p className="text-sm text-muted-foreground mt-2">Please try again later</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Empty state
+  if (!analytics) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <div className="text-center">
+          <Users className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+          <p className="text-lg font-semibold">No patient data available</p>
+          <p className="text-sm text-muted-foreground mt-2">Start adding patients to see analytics</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Extract data from analytics
+  const genderData = analytics.demographics?.byGender || []
+  const ageData = analytics.demographics?.byAge || []
+  const sourceData = analytics.bySource || []
+  const stageData = analytics.byStage || []
+  const priorityData = analytics.byPriority || []
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -85,7 +116,7 @@ export default function PatientAnalytics() {
           <h1 className="text-2xl font-bold">Patient Analytics</h1>
           <p className="text-muted-foreground">Analyze patient demographics and trends</p>
         </div>
-        <Select defaultValue="6months">
+        <Select value={dateRange} onValueChange={setDateRange}>
           <SelectTrigger className="w-[150px]">
             <SelectValue />
           </SelectTrigger>
@@ -107,8 +138,14 @@ export default function PatientAnalytics() {
                 <p className="text-sm text-muted-foreground">Total Patients</p>
                 <p className="text-2xl font-bold">{totalPatients}</p>
                 <div className="flex items-center gap-1 mt-1">
-                  <ArrowUp className="h-4 w-4 text-success" />
-                  <span className="text-success text-sm">{growthRate.toFixed(1)}%</span>
+                  {growthRate >= 0 ? (
+                    <ArrowUp className="h-4 w-4 text-success" />
+                  ) : (
+                    <ArrowDown className="h-4 w-4 text-destructive" />
+                  )}
+                  <span className={growthRate >= 0 ? 'text-success text-sm' : 'text-destructive text-sm'}>
+                    {growthRate >= 0 ? '+' : ''}{growthRate.toFixed(1)}%
+                  </span>
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-primary/10">
@@ -121,8 +158,8 @@ export default function PatientAnalytics() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Countries</p>
-                <p className="text-2xl font-bold">{patientsByCountry.length}</p>
+                <p className="text-sm text-muted-foreground">Sources</p>
+                <p className="text-2xl font-bold">{sourceData.length}</p>
               </div>
               <div className="p-3 rounded-xl bg-info/10">
                 <Globe className="h-5 w-5 text-info" />
@@ -134,8 +171,8 @@ export default function PatientAnalytics() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Avg. Monthly</p>
-                <p className="text-2xl font-bold">{Math.round(totalPatients / 6)}</p>
+                <p className="text-sm text-muted-foreground">By Gender</p>
+                <p className="text-2xl font-bold">{genderData.length}</p>
               </div>
               <div className="p-3 rounded-xl bg-success/10">
                 <TrendingUp className="h-5 w-5 text-success" />
@@ -147,8 +184,8 @@ export default function PatientAnalytics() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">This Month</p>
-                <p className="text-2xl font-bold">{monthlyTrend[monthlyTrend.length - 1].patients}</p>
+                <p className="text-sm text-muted-foreground">Age Groups</p>
+                <p className="text-2xl font-bold">{ageData.length}</p>
               </div>
               <div className="p-3 rounded-xl bg-warning/10">
                 <Calendar className="h-5 w-5 text-warning" />
@@ -160,94 +197,96 @@ export default function PatientAnalytics() {
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Monthly Trend */}
+        {/* By Stage */}
         <Card>
           <CardHeader>
-            <CardTitle>Monthly Patient Trend</CardTitle>
-            <CardDescription>Patient admissions over time</CardDescription>
+            <CardTitle>Patients by Stage</CardTitle>
+            <CardDescription>Distribution across patient stages</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-64 bg-muted/50 rounded-lg flex items-center justify-center">
-              <div className="text-center text-muted-foreground">
-                <BarChart3 className="h-12 w-12 mx-auto mb-2" />
-                <p>Monthly Trend Chart</p>
-                <p className="text-sm">(Recharts integration)</p>
+            {stageData.length > 0 ? (
+              <div className="space-y-4">
+                {stageData.map((item, index) => (
+                  <div key={index} className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>{item.stage}</span>
+                      <span className="font-medium">{item.count} ({item.percentage}%)</span>
+                    </div>
+                    <Progress value={item.percentage} className="h-2" />
+                  </div>
+                ))}
               </div>
-            </div>
-            {/* Simple visual representation */}
-            <div className="flex items-end justify-between gap-2 mt-4 h-20">
-              {monthlyTrend.map((data, index) => (
-                <div key={index} className="flex-1 flex flex-col items-center gap-1">
-                  <div
-                    className="w-full bg-primary rounded-t"
-                    style={{ height: `${(data.patients / 150) * 100}%` }}
-                  />
-                  <span className="text-xs text-muted-foreground">{data.month}</span>
+            ) : (
+              <div className="h-64 flex items-center justify-center text-muted-foreground">
+                <div className="text-center">
+                  <BarChart3 className="h-12 w-12 mx-auto mb-2" />
+                  <p>No stage data available</p>
                 </div>
-              ))}
-            </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
-        {/* By Treatment */}
+        {/* By Priority */}
         <Card>
           <CardHeader>
-            <CardTitle>Patients by Treatment</CardTitle>
-            <CardDescription>Distribution across treatment types</CardDescription>
+            <CardTitle>Patients by Priority</CardTitle>
+            <CardDescription>Distribution by priority level</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {patientsByTreatment.map((item, index) => (
-                <div key={index} className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span>{item.treatment}</span>
-                    <span className="font-medium">{item.patients} ({item.percentage}%)</span>
+            {priorityData.length > 0 ? (
+              <div className="space-y-4">
+                {priorityData.map((item, index) => (
+                  <div key={index} className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>{item.priority}</span>
+                      <span className="font-medium">{item.count} ({item.percentage}%)</span>
+                    </div>
+                    <Progress value={item.percentage} className="h-2" />
                   </div>
-                  <Progress value={item.percentage} className="h-2" />
+                ))}
+              </div>
+            ) : (
+              <div className="h-64 flex items-center justify-center text-muted-foreground">
+                <div className="text-center">
+                  <PieChart className="h-12 w-12 mx-auto mb-2" />
+                  <p>No priority data available</p>
                 </div>
-              ))}
-            </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
 
       {/* Demographics Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* By Country */}
+        {/* By Gender */}
         <Card>
           <CardHeader>
-            <CardTitle>Patients by Country</CardTitle>
-            <CardDescription>Geographic distribution</CardDescription>
+            <CardTitle>Patients by Gender</CardTitle>
+            <CardDescription>Gender distribution</CardDescription>
           </CardHeader>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Country</TableHead>
-                  <TableHead className="text-right">Patients</TableHead>
-                  <TableHead className="text-right">Share</TableHead>
-                  <TableHead className="text-right">Trend</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {patientsByCountry.map((item) => (
-                  <TableRow key={item.country}>
-                    <TableCell>
-                      <span className="mr-2">{item.flag}</span>
-                      {item.country}
-                    </TableCell>
-                    <TableCell className="text-right font-medium">{item.patients}</TableCell>
-                    <TableCell className="text-right">{item.percentage}%</TableCell>
-                    <TableCell className="text-right">
-                      <div className={`flex items-center justify-end gap-1 ${item.trend > 0 ? 'text-success' : 'text-destructive'}`}>
-                        {item.trend > 0 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
-                        {Math.abs(item.trend)}%
-                      </div>
-                    </TableCell>
-                  </TableRow>
+          <CardContent>
+            {genderData.length > 0 ? (
+              <div className="space-y-4">
+                {genderData.map((item, index) => (
+                  <div key={index} className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="capitalize">{item.gender}</span>
+                      <span className="font-medium">{item.count} ({item.percentage.toFixed(1)}%)</span>
+                    </div>
+                    <Progress value={item.percentage} className="h-2" />
+                  </div>
                 ))}
-              </TableBody>
-            </Table>
+              </div>
+            ) : (
+              <div className="h-40 flex items-center justify-center text-muted-foreground">
+                <div className="text-center">
+                  <Users className="h-8 w-8 mx-auto mb-2" />
+                  <p className="text-sm">No gender data available</p>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -258,20 +297,29 @@ export default function PatientAnalytics() {
             <CardDescription>Age distribution of patients</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {patientsByAgeGroup.map((item, index) => (
-                <div key={index} className="flex items-center gap-4">
-                  <div className="w-16 text-sm font-medium">{item.group}</div>
-                  <div className="flex-1">
-                    <Progress value={item.percentage} className="h-4" />
+            {ageData.length > 0 ? (
+              <div className="space-y-4">
+                {ageData.map((item, index) => (
+                  <div key={index} className="flex items-center gap-4">
+                    <div className="w-16 text-sm font-medium">{item.ageGroup}</div>
+                    <div className="flex-1">
+                      <Progress value={item.percentage} className="h-4" />
+                    </div>
+                    <div className="w-20 text-right text-sm">
+                      <span className="font-medium">{item.count}</span>
+                      <span className="text-muted-foreground"> ({item.percentage.toFixed(1)}%)</span>
+                    </div>
                   </div>
-                  <div className="w-20 text-right text-sm">
-                    <span className="font-medium">{item.patients}</span>
-                    <span className="text-muted-foreground"> ({item.percentage}%)</span>
-                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="h-40 flex items-center justify-center text-muted-foreground">
+                <div className="text-center">
+                  <Calendar className="h-8 w-8 mx-auto mb-2" />
+                  <p className="text-sm">No age data available</p>
                 </div>
-              ))}
-            </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -283,17 +331,26 @@ export default function PatientAnalytics() {
           <CardDescription>How patients find the hospital</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-            {patientsBySource.map((item, index) => (
-              <Card key={index}>
-                <CardContent className="pt-6 text-center">
-                  <p className="text-3xl font-bold text-primary">{item.patients}</p>
-                  <p className="text-sm font-medium mt-1">{item.source}</p>
-                  <Badge variant="outline" className="mt-2">{item.percentage}%</Badge>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          {sourceData.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+              {sourceData.map((item, index) => (
+                <Card key={index}>
+                  <CardContent className="pt-6 text-center">
+                    <p className="text-3xl font-bold text-primary">{item.count}</p>
+                    <p className="text-sm font-medium mt-1">{item.source}</p>
+                    <Badge variant="outline" className="mt-2">{item.percentage.toFixed(1)}%</Badge>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="h-40 flex items-center justify-center text-muted-foreground">
+              <div className="text-center">
+                <Globe className="h-12 w-12 mx-auto mb-2" />
+                <p>No source data available</p>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

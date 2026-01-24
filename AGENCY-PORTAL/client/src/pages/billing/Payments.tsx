@@ -9,6 +9,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { usePayments, useRecordPayment } from "@/hooks/useBilling";
+import { toast } from "sonner";
 import {
   Table,
   TableBody,
@@ -202,6 +204,24 @@ export default function Payments() {
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false);
 
+  // API Integration
+  const filters = { search: searchQuery, status: statusFilter === 'all' ? undefined : statusFilter };
+  const { data, isLoading, isError } = usePayments(filters);
+  const recordPayment = useRecordPayment();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return <div className="p-8 text-center text-red-500">Failed to load payments</div>;
+  }
+
+  const mockPayments = (data?.data || []) as unknown as Payment[];
   const hospitals = [...new Set(mockPayments.map((p) => p.hospitalName))];
 
   const filteredPayments = mockPayments.filter((payment) => {

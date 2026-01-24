@@ -19,7 +19,9 @@ import {
   User,
   FileCheck,
   AlertCircle,
+  Loader2,
 } from 'lucide-react'
+import { usePatient } from '@/hooks/usePatients'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -239,8 +241,33 @@ export default function PatientJourney() {
   const { id } = useParams<{ id: string }>()
   const [newMessage, setNewMessage] = useState('')
 
-  // In a real app, fetch patient data based on id
-  const patient = mockPatient
+  const { data: patient, isLoading, isError } = usePatient(id)
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center space-y-4">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+          <p className="text-muted-foreground">Loading patient details...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (isError || !patient) {
+    return (
+      <Card className="p-6">
+        <div className="text-center space-y-4">
+          <AlertCircle className="h-12 w-12 mx-auto text-destructive" />
+          <h3 className="text-lg font-semibold">Patient not found</h3>
+          <p className="text-muted-foreground">The patient you're looking for doesn't exist or has been removed.</p>
+          <Button asChild>
+            <Link to="/patients">Back to Patients</Link>
+          </Button>
+        </div>
+      </Card>
+    )
+  }
   const journeyStages = mockJourneyStages
   const documents = mockDocuments
   const messages = mockMessages

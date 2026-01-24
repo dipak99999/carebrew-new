@@ -1,0 +1,46 @@
+import apiClient from '@/lib/api-client';
+import { AuthResponse, LoginRequest, AdminUser } from '@/types';
+
+export const authService = {
+  async login(credentials: LoginRequest): Promise<AuthResponse> {
+    const response = await apiClient.post<AuthResponse>('/auth/login', credentials);
+    return response.data;
+  },
+
+  async logout(): Promise<void> {
+    await apiClient.post('/auth/logout');
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('user');
+  },
+
+  async getCurrentUser(): Promise<AdminUser> {
+    const response = await apiClient.get<AdminUser>('/auth/me');
+    return response.data;
+  },
+
+  async refreshToken(refreshToken: string): Promise<{ accessToken: string }> {
+    const response = await apiClient.post('/auth/refresh', { refreshToken });
+    return response.data;
+  },
+
+  setTokens(accessToken: string, refreshToken: string): void {
+    localStorage.setItem('accessToken', accessToken);
+    localStorage.setItem('refreshToken', refreshToken);
+  },
+
+  setUser(user: AdminUser): void {
+    localStorage.setItem('user', JSON.stringify(user));
+  },
+
+  getStoredUser(): AdminUser | null {
+    const userStr = localStorage.getItem('user');
+    return userStr ? JSON.parse(userStr) : null;
+  },
+
+  clearAuth(): void {
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('user');
+  },
+};

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
   Bell,
   Mail,
@@ -12,6 +12,7 @@ import {
   Users,
   FileText,
   Shield,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -25,9 +26,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { useNotificationSettings, useUpdateNotificationSettings } from '@/hooks/useSettings'
 
-// Mock notification settings
-const notificationCategories = [
+// Default notification categories structure
+const defaultNotificationCategories = [
   {
     id: 'patients',
     name: 'Patient Notifications',
@@ -86,8 +88,31 @@ const notificationCategories = [
 ]
 
 export default function NotificationSettings() {
-  const [isSaving, setIsSaving] = useState(false)
-  const [settings, setSettings] = useState(notificationCategories)
+  // Fetch notification settings from API
+  const { data: notificationData, isLoading } = useNotificationSettings()
+  const updateNotificationSettings = useUpdateNotificationSettings()
+
+  const [settings, setSettings] = useState(defaultNotificationCategories)
+  const [globalChannels, setGlobalChannels] = useState({
+    email: true,
+    push: true,
+    sms: true,
+  })
+  const [quietHours, setQuietHours] = useState({
+    enabled: false,
+    from: '22:00',
+    to: '07:00',
+  })
+
+  // Update settings when data loads
+  useEffect(() => {
+    if (notificationData) {
+      // Merge API data with default structure
+      setSettings(notificationData.categories || defaultNotificationCategories)
+      setGlobalChannels(notificationData.globalChannels || { email: true, push: true, sms: true })
+      setQuietHours(notificationData.quietHours || { enabled: false, from: '22:00', to: '07:00' })
+    }
+  }, [notificationData])
 
   const handleToggle = (categoryId: string, settingId: string, channel: 'email' | 'push' | 'sms') => {
     setSettings((prev) =>
@@ -105,8 +130,19 @@ export default function NotificationSettings() {
   }
 
   const handleSave = () => {
-    setIsSaving(true)
-    setTimeout(() => setIsSaving(false), 1500)
+    updateNotificationSettings.mutate({
+      categories: settings,
+      globalChannels,
+      quietHours,
+    })
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
   }
 
   return (
@@ -117,9 +153,9 @@ export default function NotificationSettings() {
           <h1 className="text-2xl font-bold">Notification Settings</h1>
           <p className="text-muted-foreground">Configure how and when you receive notifications</p>
         </div>
-        <Button onClick={handleSave} disabled={isSaving}>
+        <Button onClick={handleSave} disabled={updateNotificationSettings.isPending}>
           <Save className="h-4 w-4 mr-2" />
-          {isSaving ? 'Saving...' : 'Save Changes'}
+          {updateNotificationSettings.isPending ? 'Saving...' : 'Save Changes'}
         </Button>
       </div>
 
@@ -141,7 +177,12 @@ export default function NotificationSettings() {
                   <p className="text-sm text-muted-foreground">Receive email notifications</p>
                 </div>
               </div>
-              <Switch defaultChecked />
+              <Switch
+                checked={globalChannels.email}
+                onCheckedChange={(checked) =>
+                  setGlobalChannels((prev) => ({ ...prev, email: checked }))
+                }
+              />
             </div>
             <div className="flex items-center justify-between p-4 border rounded-lg">
               <div className="flex items-center gap-3">
@@ -153,7 +194,12 @@ export default function NotificationSettings() {
                   <p className="text-sm text-muted-foreground">Browser push notifications</p>
                 </div>
               </div>
-              <Switch defaultChecked />
+              <Switch
+                checked={globalChannels.push}
+                onCheckedChange={(checked) =>
+                  setGlobalChannels((prev) => ({ ...prev, push: checked }))
+                }
+              />
             </div>
             <div className="flex items-center justify-between p-4 border rounded-lg">
               <div className="flex items-center gap-3">
@@ -165,7 +211,12 @@ export default function NotificationSettings() {
                   <p className="text-sm text-muted-foreground">Text message alerts</p>
                 </div>
               </div>
-              <Switch defaultChecked />
+              <Switch
+                checked={globalChannels.sms}
+                onCheckedChange={(checked) =>
+                  setGlobalChannels((prev) => ({ ...prev, sms: checked }))
+                }
+              />
             </div>
           </div>
         </CardContent>
@@ -180,12 +231,23 @@ export default function NotificationSettings() {
         <CardContent>
           <div className="flex items-center gap-4 flex-wrap">
             <div className="flex items-center gap-2">
-              <Switch id="quiet-hours" />
+              <Switch
+                id="quiet-hours"
+                checked={quietHours.enabled}
+                onCheckedChange={(checked) =>
+                  setQuietHours((prev) => ({ ...prev, enabled: checked }))
+                }
+              />
               <Label htmlFor="quiet-hours">Enable quiet hours</Label>
             </div>
             <div className="flex items-center gap-2">
               <Label>From</Label>
-              <Select defaultValue="22:00">
+              <Select
+                value={quietHours.from}
+                onValueChange={(value) =>
+                  setQuietHours((prev) => ({ ...prev, from: value }))
+                }
+              >
                 <SelectTrigger className="w-24">
                   <SelectValue />
                 </SelectTrigger>
@@ -200,7 +262,12 @@ export default function NotificationSettings() {
             </div>
             <div className="flex items-center gap-2">
               <Label>To</Label>
-              <Select defaultValue="07:00">
+              <Select
+                value={quietHours.to}
+                onValueChange={(value) =>
+                  setQuietHours((prev) => ({ ...prev, to: value }))
+                }
+              >
                 <SelectTrigger className="w-24">
                   <SelectValue />
                 </SelectTrigger>

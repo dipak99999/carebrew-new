@@ -10,6 +10,7 @@ import {
   Eye,
   Edit,
   MessageSquare,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -30,83 +31,23 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn, getInitials, formatCurrency } from '@/lib/utils'
+import { useDoctors } from '@/hooks/useDoctors'
 
-// Mock doctors data
-const mockDoctors = [
-  {
-    id: 'DOC-001',
-    name: 'Dr. Sarah Chen',
-    specialty: 'Cardiology',
-    subspecialties: ['Interventional Cardiology', 'Heart Failure'],
-    experience: 15,
-    rating: 4.9,
-    totalPatients: 324,
-    consultationFee: 200,
-    status: 'active',
-    verified: true,
-  },
-  {
-    id: 'DOC-002',
-    name: 'Dr. Michael Patel',
-    specialty: 'Orthopedics',
-    subspecialties: ['Joint Replacement', 'Sports Medicine'],
-    experience: 12,
-    rating: 4.8,
-    totalPatients: 256,
-    consultationFee: 180,
-    status: 'active',
-    verified: true,
-  },
-  {
-    id: 'DOC-003',
-    name: 'Dr. Emily Watson',
-    specialty: 'Orthopedics',
-    subspecialties: ['Hip Surgery', 'Spine Surgery'],
-    experience: 10,
-    rating: 4.7,
-    totalPatients: 198,
-    consultationFee: 175,
-    status: 'active',
-    verified: true,
-  },
-  {
-    id: 'DOC-004',
-    name: 'Dr. James Wilson',
-    specialty: 'Neurology',
-    subspecialties: ['Spine Surgery', 'Brain Surgery'],
-    experience: 18,
-    rating: 4.9,
-    totalPatients: 412,
-    consultationFee: 250,
-    status: 'active',
-    verified: true,
-  },
-  {
-    id: 'DOC-005',
-    name: 'Dr. Amanda Foster',
-    specialty: 'Oncology',
-    subspecialties: ['Breast Cancer', 'Immunotherapy'],
-    experience: 8,
-    rating: 4.6,
-    totalPatients: 145,
-    consultationFee: 200,
-    status: 'pending',
-    verified: false,
-  },
-]
-
-const specialties = ['All', 'Cardiology', 'Orthopedics', 'Neurology', 'Oncology']
+const specialties = ['All', 'Cardiology', 'Orthopedics', 'Neurology', 'Oncology', 'Gastroenterology', 'Dermatology', 'Ophthalmology', 'Pediatrics']
 
 export default function DoctorDirectory() {
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
   const [specialtyFilter, setSpecialtyFilter] = useState('All')
 
-  const filteredDoctors = mockDoctors.filter((doctor) => {
-    const matchesSearch = doctor.name.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesSpecialty = specialtyFilter === 'All' || doctor.specialty === specialtyFilter
-    return matchesSearch && matchesSpecialty
+  // Fetch doctors from API
+  const { data: doctorsData, isLoading } = useDoctors({
+    search: searchQuery || undefined,
+    specialization: specialtyFilter !== 'All' ? specialtyFilter : undefined,
   })
+
+  const doctors = doctorsData?.data || []
+  const totalDoctors = doctorsData?.meta?.total || 0
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -114,7 +55,7 @@ export default function DoctorDirectory() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Doctor Directory</h1>
-          <p className="text-muted-foreground">{mockDoctors.length} affiliated doctors</p>
+          <p className="text-muted-foreground">{totalDoctors} affiliated doctors</p>
         </div>
         <Button onClick={() => navigate('/doctors/add')}>
           <Plus className="h-4 w-4 mr-2" />
@@ -129,7 +70,7 @@ export default function DoctorDirectory() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Doctors</p>
-                <p className="text-2xl font-bold">{mockDoctors.length}</p>
+                <p className="text-2xl font-bold">{isLoading ? '-' : totalDoctors}</p>
               </div>
               <div className="p-3 rounded-xl bg-primary/10">
                 <Users className="h-5 w-5 text-primary" />
@@ -141,11 +82,11 @@ export default function DoctorDirectory() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Avg Rating</p>
-                <p className="text-2xl font-bold">4.8</p>
+                <p className="text-sm text-muted-foreground">Active Doctors</p>
+                <p className="text-2xl font-bold">{isLoading ? '-' : doctors.filter(d => d.status === 'active').length}</p>
               </div>
-              <div className="p-3 rounded-xl bg-warning/10">
-                <Star className="h-5 w-5 text-warning" />
+              <div className="p-3 rounded-xl bg-success/10">
+                <Users className="h-5 w-5 text-success" />
               </div>
             </div>
           </CardContent>
@@ -155,7 +96,7 @@ export default function DoctorDirectory() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Verified</p>
-                <p className="text-2xl font-bold">{mockDoctors.filter(d => d.verified).length}</p>
+                <p className="text-2xl font-bold">{isLoading ? '-' : doctors.filter(d => d.isVerified).length}</p>
               </div>
               <div className="p-3 rounded-xl bg-success/10">
                 <Award className="h-5 w-5 text-success" />
@@ -168,7 +109,7 @@ export default function DoctorDirectory() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Pending Verification</p>
-                <p className="text-2xl font-bold">{mockDoctors.filter(d => !d.verified).length}</p>
+                <p className="text-2xl font-bold">{isLoading ? '-' : doctors.filter(d => !d.isVerified).length}</p>
               </div>
               <div className="p-3 rounded-xl bg-info/10">
                 <Award className="h-5 w-5 text-info" />
@@ -204,86 +145,103 @@ export default function DoctorDirectory() {
       </div>
 
       {/* Doctors Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredDoctors.map((doctor) => (
-          <Card key={doctor.id} className="card-dashboard hover:border-primary/30 transition-colors">
-            <CardContent className="pt-6">
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <Avatar className="h-14 w-14">
-                    <AvatarFallback className="text-lg">{getInitials(doctor.name)}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="font-semibold">{doctor.name}</p>
-                      {doctor.verified && (
-                        <Badge variant="verified" className="text-[10px]">Verified</Badge>
-                      )}
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      ) : doctors.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-12 text-center">
+          <p className="text-muted-foreground">No doctors found</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Try adjusting your search or filters
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {doctors.map((doctor) => (
+            <Card key={doctor.id} className="card-dashboard hover:border-primary/30 transition-colors">
+              <CardContent className="pt-6">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <Avatar className="h-14 w-14">
+                      <AvatarFallback className="text-lg">{getInitials(`${doctor.firstName} ${doctor.lastName}`)}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="font-semibold">Dr. {doctor.firstName} {doctor.lastName}</p>
+                        {doctor.isVerified && (
+                          <Badge variant="verified" className="text-[10px]">Verified</Badge>
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground">{doctor.specialization}</p>
                     </div>
-                    <p className="text-sm text-muted-foreground">{doctor.specialty}</p>
+                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => navigate(`/doctors/${doctor.id}`)}>
+                        <Eye className="h-4 w-4 mr-2" />
+                        View Profile
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        <Edit className="h-4 w-4 mr-2" />
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        <MessageSquare className="h-4 w-4 mr-2" />
+                        Message
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+
+                <div className="flex flex-wrap gap-1 mb-4">
+                  {doctor.qualifications?.slice(0, 3).map((qual, index) => (
+                    <Badge key={index} variant="outline" className="text-xs">
+                      {qual}
+                    </Badge>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-3 gap-4 text-center mb-4">
+                  <div>
+                    <p className="text-lg font-bold">{doctor.experienceYears}</p>
+                    <p className="text-xs text-muted-foreground">Years Exp</p>
+                  </div>
+                  <div>
+                    <p className="text-lg font-bold">{doctor.department}</p>
+                    <p className="text-xs text-muted-foreground">Department</p>
+                  </div>
+                  <div>
+                    <Badge className={cn(
+                      'text-xs',
+                      doctor.status === 'active' && 'bg-success/15 text-success',
+                      doctor.status === 'inactive' && 'bg-muted text-muted-foreground',
+                      doctor.status === 'on_leave' && 'bg-warning/15 text-warning'
+                    )}>
+                      {doctor.status}
+                    </Badge>
+                    <p className="text-xs text-muted-foreground">Status</p>
                   </div>
                 </div>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => navigate(`/doctors/${doctor.id}`)}>
-                      <Eye className="h-4 w-4 mr-2" />
-                      View Profile
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <Edit className="h-4 w-4 mr-2" />
-                      Edit
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <MessageSquare className="h-4 w-4 mr-2" />
-                      Message
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
 
-              <div className="flex flex-wrap gap-1 mb-4">
-                {doctor.subspecialties.map((sub, index) => (
-                  <Badge key={index} variant="outline" className="text-xs">
-                    {sub}
-                  </Badge>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-3 gap-4 text-center mb-4">
-                <div>
-                  <p className="text-lg font-bold">{doctor.experience}</p>
-                  <p className="text-xs text-muted-foreground">Years Exp</p>
+                <div className="flex items-center justify-between pt-4 border-t border-border/50">
+                  <span className="text-sm text-muted-foreground">
+                    Consultation: <span className="font-medium text-foreground">{doctor.consultationFee ? formatCurrency(doctor.consultationFee) : 'N/A'}</span>
+                  </span>
+                  <Button variant="outline" size="sm" onClick={() => navigate(`/doctors/${doctor.id}`)}>
+                    View Profile
+                  </Button>
                 </div>
-                <div>
-                  <p className="text-lg font-bold flex items-center justify-center gap-1">
-                    <Star className="h-4 w-4 text-warning fill-warning" />
-                    {doctor.rating}
-                  </p>
-                  <p className="text-xs text-muted-foreground">Rating</p>
-                </div>
-                <div>
-                  <p className="text-lg font-bold">{doctor.totalPatients}</p>
-                  <p className="text-xs text-muted-foreground">Patients</p>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-4 border-t border-border/50">
-                <span className="text-sm text-muted-foreground">
-                  Consultation: <span className="font-medium text-foreground">{formatCurrency(doctor.consultationFee)}</span>
-                </span>
-                <Button variant="outline" size="sm" onClick={() => navigate(`/doctors/${doctor.id}`)}>
-                  View Profile
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useMessages, useUnreadCount } from "@/hooks/useMessages";
+import { toast } from "sonner";
 import {
   Search,
   MessageSquare,
@@ -201,6 +203,20 @@ export default function MessagesOverview() {
   const [searchQuery, setSearchQuery] = useState('')
   const [activeTab, setActiveTab] = useState('all')
   const [filterStatus, setFilterStatus] = useState('all')
+
+  // API Integration
+  const { data, isLoading } = useMessages({ search: searchQuery });
+  const { data: unreadData } = useUnreadCount();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  const mockConversations = (data?.data || []) as unknown as Conversation[];
 
   // Filter conversations
   const filteredConversations = mockConversations.filter((conv) => {

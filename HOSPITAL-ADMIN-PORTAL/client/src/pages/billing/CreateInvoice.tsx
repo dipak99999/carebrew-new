@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Plus, X, Calculator, Send, Save } from 'lucide-react'
+import { ArrowLeft, Plus, X, Calculator, Send, Save, Loader2 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,22 +14,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { formatCurrency } from '@/lib/utils'
-
-const patients = [
-  { id: 'PAT-001', name: 'John Smith', proposal: 'PROP-001' },
-  { id: 'PAT-002', name: 'Maria Garcia', proposal: 'PROP-002' },
-  { id: 'PAT-003', name: 'Ahmed Hassan', proposal: 'PROP-003' },
-  { id: 'PAT-004', name: 'Sophie Mueller', proposal: null },
-  { id: 'PAT-005', name: 'Raj Patel', proposal: 'PROP-005' },
-]
-
-const treatments = [
-  { id: 'TRT-001', name: 'Cardiac Bypass Surgery', cost: 40000 },
-  { id: 'TRT-002', name: 'Total Knee Replacement', cost: 25000 },
-  { id: 'TRT-003', name: 'Hip Replacement', cost: 28000 },
-  { id: 'TRT-004', name: 'Spinal Fusion', cost: 50000 },
-  { id: 'TRT-005', name: 'Cardiac Stenting', cost: 15000 },
-]
+import { useCreateInvoice } from '@/hooks/useBilling'
+import { usePatients } from '@/hooks/usePatients'
+import { toast } from 'sonner'
 
 interface LineItem {
   description: string
@@ -40,11 +27,23 @@ interface LineItem {
 export default function CreateInvoice() {
   const navigate = useNavigate()
   const [selectedPatient, setSelectedPatient] = useState('')
+  const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split('T')[0])
+  const [dueDate, setDueDate] = useState('')
+  const [paymentTerms, setPaymentTerms] = useState('30')
+  const [notes, setNotes] = useState('')
+  const [internalNotes, setInternalNotes] = useState('')
   const [lineItems, setLineItems] = useState<LineItem[]>([
     { description: '', quantity: 1, unitPrice: 0 },
   ])
   const [discount, setDiscount] = useState(0)
   const [taxRate, setTaxRate] = useState(0)
+
+  // Fetch patients from API
+  const { data: patientsData } = usePatients()
+  const patients = patientsData?.data || []
+
+  // Create invoice mutation
+  const createInvoice = useCreateInvoice()
 
   const subtotal = lineItems.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0)
   const discountAmount = (subtotal * discount) / 100
@@ -68,15 +67,42 @@ export default function CreateInvoice() {
     setLineItems(updated)
   }
 
-  const loadFromTreatment = (treatmentId: string) => {
-    const treatment = treatments.find((t) => t.id === treatmentId)
-    if (treatment) {
-      setLineItems([
-        { description: treatment.name, quantity: 1, unitPrice: treatment.cost },
-        { description: 'Hospital Stay (7 days)', quantity: 7, unitPrice: 500 },
-        { description: 'Medications', quantity: 1, unitPrice: 1200 },
-        { description: 'Lab Tests', quantity: 1, unitPrice: 300 },
-      ])
+  const handleSubmit = async (isDraft: boolean = false) => {
+    if (!selectedPatient) {
+      toast.error('Please select a patient')
+      return
+    }
+
+    if (!dueDate) {
+      toast.error('Please select a due date')
+      return
+    }
+
+    if (lineItems.some(item => !item.description || item.unitPrice <= 0)) {
+      toast.error('Please fill in all line items with valid values')
+      return
+    }
+
+    try {
+      await createInvoice.mutateAsync({
+        patientId: selectedPatient,
+        invoiceDate,
+        dueDate,
+        lineItems: lineItems.map(item => ({
+          description: item.description,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          total: item.quantity * item.unitPrice,
+        })),
+        discountAmount,
+        taxAmount,
+        notes,
+        internalNotes,
+      })
+
+      navigate('/billing')
+    } catch (error) {
+      // Error handled by mutation
     }
   }
 
@@ -103,37 +129,20 @@ export default function CreateInvoice() {
               <CardDescription>Select the patient and load from proposal if available</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Patient</Label>
-                  <Select value={selectedPatient} onValueChange={setSelectedPatient}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select patient" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {patients.map((patient) => (
-                        <SelectItem key={patient.id} value={patient.id}>
-                          {patient.name} ({patient.id})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>Load from Treatment</Label>
-                  <Select onValueChange={loadFromTreatment}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select treatment template" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {treatments.map((treatment) => (
-                        <SelectItem key={treatment.id} value={treatment.id}>
-                          {treatment.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+              <div className="space-y-2">
+                <Label>Patient</Label>
+                <Select value={selectedPatient} onValueChange={setSelectedPatient}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select patient" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {patients.map((patient) => (
+                      <SelectItem key={patient.id} value={patient.id}>
+                        {patient.firstName} {patient.lastName} ({patient.patientNumber})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </CardContent>
           </Card>
@@ -144,18 +153,22 @@ export default function CreateInvoice() {
               <CardTitle>Invoice Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label>Invoice Number</Label>
-                  <Input value="INV-006" readOnly className="bg-muted" />
-                </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Invoice Date</Label>
-                  <Input type="date" defaultValue={new Date().toISOString().split('T')[0]} />
+                  <Input
+                    type="date"
+                    value={invoiceDate}
+                    onChange={(e) => setInvoiceDate(e.target.value)}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Due Date</Label>
-                  <Input type="date" />
+                  <Input
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                  />
                 </div>
               </div>
             </CardContent>
@@ -240,6 +253,8 @@ export default function CreateInvoice() {
                 <Textarea
                   placeholder="Add any notes or payment instructions..."
                   rows={3}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
                 />
               </div>
               <div className="space-y-2">
@@ -247,6 +262,8 @@ export default function CreateInvoice() {
                 <Textarea
                   placeholder="Internal notes (not visible to patient)..."
                   rows={2}
+                  value={internalNotes}
+                  onChange={(e) => setInternalNotes(e.target.value)}
                 />
               </div>
             </CardContent>
@@ -310,7 +327,7 @@ export default function CreateInvoice() {
               <div className="space-y-2 pt-4">
                 <div className="space-y-2">
                   <Label>Payment Terms</Label>
-                  <Select defaultValue="30">
+                  <Select value={paymentTerms} onValueChange={setPaymentTerms}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -323,30 +340,33 @@ export default function CreateInvoice() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label>Currency</Label>
-                  <Select defaultValue="usd">
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="usd">USD - US Dollar</SelectItem>
-                      <SelectItem value="eur">EUR - Euro</SelectItem>
-                      <SelectItem value="gbp">GBP - British Pound</SelectItem>
-                      <SelectItem value="aed">AED - UAE Dirham</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
               </div>
 
               <div className="flex flex-col gap-2 pt-4">
-                <Button className="w-full">
-                  <Send className="h-4 w-4 mr-2" />
-                  Create & Send
+                <Button
+                  className="w-full"
+                  onClick={() => handleSubmit(false)}
+                  disabled={createInvoice.isPending}
+                >
+                  {createInvoice.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4 mr-2" />
+                      Create Invoice
+                    </>
+                  )}
                 </Button>
-                <Button variant="outline" className="w-full">
-                  <Save className="h-4 w-4 mr-2" />
-                  Save as Draft
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => navigate('/billing')}
+                  disabled={createInvoice.isPending}
+                >
+                  Cancel
                 </Button>
               </div>
             </CardContent>

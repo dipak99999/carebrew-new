@@ -22,6 +22,8 @@ import {
   Users,
   AlertCircle,
 } from "lucide-react";
+import { useTravelItems } from "@/hooks/useTravel";
+import { toast } from "sonner";
 
 // Types
 interface TravelStat {
@@ -265,12 +267,32 @@ const getStatusBadge = (status: TimelineEvent["status"]) => {
 export default function TravelOverview() {
   const [selectedDate] = useState<string>("2024-01-15");
 
+  // Fetch travel data from API
+  const { data: travelData, isLoading, isError } = useTravelItems();
+  const travelItems = travelData?.data || [];
+
   const todayEvents = timelineEvents.filter(
     (event) => event.date === selectedDate
   );
   const upcomingEvents = timelineEvents.filter(
     (event) => event.date > selectedDate
   );
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-red-500">Failed to load travel data</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6 p-6">

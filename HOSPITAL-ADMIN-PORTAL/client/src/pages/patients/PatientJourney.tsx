@@ -10,160 +10,105 @@ import {
   Bed,
   Stethoscope,
   Calendar,
+  Loader2,
+  AlertCircle,
+  Activity,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { cn, formatDate, formatDateTime, getInitials } from '@/lib/utils'
+import { usePatient, usePatientJourney } from '@/hooks/usePatients'
 
-// Mock journey data
-const mockJourney = {
-  patient: {
-    id: 'PAT-001',
-    name: 'John Smith',
-    procedure: 'Cardiac Bypass Surgery',
-    doctor: 'Dr. Sarah Chen',
-  },
-  currentStage: 'treatment',
-  stages: [
-    {
-      id: 'inquiry',
-      name: 'Inquiry',
-      status: 'completed',
-      date: '2024-01-05T10:30:00',
-      description: 'Initial inquiry received via website',
-    },
-    {
-      id: 'proposal',
-      name: 'Proposal',
-      status: 'completed',
-      date: '2024-01-07T14:00:00',
-      description: 'Treatment proposal sent and accepted',
-    },
-    {
-      id: 'admission',
-      name: 'Admission',
-      status: 'completed',
-      date: '2024-01-15T09:00:00',
-      description: 'Patient admitted to Room 302',
-    },
-    {
-      id: 'treatment',
-      name: 'Treatment',
-      status: 'in_progress',
-      date: '2024-01-16T08:00:00',
-      description: 'Surgery in progress',
-    },
-    {
-      id: 'discharge',
-      name: 'Discharge',
-      status: 'pending',
-      date: null,
-      description: 'Expected discharge after recovery',
-    },
-    {
-      id: 'follow_up',
-      name: 'Follow-up',
-      status: 'pending',
-      date: null,
-      description: 'Post-treatment follow-up scheduled',
-    },
-  ],
-  timeline: [
-    {
-      id: 1,
-      type: 'inquiry',
-      title: 'Initial Inquiry Received',
-      description: 'Patient submitted inquiry for cardiac surgery consultation',
-      date: '2024-01-05T10:30:00',
-      icon: MessageSquare,
-    },
-    {
-      id: 2,
-      type: 'contact',
-      title: 'First Contact Made',
-      description: 'Hospital coordinator contacted patient via phone',
-      date: '2024-01-05T14:00:00',
-      icon: User,
-    },
-    {
-      id: 3,
-      type: 'document',
-      title: 'Medical Records Received',
-      description: 'Patient uploaded CT scan and medical history',
-      date: '2024-01-06T09:15:00',
-      icon: FileText,
-    },
-    {
-      id: 4,
-      type: 'proposal',
-      title: 'Treatment Proposal Sent',
-      description: 'Comprehensive treatment plan sent to patient',
-      date: '2024-01-07T11:30:00',
-      icon: FileText,
-    },
-    {
-      id: 5,
-      type: 'acceptance',
-      title: 'Proposal Accepted',
-      description: 'Patient accepted treatment proposal and made deposit',
-      date: '2024-01-08T16:45:00',
-      icon: CheckCircle,
-    },
-    {
-      id: 6,
-      type: 'payment',
-      title: 'Deposit Received',
-      description: 'Initial deposit of $10,000 received',
-      date: '2024-01-08T17:00:00',
-      icon: DollarSign,
-    },
-    {
-      id: 7,
-      type: 'admission',
-      title: 'Patient Admitted',
-      description: 'Admitted to Room 302 - Deluxe Suite',
-      date: '2024-01-15T09:00:00',
-      icon: Bed,
-    },
-    {
-      id: 8,
-      type: 'treatment',
-      title: 'Pre-Surgery Assessment',
-      description: 'All pre-operative tests completed successfully',
-      date: '2024-01-15T14:00:00',
-      icon: Stethoscope,
-    },
-    {
-      id: 9,
-      type: 'treatment',
-      title: 'Surgery Started',
-      description: 'Cardiac bypass surgery commenced',
-      date: '2024-01-16T08:00:00',
-      icon: Stethoscope,
-    },
-  ],
-}
-
-const stageIcons = {
+// Journey stage configuration
+const stageIcons: Record<string, any> = {
   inquiry: MessageSquare,
-  proposal: FileText,
-  admission: Bed,
-  treatment: Stethoscope,
-  discharge: CheckCircle,
+  consultation_scheduled: Calendar,
+  consultation_completed: CheckCircle,
+  diagnosis: Stethoscope,
+  treatment_proposal_sent: FileText,
+  treatment_proposal_approved: CheckCircle,
+  pre_treatment_preparation: Clock,
+  treatment_in_progress: Activity,
+  treatment_completed: CheckCircle,
+  recovery: Bed,
   follow_up: Calendar,
+  discharged: CheckCircle,
 }
 
-const statusColors = {
-  completed: 'bg-success text-white',
-  in_progress: 'bg-primary text-white',
-  pending: 'bg-muted text-muted-foreground',
+const stageLabels: Record<string, string> = {
+  inquiry: 'Inquiry',
+  consultation_scheduled: 'Consultation Scheduled',
+  consultation_completed: 'Consultation Completed',
+  diagnosis: 'Diagnosis',
+  treatment_proposal_sent: 'Proposal Sent',
+  treatment_proposal_approved: 'Proposal Approved',
+  pre_treatment_preparation: 'Pre-Treatment',
+  treatment_in_progress: 'Treatment',
+  treatment_completed: 'Treatment Completed',
+  recovery: 'Recovery',
+  follow_up: 'Follow-up',
+  discharged: 'Discharged',
+}
+
+const getStageIcon = (stage: string) => {
+  return stageIcons[stage] || MessageSquare
+}
+
+const getStageLabel = (stage: string) => {
+  return stageLabels[stage] || stage.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
 }
 
 export default function PatientJourney() {
   const { id } = useParams()
   const navigate = useNavigate()
+
+  // Fetch patient data
+  const { data: patient, isLoading: isLoadingPatient } = usePatient(id || '')
+
+  // Fetch patient journey stages
+  const { data: journeyStages, isLoading: isLoadingJourney, error } = usePatientJourney(id || '')
+
+  if (isLoadingPatient || isLoadingJourney) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
+  }
+
+  if (error || !patient) {
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div className="flex-1">
+            <h1 className="text-2xl font-bold">Patient Journey</h1>
+          </div>
+        </div>
+        <Card>
+          <CardContent className="py-12">
+            <div className="flex flex-col items-center justify-center text-center">
+              <AlertCircle className="h-12 w-12 text-destructive mb-4" />
+              <p className="text-lg font-medium">Unable to load patient journey</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                The patient you're looking for doesn't exist or has been removed.
+              </p>
+              <Button variant="outline" className="mt-4" onClick={() => navigate('/patients')}>
+                Back to Patients
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  const stages = journeyStages || []
+  const currentStage = stages.find(s => !s.exitedAt)?.stage || patient.currentStage
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -183,59 +128,79 @@ export default function PatientJourney() {
         <CardContent className="pt-6">
           <div className="flex items-center gap-4">
             <Avatar className="h-16 w-16">
-              <AvatarFallback className="text-xl">{getInitials(mockJourney.patient.name)}</AvatarFallback>
+              <AvatarFallback className="text-xl">{getInitials(`${patient.firstName} ${patient.lastName}`)}</AvatarFallback>
             </Avatar>
-            <div>
-              <h2 className="text-xl font-bold">{mockJourney.patient.name}</h2>
-              <p className="text-muted-foreground">{mockJourney.patient.procedure}</p>
-              <p className="text-sm text-muted-foreground">Assigned to {mockJourney.patient.doctor}</p>
+            <div className="flex-1">
+              <h2 className="text-xl font-bold">{patient.firstName} {patient.lastName}</h2>
+              <p className="text-muted-foreground">{patient.patientNumber}</p>
+              <p className="text-sm text-muted-foreground">
+                Current Stage: {getStageLabel(currentStage)}
+              </p>
             </div>
+            <Badge className="bg-primary/15 text-primary">
+              {patient.status}
+            </Badge>
           </div>
         </CardContent>
       </Card>
 
-      {/* Journey Stages */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Journey Stages</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="relative">
-            {/* Progress Line */}
-            <div className="absolute top-5 left-0 right-0 h-1 bg-muted">
-              <div
-                className="h-full bg-primary transition-all"
-                style={{ width: '50%' }}
-              />
-            </div>
+      {/* Journey Stages Overview */}
+      {stages.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Journey Progress</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {stages.map((stage, index) => {
+                const Icon = getStageIcon(stage.stage)
+                const isCompleted = !!stage.exitedAt
+                const isCurrent = !stage.exitedAt
 
-            {/* Stages */}
-            <div className="relative flex justify-between">
-              {mockJourney.stages.map((stage, index) => {
-                const Icon = stageIcons[stage.id as keyof typeof stageIcons]
                 return (
-                  <div key={stage.id} className="flex flex-col items-center">
-                    <div
-                      className={cn(
-                        'w-10 h-10 rounded-full flex items-center justify-center z-10',
-                        statusColors[stage.status as keyof typeof statusColors]
-                      )}
-                    >
+                  <div key={stage.id} className="flex items-start gap-3 p-3 rounded-lg border">
+                    <div className={cn(
+                      'w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0',
+                      isCompleted ? 'bg-success text-white' : isCurrent ? 'bg-primary text-white' : 'bg-muted text-muted-foreground'
+                    )}>
                       <Icon className="h-5 w-5" />
                     </div>
-                    <span className="mt-2 text-sm font-medium">{stage.name}</span>
-                    {stage.date && (
-                      <span className="text-xs text-muted-foreground">
-                        {formatDate(stage.date)}
-                      </span>
-                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-medium">{getStageLabel(stage.stage)}</p>
+                          <p className="text-sm text-muted-foreground">
+                            Entered: {formatDateTime(stage.enteredAt)}
+                          </p>
+                          {stage.exitedAt && (
+                            <p className="text-sm text-muted-foreground">
+                              Exited: {formatDateTime(stage.exitedAt)}
+                            </p>
+                          )}
+                          {stage.durationMinutes && (
+                            <p className="text-xs text-muted-foreground">
+                              Duration: {Math.floor(stage.durationMinutes / 60)}h {stage.durationMinutes % 60}m
+                            </p>
+                          )}
+                        </div>
+                        <Badge className={cn(
+                          'flex-shrink-0',
+                          isCompleted ? 'bg-success/15 text-success' : isCurrent ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
+                        )}>
+                          {isCompleted ? 'Completed' : isCurrent ? 'Current' : 'Pending'}
+                        </Badge>
+                      </div>
+                      {stage.notes && (
+                        <p className="text-sm mt-2 text-muted-foreground">{stage.notes}</p>
+                      )}
+                    </div>
                   </div>
                 )
               })}
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Timeline */}
       <Card>
@@ -243,35 +208,69 @@ export default function PatientJourney() {
           <CardTitle>Activity Timeline</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="relative">
-            {/* Vertical Line */}
-            <div className="absolute left-5 top-0 bottom-0 w-0.5 bg-border" />
-
-            {/* Timeline Items */}
-            <div className="space-y-6">
-              {mockJourney.timeline.map((item, index) => (
-                <div key={item.id} className="relative flex gap-4 pl-12">
-                  {/* Icon */}
-                  <div className="absolute left-0 w-10 h-10 rounded-full bg-card border-2 border-primary flex items-center justify-center">
-                    <item.icon className="h-4 w-4 text-primary" />
-                  </div>
-
-                  {/* Content */}
-                  <div className="flex-1 pb-6">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="font-semibold">{item.title}</p>
-                        <p className="text-sm text-muted-foreground">{item.description}</p>
-                      </div>
-                      <span className="text-xs text-muted-foreground whitespace-nowrap">
-                        {formatDateTime(item.date)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ))}
+          {stages.length === 0 ? (
+            <div className="py-8 text-center text-muted-foreground">
+              <Clock className="h-12 w-12 mx-auto mb-3 opacity-50" />
+              <p>No journey stages recorded yet</p>
+              <p className="text-sm mt-1">Journey stages will appear here as the patient progresses</p>
             </div>
-          </div>
+          ) : (
+            <div className="relative">
+              {/* Vertical Line */}
+              <div className="absolute left-5 top-0 bottom-0 w-0.5 bg-border" />
+
+              {/* Timeline Items */}
+              <div className="space-y-6">
+                {stages.map((stage, index) => {
+                  const Icon = getStageIcon(stage.stage)
+                  const isCompleted = !!stage.exitedAt
+
+                  return (
+                    <div key={stage.id} className="relative flex gap-4 pl-12">
+                      {/* Icon */}
+                      <div className={cn(
+                        'absolute left-0 w-10 h-10 rounded-full border-2 flex items-center justify-center',
+                        isCompleted ? 'bg-success border-success text-white' : 'bg-card border-primary text-primary'
+                      )}>
+                        <Icon className="h-4 w-4" />
+                      </div>
+
+                      {/* Content */}
+                      <div className="flex-1 pb-6">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1">
+                            <p className="font-semibold">{getStageLabel(stage.stage)}</p>
+                            {stage.notes && (
+                              <p className="text-sm text-muted-foreground mt-1">{stage.notes}</p>
+                            )}
+                            <div className="flex flex-wrap gap-3 mt-2 text-xs text-muted-foreground">
+                              <span>Trigger: {stage.triggerType}</span>
+                              {stage.associatedEntityType && (
+                                <span>Related: {stage.associatedEntityType}</span>
+                              )}
+                              {stage.durationMinutes && (
+                                <span>Duration: {Math.floor(stage.durationMinutes / 60)}h {stage.durationMinutes % 60}m</span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex flex-col items-end gap-1">
+                            <span className="text-xs text-muted-foreground whitespace-nowrap">
+                              {formatDateTime(stage.enteredAt)}
+                            </span>
+                            {stage.exitedAt && (
+                              <Badge variant="outline" className="text-xs">
+                                Completed
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

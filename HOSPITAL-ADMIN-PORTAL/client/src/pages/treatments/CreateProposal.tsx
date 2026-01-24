@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Plus, X, Calculator } from 'lucide-react'
+import { ArrowLeft, Plus, X, Calculator, Loader2 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,21 +15,10 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { formatCurrency } from '@/lib/utils'
-
-const patients = [
-  { id: 'PAT-001', name: 'John Smith' },
-  { id: 'PAT-002', name: 'Maria Garcia' },
-  { id: 'PAT-003', name: 'Ahmed Hassan' },
-  { id: 'PAT-004', name: 'Sophie Mueller' },
-  { id: 'PAT-005', name: 'Raj Patel' },
-]
-
-const doctors = [
-  { id: 'DOC-001', name: 'Dr. Sarah Chen', specialty: 'Cardiology' },
-  { id: 'DOC-002', name: 'Dr. Michael Patel', specialty: 'Orthopedics' },
-  { id: 'DOC-003', name: 'Dr. Emily Watson', specialty: 'Orthopedics' },
-  { id: 'DOC-004', name: 'Dr. James Wilson', specialty: 'Neurology' },
-]
+import { useCreateProposal } from '@/hooks/useTreatments'
+import { usePatients } from '@/hooks/usePatients'
+import { useDoctors } from '@/hooks/useDoctors'
+import { toast } from 'sonner'
 
 const treatmentTemplates = [
   { id: 'TPL-001', name: 'Cardiac Bypass Surgery', baseCost: 45000 },
@@ -49,11 +38,29 @@ const additionalServices = [
 
 export default function CreateProposal() {
   const navigate = useNavigate()
+
+  // Form state
+  const [selectedPatient, setSelectedPatient] = useState<string>('')
+  const [selectedDoctor, setSelectedDoctor] = useState<string>('')
   const [selectedTemplate, setSelectedTemplate] = useState<string>('')
+  const [treatmentName, setTreatmentName] = useState<string>('')
+  const [description, setDescription] = useState<string>('')
+  const [urgencyLevel, setUrgencyLevel] = useState<'routine' | 'urgent' | 'emergency'>('routine')
+  const [estimatedDuration, setEstimatedDuration] = useState<string>('')
+  const [validityPeriod, setValidityPeriod] = useState<string>('30')
+  const [notes, setNotes] = useState<string>('')
   const [selectedServices, setSelectedServices] = useState<string[]>([])
   const [customItems, setCustomItems] = useState<{ name: string; cost: number }[]>([])
   const [newItemName, setNewItemName] = useState('')
   const [newItemCost, setNewItemCost] = useState('')
+
+  // Fetch data from API
+  const { data: patientsData, isLoading: isLoadingPatients } = usePatients({ limit: 100 })
+  const { data: doctorsData, isLoading: isLoadingDoctors } = useDoctors({ limit: 100, status: 'active' })
+  const createProposalMutation = useCreateProposal()
+
+  const patients = patientsData?.data || []
+  const doctors = doctorsData?.data || []
 
   const template = treatmentTemplates.find((t) => t.id === selectedTemplate)
   const services = additionalServices.filter((s) => selectedServices.includes(s.id))
@@ -81,6 +88,63 @@ export default function CreateProposal() {
     setCustomItems(customItems.filter((_, i) => i !== index))
   }
 
+  // Update treatment name when template changes
+  const handleTemplateChange = (templateId: string) => {
+    setSelectedTemplate(templateId)
+    const selectedTemplate = treatmentTemplates.find((t) => t.id === templateId)
+    if (selectedTemplate) {
+      setTreatmentName(selectedTemplate.name)
+    }
+  }
+
+  const handleSubmit = async () => {
+    // Validation
+    if (!selectedPatient) {
+      toast.error('Please select a patient')
+      return
+    }
+    if (!treatmentName) {
+      toast.error('Please enter or select a treatment')
+      return
+    }
+    if (!description) {
+      toast.error('Please enter treatment description')
+      return
+    }
+    if (!estimatedDuration) {
+      toast.error('Please enter estimated duration')
+      return
+    }
+
+    // Calculate validity date
+    const validUntil = new Date()
+    validUntil.setDate(validUntil.getDate() + parseInt(validityPeriod))
+
+    // Build cost breakdown
+    const costBreakdown = {
+      baseTreatment: baseCost,
+      additionalServices: services.map(s => ({ name: s.name, cost: s.cost })),
+      customItems: customItems,
+      total: totalCost,
+    }
+
+    // Create proposal
+    await createProposalMutation.mutateAsync({
+      patientId: selectedPatient,
+      treatmentName,
+      description,
+      estimatedDuration: parseInt(estimatedDuration),
+      estimatedCost: totalCost,
+      costBreakdown,
+      urgencyLevel,
+      validUntil: validUntil.toISOString(),
+      notes,
+    })
+
+    // Navigate to proposals list
+    navigate('/treatments')
+  }
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
@@ -106,34 +170,46 @@ export default function CreateProposal() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Patient</Label>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select patient" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {patients.map((patient) => (
-                        <SelectItem key={patient.id} value={patient.id}>
-                          {patient.name} ({patient.id})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label>Patient *</Label>
+                  {isLoadingPatients ? (
+                    <div className="flex items-center justify-center h-10">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    </div>
+                  ) : (
+                    <Select value={selectedPatient} onValueChange={setSelectedPatient}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select patient" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {patients.map((patient) => (
+                          <SelectItem key={patient.id} value={patient.id}>
+                            {patient.firstName} {patient.lastName} ({patient.patientNumber})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label>Attending Doctor</Label>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select doctor" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {doctors.map((doctor) => (
-                        <SelectItem key={doctor.id} value={doctor.id}>
-                          {doctor.name} - {doctor.specialty}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  {isLoadingDoctors ? (
+                    <div className="flex items-center justify-center h-10">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    </div>
+                  ) : (
+                    <Select value={selectedDoctor} onValueChange={setSelectedDoctor}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select doctor (optional)" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {doctors.map((doctor) => (
+                          <SelectItem key={doctor.id} value={doctor.id}>
+                            Dr. {doctor.firstName} {doctor.lastName} - {doctor.specialization}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
               </div>
             </CardContent>
@@ -148,7 +224,7 @@ export default function CreateProposal() {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label>Treatment Template</Label>
-                <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
+                <Select value={selectedTemplate} onValueChange={handleTemplateChange}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select treatment template" />
                   </SelectTrigger>
@@ -162,29 +238,55 @@ export default function CreateProposal() {
                 </Select>
               </div>
 
+              <div className="space-y-2">
+                <Label>Treatment Name *</Label>
+                <Input
+                  value={treatmentName}
+                  onChange={(e) => setTreatmentName(e.target.value)}
+                  placeholder="Enter treatment name"
+                />
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Priority</Label>
-                  <Select>
+                  <Label>Urgency Level *</Label>
+                  <Select value={urgencyLevel} onValueChange={(value: any) => setUrgencyLevel(value)}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select priority" />
+                      <SelectValue placeholder="Select urgency level" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="high">High</SelectItem>
-                      <SelectItem value="medium">Medium</SelectItem>
-                      <SelectItem value="low">Low</SelectItem>
+                      <SelectItem value="routine">Routine</SelectItem>
+                      <SelectItem value="urgent">Urgent</SelectItem>
+                      <SelectItem value="emergency">Emergency</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Estimated Duration (days)</Label>
-                  <Input type="number" placeholder="e.g., 7" />
+                  <Label>Estimated Duration (days) *</Label>
+                  <Input
+                    type="number"
+                    value={estimatedDuration}
+                    onChange={(e) => setEstimatedDuration(e.target.value)}
+                    placeholder="e.g., 7"
+                  />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label>Treatment Notes</Label>
+                <Label>Treatment Description *</Label>
                 <Textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Detailed description of the treatment procedure..."
+                  rows={4}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Additional Notes</Label>
+                <Textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
                   placeholder="Add any specific notes or requirements for this treatment..."
                   rows={3}
                 />
@@ -331,14 +433,31 @@ export default function CreateProposal() {
               <div className="space-y-2 pt-4">
                 <div className="space-y-2">
                   <Label>Validity Period (days)</Label>
-                  <Input type="number" defaultValue="30" />
+                  <Input
+                    type="number"
+                    value={validityPeriod}
+                    onChange={(e) => setValidityPeriod(e.target.value)}
+                  />
                 </div>
               </div>
 
               <div className="flex flex-col gap-2 pt-4">
-                <Button className="w-full">Create Proposal</Button>
-                <Button variant="outline" className="w-full">
-                  Save as Draft
+                <Button
+                  className="w-full"
+                  onClick={handleSubmit}
+                  disabled={createProposalMutation.isPending}
+                >
+                  {createProposalMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Creating...
+                    </>
+                  ) : (
+                    'Create Proposal'
+                  )}
+                </Button>
+                <Button variant="outline" className="w-full" onClick={() => navigate(-1)}>
+                  Cancel
                 </Button>
               </div>
             </CardContent>

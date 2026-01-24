@@ -1,5 +1,9 @@
 import { useState } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
+import { useSendHospitalInquiry } from '@/hooks/useHospitals'
+import { useHospitals } from '@/hooks/useHospitals'
+import { usePatients } from '@/hooks/usePatients'
+import { toast } from 'sonner'
 import {
   ArrowLeft,
   Send,
@@ -97,6 +101,14 @@ export default function SendInquiry() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
 
+  // Fetch data from API
+  const { data: hospitalsData } = useHospitals()
+  const { data: patientsData } = usePatients()
+  const sendInquiry = useSendHospitalInquiry()
+
+  const hospitals = hospitalsData?.data || []
+  const patients = patientsData?.data || []
+
   // Form state
   const [selectedPatient, setSelectedPatient] = useState('')
   const [selectedHospital, setSelectedHospital] = useState(id || searchParams.get('hospital') || '')
@@ -107,12 +119,11 @@ export default function SendInquiry() {
   const [budgetRange, setBudgetRange] = useState('')
   const [specialRequirements, setSpecialRequirements] = useState('')
   const [documents, setDocuments] = useState<Document[]>([])
-  const [isSubmitting, setIsSubmitting] = useState(false)
   const [showSuccess, setShowSuccess] = useState(false)
 
-  // Get hospital name for display
-  const selectedHospitalData = mockHospitals.find((h) => h.id === selectedHospital)
-  const selectedPatientData = mockPatients.find((p) => p.id === selectedPatient)
+  // Get hospital and patient data for display
+  const selectedHospitalData = hospitals.find((h: any) => h.id === selectedHospital)
+  const selectedPatientData = patients.find((p: any) => p.id === selectedPatient)
 
   // Handle file upload (mock)
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -135,18 +146,34 @@ export default function SendInquiry() {
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsSubmitting(true)
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500))
+    try {
+      // Build inquiry message
+      const treatmentName = treatmentType === 'Other' ? otherTreatment : treatmentType
+      const message = `
+Treatment Inquiry:
+- Treatment Type: ${treatmentName}
+- Preferred Date: ${preferredDateFrom}${preferredDateTo ? ` to ${preferredDateTo}` : ''}
+- Budget Range: ${budgetRange}
+${specialRequirements ? `- Special Requirements: ${specialRequirements}` : ''}
+${documents.length > 0 ? `- Attached Documents: ${documents.length} file(s)` : ''}
+      `.trim()
 
-    setIsSubmitting(false)
-    setShowSuccess(true)
+      await sendInquiry.mutateAsync({
+        hospitalId: selectedHospital,
+        patientId: selectedPatient,
+        message,
+      })
 
-    // Redirect after success
-    setTimeout(() => {
-      navigate('/hospitals')
-    }, 2000)
+      setShowSuccess(true)
+
+      // Redirect after success
+      setTimeout(() => {
+        navigate('/hospitals')
+      }, 2000)
+    } catch (error) {
+      toast.error('Failed to send inquiry. Please try again.')
+    }
   }
 
   // Validation
@@ -217,12 +244,12 @@ export default function SendInquiry() {
                 <SelectValue placeholder="Select a patient" />
               </SelectTrigger>
               <SelectContent>
-                {mockPatients.map((patient) => (
+                {patients.map((patient: any) => (
                   <SelectItem key={patient.id} value={patient.id}>
                     <div className="flex items-center gap-2">
                       <span>{patient.name}</span>
                       <span className="text-muted-foreground">
-                        ({patient.age}y, {patient.gender}, {patient.nationality})
+                        ({patient.age || 'N/A'}y, {patient.gender || 'N/A'}, {patient.country || 'N/A'})
                       </span>
                     </div>
                   </SelectItem>
@@ -238,8 +265,8 @@ export default function SendInquiry() {
                 <div>
                   <p className="font-medium">{selectedPatientData.name}</p>
                   <p className="text-sm text-muted-foreground">
-                    {selectedPatientData.age} years old | {selectedPatientData.gender} |{' '}
-                    {selectedPatientData.nationality}
+                    {selectedPatientData.age || 'N/A'} years old | {selectedPatientData.gender || 'N/A'} |{' '}
+                    {selectedPatientData.country || selectedPatientData.nationality || 'N/A'}
                   </p>
                 </div>
               </div>
@@ -262,11 +289,11 @@ export default function SendInquiry() {
                 <SelectValue placeholder="Select a hospital" />
               </SelectTrigger>
               <SelectContent>
-                {mockHospitals.map((hospital) => (
+                {hospitals.map((hospital: any) => (
                   <SelectItem key={hospital.id} value={hospital.id}>
                     <div className="flex items-center gap-2">
                       <span>{hospital.name}</span>
-                      <span className="text-muted-foreground">({hospital.location})</span>
+                      <span className="text-muted-foreground">({hospital.location?.city}, {hospital.location?.country})</span>
                     </div>
                   </SelectItem>
                 ))}
@@ -280,7 +307,9 @@ export default function SendInquiry() {
                 </div>
                 <div>
                   <p className="font-medium">{selectedHospitalData.name}</p>
-                  <p className="text-sm text-muted-foreground">{selectedHospitalData.location}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {selectedHospitalData.location?.city}, {selectedHospitalData.location?.country}
+                  </p>
                 </div>
               </div>
             )}
@@ -488,8 +517,8 @@ export default function SendInquiry() {
           >
             Cancel
           </Button>
-          <Button type="submit" disabled={!isFormValid || isSubmitting} className="flex-1 gap-2">
-            {isSubmitting ? (
+          <Button type="submit" disabled={!isFormValid || sendInquiry.isPending} className="flex-1 gap-2">
+            {sendInquiry.isPending ? (
               <>
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                 Sending...

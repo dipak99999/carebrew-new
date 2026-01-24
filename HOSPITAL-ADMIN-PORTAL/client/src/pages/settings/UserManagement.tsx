@@ -11,6 +11,7 @@ import {
   XCircle,
   Clock,
   Key,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -50,78 +51,14 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn, formatDate, getInitials } from '@/lib/utils'
+import { useUsers, useRoles, useCreateUser, useUpdateUser, useDeleteUser } from '@/hooks/useSettings'
 
-// Mock users data
-const mockUsers = [
-  {
-    id: 'USR-001',
-    name: 'Admin User',
-    email: 'admin@carebrew.com',
-    role: 'Admin',
-    department: 'Administration',
-    status: 'active',
-    lastLogin: '2024-01-22T10:30:00',
-    createdAt: '2023-01-01',
-  },
-  {
-    id: 'USR-002',
-    name: 'Dr. Sarah Chen',
-    email: 'sarah.chen@carebrew.com',
-    role: 'Doctor',
-    department: 'Cardiology',
-    status: 'active',
-    lastLogin: '2024-01-22T08:15:00',
-    createdAt: '2023-03-15',
-  },
-  {
-    id: 'USR-003',
-    name: 'Nurse Williams',
-    email: 'nurse.williams@carebrew.com',
-    role: 'Nurse',
-    department: 'Nursing',
-    status: 'active',
-    lastLogin: '2024-01-21T16:00:00',
-    createdAt: '2023-06-20',
-  },
-  {
-    id: 'USR-004',
-    name: 'Finance Manager',
-    email: 'finance@carebrew.com',
-    role: 'Finance',
-    department: 'Finance',
-    status: 'active',
-    lastLogin: '2024-01-20T14:00:00',
-    createdAt: '2023-02-10',
-  },
-  {
-    id: 'USR-005',
-    name: 'Reception Staff',
-    email: 'reception@carebrew.com',
-    role: 'Staff',
-    department: 'Reception',
-    status: 'inactive',
-    lastLogin: '2024-01-10T09:00:00',
-    createdAt: '2023-08-01',
-  },
-  {
-    id: 'USR-006',
-    name: 'New User',
-    email: 'new.user@carebrew.com',
-    role: 'Staff',
-    department: 'Administration',
-    status: 'pending',
-    lastLogin: null,
-    createdAt: '2024-01-20',
-  },
-]
-
-const roles = ['Admin', 'Doctor', 'Nurse', 'Finance', 'Staff']
 const departments = ['Administration', 'Cardiology', 'Orthopedics', 'Nursing', 'Finance', 'Reception']
 
 const statusConfig = {
   active: { label: 'Active', className: 'bg-success/15 text-success', icon: CheckCircle },
   inactive: { label: 'Inactive', className: 'bg-muted text-muted-foreground', icon: XCircle },
-  pending: { label: 'Pending', className: 'bg-warning/15 text-warning', icon: Clock },
+  suspended: { label: 'Suspended', className: 'bg-warning/15 text-warning', icon: Clock },
 }
 
 const roleColors: Record<string, string> = {
@@ -135,20 +72,78 @@ const roleColors: Record<string, string> = {
 export default function UserManagement() {
   const [searchQuery, setSearchQuery] = useState('')
   const [roleFilter, setRoleFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState('all')
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
+  const [selectedUser, setSelectedUser] = useState<any>(null)
 
-  const filteredUsers = mockUsers.filter((user) => {
-    const matchesSearch =
-      user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesRole = roleFilter === 'all' || user.role === roleFilter
-    return matchesSearch && matchesRole
+  // Form state for new user
+  const [newUserForm, setNewUserForm] = useState({
+    email: '',
+    password: '',
+    firstName: '',
+    lastName: '',
+    phone: '',
+    roleId: '',
+    department: '',
+    designation: '',
   })
 
+  // Fetch users and roles
+  const { data: usersData, isLoading } = useUsers({
+    search: searchQuery || undefined,
+    roleId: roleFilter !== 'all' ? roleFilter : undefined,
+    status: statusFilter !== 'all' ? statusFilter : undefined,
+  })
+  const { data: roles } = useRoles()
+
+  const createUser = useCreateUser()
+  const updateUser = useUpdateUser()
+  const deleteUser = useDeleteUser()
+
+  const users = usersData?.data || []
   const counts = {
-    total: mockUsers.length,
-    active: mockUsers.filter((u) => u.status === 'active').length,
-    pending: mockUsers.filter((u) => u.status === 'pending').length,
+    total: users.length,
+    active: users.filter((u) => u.status === 'active').length,
+    inactive: users.filter((u) => u.status === 'inactive').length,
+  }
+
+  const handleCreateUser = () => {
+    createUser.mutate(newUserForm, {
+      onSuccess: () => {
+        setIsAddDialogOpen(false)
+        setNewUserForm({
+          email: '',
+          password: '',
+          firstName: '',
+          lastName: '',
+          phone: '',
+          roleId: '',
+          department: '',
+          designation: '',
+        })
+      },
+    })
+  }
+
+  const handleUpdateUser = () => {
+    if (selectedUser) {
+      updateUser.mutate(
+        { id: selectedUser.id, data: selectedUser },
+        {
+          onSuccess: () => {
+            setIsEditDialogOpen(false)
+            setSelectedUser(null)
+          },
+        }
+      )
+    }
+  }
+
+  const handleDeleteUser = (userId: string) => {
+    if (confirm('Are you sure you want to delete this user?')) {
+      deleteUser.mutate(userId)
+    }
   }
 
   return (
@@ -174,37 +169,80 @@ export default function UserManagement() {
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label>Full Name</Label>
-                <Input placeholder="Enter full name" />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>First Name</Label>
+                  <Input
+                    placeholder="Enter first name"
+                    value={newUserForm.firstName}
+                    onChange={(e) => setNewUserForm({ ...newUserForm, firstName: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Last Name</Label>
+                  <Input
+                    placeholder="Enter last name"
+                    value={newUserForm.lastName}
+                    onChange={(e) => setNewUserForm({ ...newUserForm, lastName: e.target.value })}
+                  />
+                </div>
               </div>
               <div className="space-y-2">
                 <Label>Email</Label>
-                <Input type="email" placeholder="Enter email address" />
+                <Input
+                  type="email"
+                  placeholder="Enter email address"
+                  value={newUserForm.email}
+                  onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Password</Label>
+                <Input
+                  type="password"
+                  placeholder="Enter password"
+                  value={newUserForm.password}
+                  onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Phone</Label>
+                <Input
+                  type="tel"
+                  placeholder="Enter phone number"
+                  value={newUserForm.phone}
+                  onChange={(e) => setNewUserForm({ ...newUserForm, phone: e.target.value })}
+                />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Role</Label>
-                  <Select>
+                  <Select
+                    value={newUserForm.roleId}
+                    onValueChange={(value) => setNewUserForm({ ...newUserForm, roleId: value })}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Select role" />
                     </SelectTrigger>
                     <SelectContent>
-                      {roles.map((role) => (
-                        <SelectItem key={role} value={role.toLowerCase()}>{role}</SelectItem>
+                      {roles?.map((role) => (
+                        <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
                   <Label>Department</Label>
-                  <Select>
+                  <Select
+                    value={newUserForm.department}
+                    onValueChange={(value) => setNewUserForm({ ...newUserForm, department: value })}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Select department" />
                     </SelectTrigger>
                     <SelectContent>
                       {departments.map((dept) => (
-                        <SelectItem key={dept} value={dept.toLowerCase()}>{dept}</SelectItem>
+                        <SelectItem key={dept} value={dept}>{dept}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -215,9 +253,18 @@ export default function UserManagement() {
               <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={() => setIsAddDialogOpen(false)}>
-                <Mail className="h-4 w-4 mr-2" />
-                Send Invite
+              <Button onClick={handleCreateUser} disabled={createUser.isPending}>
+                {createUser.isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <Mail className="h-4 w-4 mr-2" />
+                    Create User
+                  </>
+                )}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -286,9 +333,20 @@ export default function UserManagement() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Roles</SelectItem>
-                {roles.map((role) => (
-                  <SelectItem key={role} value={role}>{role}</SelectItem>
+                {roles?.map((role) => (
+                  <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>
                 ))}
+              </SelectContent>
+            </Select>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-full md:w-[150px]">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
+                <SelectItem value="suspended">Suspended</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -298,77 +356,102 @@ export default function UserManagement() {
       {/* Users Table */}
       <Card>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>User</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Department</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Last Login</TableHead>
-                <TableHead className="w-[50px]"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredUsers.map((user) => {
-                const statusCfg = statusConfig[user.status as keyof typeof statusConfig]
-                const StatusIcon = statusCfg.icon
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : users.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <p className="text-muted-foreground">No users found</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Try adjusting your search or filters
+              </p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>User</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Department</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Created</TableHead>
+                  <TableHead className="w-[50px]"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {users.map((user) => {
+                  const statusCfg = statusConfig[user.status as keyof typeof statusConfig]
+                  const StatusIcon = statusCfg?.icon || XCircle
 
-                return (
-                  <TableRow key={user.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-9 w-9">
-                          <AvatarFallback className="text-xs">{getInitials(user.name)}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <p className="font-medium">{user.name}</p>
-                          <p className="text-xs text-muted-foreground">{user.email}</p>
+                  return (
+                    <TableRow key={user.id}>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-9 w-9">
+                            <AvatarFallback className="text-xs">
+                              {getInitials(`${user.firstName} ${user.lastName}`)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className="font-medium">{user.firstName} {user.lastName}</p>
+                            <p className="text-xs text-muted-foreground">{user.email}</p>
+                          </div>
                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={cn(roleColors[user.role])}>{user.role}</Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{user.department}</TableCell>
-                    <TableCell>
-                      <Badge className={cn('gap-1', statusCfg.className)}>
-                        <StatusIcon className="h-3 w-3" />
-                        {statusCfg.label}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {user.lastLogin ? formatDate(user.lastLogin) : 'Never'}
-                    </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
-                            <Edit className="h-4 w-4 mr-2" />
-                            Edit User
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Key className="h-4 w-4 mr-2" />
-                            Reset Password
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-destructive">
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete User
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={cn(roleColors[user.roleName] || 'bg-muted text-muted-foreground')}>
+                          {user.roleName}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{user.department || 'N/A'}</TableCell>
+                      <TableCell>
+                        <Badge className={cn('gap-1', statusCfg?.className || 'bg-muted text-muted-foreground')}>
+                          <StatusIcon className="h-3 w-3" />
+                          {statusCfg?.label || user.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {formatDate(new Date(user.createdAt))}
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setSelectedUser(user)
+                                setIsEditDialogOpen(true)
+                              }}
+                            >
+                              <Edit className="h-4 w-4 mr-2" />
+                              Edit User
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Key className="h-4 w-4 mr-2" />
+                              Reset Password
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className="text-destructive"
+                              onClick={() => handleDeleteUser(user.id)}
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Delete User
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>

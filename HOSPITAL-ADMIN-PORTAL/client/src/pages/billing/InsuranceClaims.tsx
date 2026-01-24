@@ -13,6 +13,7 @@ import {
   XCircle,
   AlertTriangle,
   FileText,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -41,71 +42,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn, formatDate, formatCurrency, getInitials } from '@/lib/utils'
-
-// Mock insurance claims
-const mockClaims = [
-  {
-    id: 'CLM-001',
-    patient: { id: 'PAT-001', name: 'John Smith' },
-    invoice: 'INV-001',
-    insurer: 'Blue Cross Blue Shield',
-    policyNumber: 'BCBS-123456',
-    claimAmount: 45000,
-    approvedAmount: 40000,
-    status: 'approved',
-    submittedAt: '2024-01-16',
-    processedAt: '2024-01-22',
-  },
-  {
-    id: 'CLM-002',
-    patient: { id: 'PAT-002', name: 'Maria Garcia' },
-    invoice: 'INV-002',
-    insurer: 'Aetna',
-    policyNumber: 'AET-789012',
-    claimAmount: 28000,
-    approvedAmount: null,
-    status: 'pending',
-    submittedAt: '2024-01-20',
-    processedAt: null,
-  },
-  {
-    id: 'CLM-003',
-    patient: { id: 'PAT-003', name: 'Ahmed Hassan' },
-    invoice: 'INV-003',
-    insurer: 'Cigna International',
-    policyNumber: 'CIG-345678',
-    claimAmount: 32000,
-    approvedAmount: null,
-    status: 'in_review',
-    submittedAt: '2024-01-18',
-    processedAt: null,
-  },
-  {
-    id: 'CLM-004',
-    patient: { id: 'PAT-004', name: 'Sophie Mueller' },
-    invoice: 'INV-004',
-    insurer: 'Allianz',
-    policyNumber: 'ALZ-901234',
-    claimAmount: 55000,
-    approvedAmount: 0,
-    status: 'denied',
-    submittedAt: '2024-01-10',
-    processedAt: '2024-01-18',
-    denialReason: 'Pre-existing condition not covered',
-  },
-  {
-    id: 'CLM-005',
-    patient: { id: 'PAT-005', name: 'Raj Patel' },
-    invoice: 'INV-005',
-    insurer: 'United Healthcare',
-    policyNumber: 'UHC-567890',
-    claimAmount: 18000,
-    approvedAmount: 15000,
-    status: 'partial',
-    submittedAt: '2024-01-15',
-    processedAt: '2024-01-21',
-  },
-]
+import { useInsuranceClaims } from '@/hooks/useBilling'
+import { usePatients } from '@/hooks/usePatients'
 
 const statusConfig = {
   pending: { label: 'Pending', className: 'bg-warning/15 text-warning', icon: Clock },
@@ -119,18 +57,34 @@ export default function InsuranceClaims() {
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
 
-  const filteredClaims = mockClaims.filter((claim) => {
-    const matchesSearch =
-      claim.patient.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      claim.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      claim.insurer.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesStatus = statusFilter === 'all' || claim.status === statusFilter
-    return matchesSearch && matchesStatus
+  // Fetch claims from API
+  const { data: claimsData, isLoading } = useInsuranceClaims({
+    status: statusFilter !== 'all' ? statusFilter : undefined,
   })
 
-  const totalClaimed = mockClaims.reduce((sum, c) => sum + c.claimAmount, 0)
-  const totalApproved = mockClaims.reduce((sum, c) => sum + (c.approvedAmount || 0), 0)
-  const pendingCount = mockClaims.filter((c) => c.status === 'pending' || c.status === 'in_review').length
+  // Fetch patients to display patient names
+  const { data: patientsData } = usePatients()
+
+  const claims = claimsData?.data || []
+  const patients = patientsData?.data || []
+
+  // Create a patient map for quick lookups
+  const patientMap = new Map(patients.map(p => [p.id, p]))
+
+  // Filter claims by search query
+  const filteredClaims = claims.filter((claim) => {
+    const patient = patientMap.get(claim.patientId)
+    const patientName = patient ? `${patient.firstName} ${patient.lastName}` : ''
+    const matchesSearch =
+      patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      claim.claimNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      claim.insuranceProvider.toLowerCase().includes(searchQuery.toLowerCase())
+    return matchesSearch
+  })
+
+  const totalClaimed = claims.reduce((sum, c) => sum + c.claimAmount, 0)
+  const totalApproved = claims.reduce((sum, c) => sum + (c.approvedAmount || 0), 0)
+  const pendingCount = claims.filter((c) => c.status === 'pending' || c.status === 'in_review' || c.status === 'submitted').length
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -247,85 +201,102 @@ export default function InsuranceClaims() {
       {/* Claims Table */}
       <Card>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Claim ID</TableHead>
-                <TableHead>Patient</TableHead>
-                <TableHead>Insurer</TableHead>
-                <TableHead>Policy #</TableHead>
-                <TableHead>Claimed</TableHead>
-                <TableHead>Approved</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Submitted</TableHead>
-                <TableHead className="w-[50px]"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredClaims.map((claim) => {
-                const StatusIcon = statusConfig[claim.status as keyof typeof statusConfig].icon
-                return (
-                  <TableRow key={claim.id}>
-                    <TableCell className="font-medium">{claim.id}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Avatar className="h-8 w-8">
-                          <AvatarFallback className="text-xs">
-                            {getInitials(claim.patient.name)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span>{claim.patient.name}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>{claim.insurer}</TableCell>
-                    <TableCell className="font-mono text-sm text-muted-foreground">
-                      {claim.policyNumber}
-                    </TableCell>
-                    <TableCell className="font-semibold">{formatCurrency(claim.claimAmount)}</TableCell>
-                    <TableCell>
-                      {claim.approvedAmount !== null ? (
-                        <span className={claim.approvedAmount > 0 ? 'text-success font-semibold' : 'text-destructive'}>
-                          {formatCurrency(claim.approvedAmount)}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={cn('gap-1', statusConfig[claim.status as keyof typeof statusConfig].className)}>
-                        <StatusIcon className="h-3 w-3" />
-                        {statusConfig[claim.status as keyof typeof statusConfig].label}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{formatDate(claim.submittedAt)}</TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
-                            <Eye className="h-4 w-4 mr-2" />
-                            View Details
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Send className="h-4 w-4 mr-2" />
-                            Follow Up
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Download className="h-4 w-4 mr-2" />
-                            Download
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : filteredClaims.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <p className="text-muted-foreground">No insurance claims found</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Try adjusting your search or filters
+              </p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Claim ID</TableHead>
+                  <TableHead>Patient</TableHead>
+                  <TableHead>Insurer</TableHead>
+                  <TableHead>Policy #</TableHead>
+                  <TableHead>Claimed</TableHead>
+                  <TableHead>Approved</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Submitted</TableHead>
+                  <TableHead className="w-[50px]"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredClaims.map((claim) => {
+                  const patient = patientMap.get(claim.patientId)
+                  const patientName = patient ? `${patient.firstName} ${patient.lastName}` : 'Unknown Patient'
+                  const StatusIcon = statusConfig[claim.status as keyof typeof statusConfig]?.icon || FileText
+                  return (
+                    <TableRow key={claim.id}>
+                      <TableCell className="font-medium">{claim.claimNumber}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Avatar className="h-8 w-8">
+                            <AvatarFallback className="text-xs">
+                              {getInitials(patientName)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span>{patientName}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>{claim.insuranceProvider}</TableCell>
+                      <TableCell className="font-mono text-sm text-muted-foreground">
+                        {claim.policyNumber}
+                      </TableCell>
+                      <TableCell className="font-semibold">{formatCurrency(claim.claimAmount)}</TableCell>
+                      <TableCell>
+                        {claim.approvedAmount !== null && claim.approvedAmount !== undefined ? (
+                          <span className={claim.approvedAmount > 0 ? 'text-success font-semibold' : 'text-destructive'}>
+                            {formatCurrency(claim.approvedAmount)}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={cn('gap-1', statusConfig[claim.status as keyof typeof statusConfig]?.className || 'bg-muted text-muted-foreground')}>
+                          <StatusIcon className="h-3 w-3" />
+                          {statusConfig[claim.status as keyof typeof statusConfig]?.label || claim.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {claim.submittedDate ? formatDate(claim.submittedDate) : 'Not submitted'}
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem>
+                              <Eye className="h-4 w-4 mr-2" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Send className="h-4 w-4 mr-2" />
+                              Follow Up
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Download className="h-4 w-4 mr-2" />
+                              Download
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>

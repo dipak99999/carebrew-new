@@ -10,6 +10,8 @@ import {
   Eye,
   Filter,
   Plus,
+  Loader2,
+  Clock,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -31,121 +33,77 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn, formatDate } from '@/lib/utils'
-
-// Mock audit reports
-const mockReports = [
-  {
-    id: 'AUD-001',
-    title: 'Annual Compliance Audit 2024',
-    type: 'Internal',
-    auditor: 'Internal Audit Team',
-    auditDate: '2024-01-15',
-    scope: 'Full Hospital Operations',
-    findings: 3,
-    criticalFindings: 0,
-    status: 'completed',
-    result: 'passed',
-  },
-  {
-    id: 'AUD-002',
-    title: 'JCI Accreditation Survey',
-    type: 'External',
-    auditor: 'Joint Commission International',
-    auditDate: '2023-12-10',
-    scope: 'Quality & Patient Safety',
-    findings: 5,
-    criticalFindings: 1,
-    status: 'completed',
-    result: 'conditional',
-  },
-  {
-    id: 'AUD-003',
-    title: 'HIPAA Compliance Review',
-    type: 'External',
-    auditor: 'Healthcare Compliance Partners',
-    auditDate: '2024-01-08',
-    scope: 'Data Privacy & Security',
-    findings: 2,
-    criticalFindings: 0,
-    status: 'completed',
-    result: 'passed',
-  },
-  {
-    id: 'AUD-004',
-    title: 'Fire Safety Inspection',
-    type: 'Regulatory',
-    auditor: 'Fire Department',
-    auditDate: '2024-01-20',
-    scope: 'Facility Safety',
-    findings: null,
-    criticalFindings: null,
-    status: 'in_progress',
-    result: null,
-  },
-  {
-    id: 'AUD-005',
-    title: 'Medical Waste Handling Audit',
-    type: 'Regulatory',
-    auditor: 'Environmental Protection Agency',
-    auditDate: '2024-02-01',
-    scope: 'Waste Management',
-    findings: null,
-    criticalFindings: null,
-    status: 'scheduled',
-    result: null,
-  },
-  {
-    id: 'AUD-006',
-    title: 'Infection Control Assessment',
-    type: 'Internal',
-    auditor: 'Quality Assurance Team',
-    auditDate: '2023-11-15',
-    scope: 'Infection Prevention',
-    findings: 4,
-    criticalFindings: 2,
-    status: 'completed',
-    result: 'failed',
-  },
-]
+import { useAuditLogs, useExportAuditTrail, type AuditLog } from '@/hooks/useRecords'
 
 const statusConfig = {
-  completed: { label: 'Completed', className: 'bg-success/15 text-success', icon: CheckCircle },
-  in_progress: { label: 'In Progress', className: 'bg-info/15 text-info', icon: FileText },
-  scheduled: { label: 'Scheduled', className: 'bg-warning/15 text-warning', icon: Calendar },
+  success: { label: 'Completed', className: 'bg-success/15 text-success', icon: CheckCircle },
+  failure: { label: 'Failed', className: 'bg-destructive/15 text-destructive', icon: XCircle },
+  error: { label: 'Error', className: 'bg-destructive/15 text-destructive', icon: XCircle },
+  warning: { label: 'Warning', className: 'bg-warning/15 text-warning', icon: AlertTriangle },
 }
 
-const resultConfig = {
-  passed: { label: 'Passed', className: 'bg-success/15 text-success' },
-  conditional: { label: 'Conditional', className: 'bg-warning/15 text-warning' },
-  failed: { label: 'Failed', className: 'bg-destructive/15 text-destructive' },
+// Map audit log actions to audit types
+const getAuditType = (action: string): string => {
+  if (action.toLowerCase().includes('view') || action.toLowerCase().includes('access')) return 'Access'
+  if (action.toLowerCase().includes('create') || action.toLowerCase().includes('update') || action.toLowerCase().includes('delete')) return 'Modification'
+  if (action.toLowerCase().includes('login') || action.toLowerCase().includes('logout')) return 'Authentication'
+  if (action.toLowerCase().includes('export')) return 'Export'
+  return 'Other'
 }
 
 export default function AuditReports() {
   const [searchQuery, setSearchQuery] = useState('')
-  const [typeFilter, setTypeFilter] = useState('all')
+  const [entityTypeFilter, setEntityTypeFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
 
-  const filteredReports = mockReports.filter((report) => {
-    const matchesSearch = report.title.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesType = typeFilter === 'all' || report.type === typeFilter
-    const matchesStatus = statusFilter === 'all' || report.status === statusFilter
-    return matchesSearch && matchesType && matchesStatus
+  // Fetch audit logs with filters
+  const filters = {
+    entityType: entityTypeFilter !== 'all' ? entityTypeFilter : undefined,
+    status: statusFilter !== 'all' ? statusFilter : undefined,
+    startDate: startDate || undefined,
+    endDate: endDate || undefined,
+  }
+
+  const { data: auditData, isLoading, error } = useAuditLogs(filters)
+  const exportAudit = useExportAuditTrail()
+
+  const auditLogs = auditData?.data || []
+
+  const filteredReports = auditLogs.filter((log: AuditLog) => {
+    const matchesSearch =
+      log.action.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      log.entityType.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      log.description?.toLowerCase().includes(searchQuery.toLowerCase())
+    return matchesSearch
   })
 
   const counts = {
-    total: mockReports.length,
-    completed: mockReports.filter((r) => r.status === 'completed').length,
-    inProgress: mockReports.filter((r) => r.status === 'in_progress').length,
-    scheduled: mockReports.filter((r) => r.status === 'scheduled').length,
+    total: auditLogs.length,
+    completed: auditLogs.filter((r: AuditLog) => r.status === 'success').length,
+    failed: auditLogs.filter((r: AuditLog) => r.status === 'failure' || r.status === 'error').length,
+    hipaa: auditLogs.filter((r: AuditLog) => r.isHipaaRelevant).length,
   }
 
-  const totalFindings = mockReports
-    .filter((r) => r.findings !== null)
-    .reduce((sum, r) => sum + (r.findings || 0), 0)
+  const handleExportAll = async () => {
+    await exportAudit.mutateAsync(filters)
+  }
 
-  const criticalFindings = mockReports
-    .filter((r) => r.criticalFindings !== null)
-    .reduce((sum, r) => sum + (r.criticalFindings || 0), 0)
+  if (error) {
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-center text-destructive">
+              <XCircle className="h-12 w-12 mx-auto mb-4" />
+              <p>Failed to load audit reports. Please try again later.</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -156,13 +114,13 @@ export default function AuditReports() {
           <p className="text-muted-foreground">View and manage compliance audit reports</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline">
-            <Download className="h-4 w-4 mr-2" />
+          <Button variant="outline" onClick={handleExportAll} disabled={exportAudit.isPending}>
+            {exportAudit.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4 mr-2" />
+            )}
             Export All
-          </Button>
-          <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            Schedule Audit
           </Button>
         </div>
       </div>
@@ -173,8 +131,12 @@ export default function AuditReports() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Total Audits</p>
-                <p className="text-2xl font-bold">{counts.total}</p>
+                <p className="text-sm text-muted-foreground">Total Events</p>
+                {isLoading ? (
+                  <Loader2 className="h-8 w-8 animate-spin" />
+                ) : (
+                  <p className="text-2xl font-bold">{counts.total}</p>
+                )}
               </div>
               <div className="p-3 rounded-xl bg-primary/10">
                 <FileText className="h-5 w-5 text-primary" />
@@ -186,8 +148,12 @@ export default function AuditReports() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Completed</p>
-                <p className="text-2xl font-bold">{counts.completed}</p>
+                <p className="text-sm text-muted-foreground">Successful</p>
+                {isLoading ? (
+                  <Loader2 className="h-8 w-8 animate-spin" />
+                ) : (
+                  <p className="text-2xl font-bold">{counts.completed}</p>
+                )}
               </div>
               <div className="p-3 rounded-xl bg-success/10">
                 <CheckCircle className="h-5 w-5 text-success" />
@@ -199,8 +165,12 @@ export default function AuditReports() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Total Findings</p>
-                <p className="text-2xl font-bold">{totalFindings}</p>
+                <p className="text-sm text-muted-foreground">Failed</p>
+                {isLoading ? (
+                  <Loader2 className="h-8 w-8 animate-spin" />
+                ) : (
+                  <p className="text-2xl font-bold">{counts.failed}</p>
+                )}
               </div>
               <div className="p-3 rounded-xl bg-warning/10">
                 <AlertTriangle className="h-5 w-5 text-warning" />
@@ -212,8 +182,12 @@ export default function AuditReports() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Critical Findings</p>
-                <p className="text-2xl font-bold">{criticalFindings}</p>
+                <p className="text-sm text-muted-foreground">HIPAA Logs</p>
+                {isLoading ? (
+                  <Loader2 className="h-8 w-8 animate-spin" />
+                ) : (
+                  <p className="text-2xl font-bold">{counts.hipaa}</p>
+                )}
               </div>
               <div className="p-3 rounded-xl bg-destructive/10">
                 <XCircle className="h-5 w-5 text-destructive" />
@@ -236,15 +210,16 @@ export default function AuditReports() {
                 className="pl-10"
               />
             </div>
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <Select value={entityTypeFilter} onValueChange={setEntityTypeFilter}>
               <SelectTrigger className="w-full md:w-[150px]">
-                <SelectValue placeholder="Type" />
+                <SelectValue placeholder="Entity Type" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="Internal">Internal</SelectItem>
-                <SelectItem value="External">External</SelectItem>
-                <SelectItem value="Regulatory">Regulatory</SelectItem>
+                <SelectItem value="Patient">Patient</SelectItem>
+                <SelectItem value="Doctor">Doctor</SelectItem>
+                <SelectItem value="Treatment">Treatment</SelectItem>
+                <SelectItem value="User">User</SelectItem>
               </SelectContent>
             </Select>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -253,9 +228,10 @@ export default function AuditReports() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
-                <SelectItem value="in_progress">In Progress</SelectItem>
-                <SelectItem value="scheduled">Scheduled</SelectItem>
+                <SelectItem value="success">Success</SelectItem>
+                <SelectItem value="failure">Failure</SelectItem>
+                <SelectItem value="error">Error</SelectItem>
+                <SelectItem value="warning">Warning</SelectItem>
               </SelectContent>
             </Select>
             <Button variant="outline">
@@ -266,124 +242,142 @@ export default function AuditReports() {
         </CardContent>
       </Card>
 
-      {/* Reports Table */}
+      {/* Audit Logs Table */}
       <Card>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Report</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Auditor</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Findings</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Result</TableHead>
-                <TableHead className="w-[100px]">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredReports.map((report) => {
-                const statusCfg = statusConfig[report.status as keyof typeof statusConfig]
-                const StatusIcon = statusCfg.icon
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : filteredReports.length === 0 ? (
+            <div className="text-center text-muted-foreground py-12">
+              <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <p>No audit logs found</p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Action</TableHead>
+                  <TableHead>Entity Type</TableHead>
+                  <TableHead>User</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>IP Address</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>HIPAA</TableHead>
+                  <TableHead className="w-[100px]">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredReports.map((log: AuditLog) => {
+                  const statusCfg = statusConfig[log.status as keyof typeof statusConfig]
+                  const StatusIcon = statusCfg.icon
 
-                return (
-                  <TableRow key={report.id}>
-                    <TableCell>
-                      <div>
-                        <p className="font-medium">{report.title}</p>
-                        <p className="text-xs text-muted-foreground">{report.scope}</p>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{report.type}</Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{report.auditor}</TableCell>
-                    <TableCell className="text-muted-foreground">{formatDate(report.auditDate)}</TableCell>
-                    <TableCell>
-                      {report.findings !== null ? (
-                        <div className="flex items-center gap-2">
-                          <span>{report.findings}</span>
-                          {report.criticalFindings !== null && report.criticalFindings > 0 && (
-                            <Badge className="bg-destructive/15 text-destructive text-xs">
-                              {report.criticalFindings} critical
-                            </Badge>
+                  return (
+                    <TableRow key={log.id}>
+                      <TableCell>
+                        <div>
+                          <p className="font-medium">{log.action}</p>
+                          {log.description && (
+                            <p className="text-xs text-muted-foreground truncate max-w-[200px]">
+                              {log.description}
+                            </p>
                           )}
                         </div>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={cn('gap-1', statusCfg.className)}>
-                        <StatusIcon className="h-3 w-3" />
-                        {statusCfg.label}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {report.result ? (
-                        <Badge className={cn(resultConfig[report.result as keyof typeof resultConfig].className)}>
-                          {resultConfig[report.result as keyof typeof resultConfig].label}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{log.entityType}</Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {log.userEmail || 'System'}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {formatDate(log.createdAt)}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
+                        {log.ipAddress || 'N/A'}
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={cn('gap-1', statusCfg.className)}>
+                          <StatusIcon className="h-3 w-3" />
+                          {statusCfg.label}
                         </Badge>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <Download className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
+                      </TableCell>
+                      <TableCell>
+                        {log.isHipaaRelevant ? (
+                          <Badge className="bg-destructive/15 text-destructive">
+                            HIPAA
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
 
-      {/* Upcoming Audits */}
+      {/* Recent HIPAA-Relevant Logs */}
       <Card>
         <CardHeader>
-          <CardTitle>Upcoming Audits</CardTitle>
-          <CardDescription>Scheduled and in-progress audits</CardDescription>
+          <CardTitle>Recent HIPAA-Relevant Activities</CardTitle>
+          <CardDescription>Recent activities involving protected health information</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            {mockReports
-              .filter((r) => r.status !== 'completed')
-              .map((report) => (
-                <div
-                  key={report.id}
-                  className="flex items-center justify-between p-4 border rounded-lg"
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="p-2 rounded-lg bg-primary/10">
-                      <Calendar className="h-5 w-5 text-primary" />
+          {isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {auditLogs
+                .filter((log: AuditLog) => log.isHipaaRelevant)
+                .slice(0, 5)
+                .map((log: AuditLog) => (
+                  <div
+                    key={log.id}
+                    className="flex items-center justify-between p-4 border rounded-lg"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="p-2 rounded-lg bg-primary/10">
+                        <FileText className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="font-medium">{log.action}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {log.userEmail || 'System'} • {log.entityType}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-medium">{report.title}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {report.auditor} • {report.scope}
-                      </p>
+                    <div className="flex items-center gap-4">
+                      <div className="text-right">
+                        <p className="font-medium">{formatDate(log.createdAt)}</p>
+                        <Badge className={cn(statusConfig[log.status as keyof typeof statusConfig].className)}>
+                          {statusConfig[log.status as keyof typeof statusConfig].label}
+                        </Badge>
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-4">
-                    <div className="text-right">
-                      <p className="font-medium">{formatDate(report.auditDate)}</p>
-                      <Badge className={cn(statusConfig[report.status as keyof typeof statusConfig].className)}>
-                        {statusConfig[report.status as keyof typeof statusConfig].label}
-                      </Badge>
-                    </div>
-                  </div>
+                ))}
+              {auditLogs.filter((log: AuditLog) => log.isHipaaRelevant).length === 0 && (
+                <div className="text-center text-muted-foreground py-8">
+                  <Clock className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p>No HIPAA-relevant activities found</p>
                 </div>
-              ))}
-          </div>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -9,6 +9,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { useTravelItems, useCreateTravelItem, useUpdateTravelItem } from "@/hooks/useTravel";
+import { toast } from "sonner";
 import {
   Table,
   TableBody,
@@ -104,8 +106,8 @@ interface AccommodationBooking {
   notes?: string;
 }
 
-// Mock Data - Realistic Hotels
-const accommodationBookings: AccommodationBooking[] = [
+// Mock Data - Realistic Hotels (now for reference only)
+const accommodationBookingsMock: AccommodationBooking[] = [
   {
     id: "ACC-001",
     patientId: "PAT-001",
@@ -390,6 +392,26 @@ export default function Accommodation() {
   const [selectedBooking, setSelectedBooking] = useState<AccommodationBooking | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
+  // API Integration
+  const filters = { type: 'accommodation', search: searchTerm, status: statusFilter === 'all' ? undefined : statusFilter };
+  const { data, isLoading, isError } = useTravelItems(filters);
+  const createAccommodation = useCreateTravelItem();
+  const updateAccommodation = useUpdateTravelItem();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return <div className="p-8 text-center text-red-500">Failed to load accommodation bookings</div>;
+  }
+
+  const accommodationBookings = (data?.data || []) as unknown as AccommodationBooking[];
+
   const filteredBookings = accommodationBookings.filter((booking) => {
     const matchesSearch =
       booking.patientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -553,8 +575,11 @@ export default function Accommodation() {
               <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={() => setIsAddDialogOpen(false)}>
-                Book Accommodation
+              <Button
+                disabled={createAccommodation.isPending}
+                onClick={() => setIsAddDialogOpen(false)}
+              >
+                {createAccommodation.isPending ? 'Booking...' : 'Book Accommodation'}
               </Button>
             </DialogFooter>
           </DialogContent>

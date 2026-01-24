@@ -1,11 +1,13 @@
+import { useQuery } from '@tanstack/react-query'
+import { analyticsService } from '@/services/analytics.service'
 import { KPICards } from '@/components/dashboard/KPICards'
 import { AlertsPanel } from '@/components/dashboard/AlertsPanel'
 import { RecentClaims } from '@/components/dashboard/RecentClaims'
 import { ClaimsChart } from '@/components/dashboard/ClaimsChart'
 import { QuickActions } from '@/components/dashboard/QuickActions'
 
-// Mock data - In real app, this would come from API
-const mockKPIData = {
+// Fallback data for loading state
+const fallbackKPIData = {
   pendingClaims: 156,
   approvedThisMonth: 892,
   rejectedThisMonth: 124,
@@ -126,6 +128,53 @@ const mockRecentClaims = [
 ]
 
 export default function Dashboard() {
+  // Fetch dashboard data from API
+  const { data: dashboardData, isLoading } = useQuery({
+    queryKey: ['dashboard'],
+    queryFn: async () => {
+      const response = await analyticsService.getDashboard()
+      return response.data
+    },
+    refetchInterval: 30000, // Refetch every 30 seconds
+  })
+
+  // Use real data or fallback
+  const kpiData = dashboardData ? {
+    pendingClaims: dashboardData.pendingClaims,
+    approvedThisMonth: dashboardData.approvedThisMonth,
+    rejectedThisMonth: dashboardData.rejectedThisMonth,
+    fraudAlerts: dashboardData.fraudAlerts,
+    avgProcessingTime: dashboardData.avgProcessingTime,
+    approvalRate: dashboardData.approvalRate,
+    disputeRate: dashboardData.disputeRate,
+    totalClaimValue: dashboardData.totalClaimValue,
+  } : fallbackKPIData
+
+  const recentClaims = dashboardData?.recentClaims || []
+
+  // Map fraud alerts to the format expected by AlertsPanel
+  const alerts = dashboardData?.fraudAlertsSummary?.map((alert, index) => ({
+    id: index.toString(),
+    type: alert.type as any,
+    claimId: `CLM-${index}`,
+    title: `${alert.type} detected`,
+    description: `${alert.count} ${alert.type} alerts found`,
+    amount: 0,
+    timestamp: 'Recent',
+    priority: alert.severity as any,
+  })) || mockAlerts
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+          <p className="text-muted-foreground">Loading dashboard...</p>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Welcome Header */}
@@ -145,7 +194,7 @@ export default function Dashboard() {
       </div>
 
       {/* KPI Cards */}
-      <KPICards data={mockKPIData} />
+      <KPICards data={kpiData} />
 
       {/* Quick Actions */}
       <QuickActions />
@@ -155,12 +204,12 @@ export default function Dashboard() {
         {/* Left Column - Chart & Recent Claims */}
         <div className="lg:col-span-2 space-y-6">
           <ClaimsChart />
-          <RecentClaims claims={mockRecentClaims} />
+          <RecentClaims claims={recentClaims} />
         </div>
 
         {/* Right Column - Alerts */}
         <div>
-          <AlertsPanel alerts={mockAlerts} />
+          <AlertsPanel alerts={alerts} />
         </div>
       </div>
     </div>

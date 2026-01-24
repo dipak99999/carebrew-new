@@ -1,5 +1,9 @@
 import { Routes, Route } from 'react-router-dom'
 import AppLayout from '@/components/layout/AppLayout'
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
+
+// Auth
+import Login from '@/pages/Login'
 
 // Dashboard
 import Dashboard from '@/pages/Dashboard'
@@ -63,7 +67,18 @@ import NotFound from '@/pages/NotFound'
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<AppLayout />}>
+      {/* Public Routes */}
+      <Route path="/login" element={<Login />} />
+
+      {/* Protected Routes */}
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <AppLayout />
+          </ProtectedRoute>
+        }
+      >
         {/* Dashboard */}
         <Route index element={<Dashboard />} />
 

@@ -33,30 +33,32 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useHospitals } from '@/hooks/useHospitals'
+import { toast } from 'sonner'
 
 // Types
 interface Hospital {
   id: string
   name: string
-  logo: string
+  logo?: string
   location: {
     city: string
     country: string
   }
-  rating: number
-  reviewCount: number
-  responseTime: string
-  accreditations: string[]
-  specialties: string[]
-  established: number
-  bedCount: number
-  successRates: Record<string, number>
-  procedureCosts: Record<string, { min: number; max: number }>
-  highlights: string[]
+  rating?: number
+  reviewCount?: number
+  responseTime?: string
+  accreditations?: string[]
+  specialties?: string[]
+  established?: number
+  bedCount?: number
+  successRates?: Record<string, number>
+  procedureCosts?: Record<string, { min: number; max: number }>
+  highlights?: string[]
 }
 
-// Mock Data
-const allHospitals: Hospital[] = [
+// Mock Data - Fallback for comparison features not yet in API
+const mockComparisonData: Hospital[] = [
   {
     id: 'apollo-chennai',
     name: 'Apollo Hospitals Chennai',
@@ -253,17 +255,28 @@ export default function CompareHospitals() {
   const [searchParams] = useSearchParams()
   const [selectedHospitalIds, setSelectedHospitalIds] = useState<string[]>([])
 
+  // Fetch hospitals from API
+  const { data: hospitalsData, isLoading, isError } = useHospitals({ limit: 100 })
+
+  const allHospitals = hospitalsData?.data || []
+
   // Initialize from URL params
   useEffect(() => {
     const idsParam = searchParams.get('ids')
-    if (idsParam) {
+    if (idsParam && allHospitals.length > 0) {
       const ids = idsParam.split(',').filter((id) => allHospitals.some((h) => h.id === id))
       setSelectedHospitalIds(ids.slice(0, 3))
     }
-  }, [searchParams])
+  }, [searchParams, allHospitals])
 
   const selectedHospitals = selectedHospitalIds
-    .map((id) => allHospitals.find((h) => h.id === id))
+    .map((id) => {
+      const hospital = allHospitals.find((h) => h.id === id)
+      if (!hospital) return null
+      // Merge with mock data for comparison features
+      const mockData = mockComparisonData.find((m) => m.id === id) || {}
+      return { ...mockData, ...hospital } as Hospital
+    })
     .filter(Boolean) as Hospital[]
 
   const availableHospitals = allHospitals.filter((h) => !selectedHospitalIds.includes(h.id))
@@ -286,48 +299,73 @@ export default function CompareHospitals() {
     if (selectedHospitals.length === 0) return []
 
     if (metric === 'rating') {
-      const maxRating = Math.max(...selectedHospitals.map((h) => h.rating))
-      return selectedHospitals.filter((h) => h.rating === maxRating).map((h) => h.id)
+      const hospitalsWithRating = selectedHospitals.filter((h) => h.rating !== undefined)
+      if (hospitalsWithRating.length === 0) return []
+      const maxRating = Math.max(...hospitalsWithRating.map((h) => h.rating!))
+      return hospitalsWithRating.filter((h) => h.rating === maxRating).map((h) => h.id)
     }
 
     if (metric === 'responseTime') {
-      const sortedByResponse = [...selectedHospitals].sort((a, b) => {
+      const hospitalsWithTime = selectedHospitals.filter((h) => h.responseTime)
+      if (hospitalsWithTime.length === 0) return []
+      const sortedByResponse = [...hospitalsWithTime].sort((a, b) => {
         const getHours = (time: string) => {
           const match = time.match(/(\d+)/)
           return match ? parseInt(match[1]) : 999
         }
-        return getHours(a.responseTime) - getHours(b.responseTime)
+        return getHours(a.responseTime!) - getHours(b.responseTime!)
       })
       const fastest = sortedByResponse[0]
       return [fastest.id]
     }
 
     if (metric === 'successRate' && specialty) {
-      const hospitalsWithSpecialty = selectedHospitals.filter((h) => h.successRates[specialty])
+      const hospitalsWithSpecialty = selectedHospitals.filter((h) => h.successRates?.[specialty])
       if (hospitalsWithSpecialty.length === 0) return []
-      const maxRate = Math.max(...hospitalsWithSpecialty.map((h) => h.successRates[specialty] || 0))
-      return hospitalsWithSpecialty.filter((h) => h.successRates[specialty] === maxRate).map((h) => h.id)
+      const maxRate = Math.max(...hospitalsWithSpecialty.map((h) => h.successRates![specialty] || 0))
+      return hospitalsWithSpecialty.filter((h) => h.successRates![specialty] === maxRate).map((h) => h.id)
     }
 
     return []
   }
 
   const getLowestCost = (procedure: string): string[] => {
-    const hospitalsWithProcedure = selectedHospitals.filter((h) => h.procedureCosts[procedure])
+    const hospitalsWithProcedure = selectedHospitals.filter((h) => h.procedureCosts?.[procedure])
     if (hospitalsWithProcedure.length === 0) return []
     const minCost = Math.min(
-      ...hospitalsWithProcedure.map((h) => h.procedureCosts[procedure]?.min || Infinity)
+      ...hospitalsWithProcedure.map((h) => h.procedureCosts![procedure]?.min || Infinity)
     )
     return hospitalsWithProcedure
-      .filter((h) => h.procedureCosts[procedure]?.min === minCost)
+      .filter((h) => h.procedureCosts![procedure]?.min === minCost)
       .map((h) => h.id)
   }
 
-  const renderStars = (rating: number) => {
+  const renderStars = (rating?: number) => {
+    if (!rating) return <span className="text-muted-foreground">N/A</span>
     return (
       <div className="flex items-center gap-1">
         <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
         <span className="font-semibold">{rating}</span>
+      </div>
+    )
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-red-500">Failed to load hospitals</p>
+        <Button onClick={() => navigate('/hospitals')} className="mt-4">
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Back to Hospitals
+        </Button>
       </div>
     )
   }
@@ -371,11 +409,17 @@ export default function CompareHospitals() {
                       <X className="h-4 w-4" />
                     </Button>
                     <div className="flex items-center gap-3">
-                      <img
-                        src={selectedHospitals[index].logo}
-                        alt={selectedHospitals[index].name}
-                        className="h-12 w-12 rounded-lg"
-                      />
+                      {selectedHospitals[index].logo ? (
+                        <img
+                          src={selectedHospitals[index].logo}
+                          alt={selectedHospitals[index].name}
+                          className="h-12 w-12 rounded-lg"
+                        />
+                      ) : (
+                        <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                          <Building2 className="h-6 w-6 text-primary" />
+                        </div>
+                      )}
                       <div>
                         <p className="font-medium">{selectedHospitals[index].name}</p>
                         <p className="text-sm text-muted-foreground">
@@ -728,35 +772,45 @@ export default function CompareHospitals() {
                 {selectedHospitals.map((hospital) => (
                   <div key={hospital.id} className="rounded-xl border p-4">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={hospital.logo}
-                        alt={hospital.name}
-                        className="h-10 w-10 rounded-lg"
-                      />
+                      {hospital.logo ? (
+                        <img
+                          src={hospital.logo}
+                          alt={hospital.name}
+                          className="h-10 w-10 rounded-lg"
+                        />
+                      ) : (
+                        <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                          <Building2 className="h-5 w-5 text-primary" />
+                        </div>
+                      )}
                       <div>
                         <p className="font-medium">{hospital.name}</p>
                         <div className="flex items-center gap-1">
                           {renderStars(hospital.rating)}
-                          <span className="ml-1 text-sm text-muted-foreground">
-                            ({hospital.reviewCount.toLocaleString()} reviews)
-                          </span>
+                          {hospital.reviewCount && (
+                            <span className="ml-1 text-sm text-muted-foreground">
+                              ({hospital.reviewCount.toLocaleString()} reviews)
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
-                    <div className="mt-4">
-                      <p className="text-sm font-medium text-muted-foreground">Highlights:</p>
-                      <ul className="mt-2 space-y-1">
-                        {hospital.highlights.map((highlight, index) => (
-                          <li
-                            key={index}
-                            className="flex items-start gap-2 text-sm text-muted-foreground"
-                          >
-                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />
-                            <span>{highlight}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                    {hospital.highlights && hospital.highlights.length > 0 && (
+                      <div className="mt-4">
+                        <p className="text-sm font-medium text-muted-foreground">Highlights:</p>
+                        <ul className="mt-2 space-y-1">
+                          {hospital.highlights.map((highlight, index) => (
+                            <li
+                              key={index}
+                              className="flex items-start gap-2 text-sm text-muted-foreground"
+                            >
+                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />
+                              <span>{highlight}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                     <Button
                       variant="outline"
                       className="mt-4 w-full"

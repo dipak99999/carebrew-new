@@ -11,6 +11,7 @@ import {
   Shield,
   Database,
   Activity,
+  Info,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -28,6 +29,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn, formatDate } from '@/lib/utils'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 
 // Mock connected systems
 const connectedSystems = [
@@ -98,15 +100,26 @@ export default function FHIRIntegration() {
           <h1 className="text-2xl font-bold">FHIR Integration</h1>
           <p className="text-muted-foreground">Manage healthcare data interoperability</p>
         </div>
-        <Button variant="outline">
+        <Button variant="outline" disabled>
           <RefreshCw className="h-4 w-4 mr-2" />
           Sync All
         </Button>
-        <Button>
+        <Button disabled>
           <Link2 className="h-4 w-4 mr-2" />
           Connect System
         </Button>
       </div>
+
+      {/* Backend Not Available Alert */}
+      <Alert>
+        <Info className="h-4 w-4" />
+        <AlertTitle>FHIR Integration - Coming Soon</AlertTitle>
+        <AlertDescription>
+          The FHIR integration backend endpoints are currently under development. The data shown below
+          is for demonstration purposes only. Full FHIR integration functionality will be available in a
+          future release.
+        </AlertDescription>
+      </Alert>
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -213,24 +226,24 @@ export default function FHIRIntegration() {
                     </div>
 
                     <div className="flex gap-2">
-                      <Button variant="outline" size="sm" className="flex-1">
+                      <Button variant="outline" size="sm" className="flex-1" disabled>
                         <Settings className="h-4 w-4 mr-1" />
                         Configure
                       </Button>
                       {system.status === 'connected' && (
-                        <Button variant="outline" size="sm" className="flex-1">
+                        <Button variant="outline" size="sm" className="flex-1" disabled>
                           <RefreshCw className="h-4 w-4 mr-1" />
                           Sync Now
                         </Button>
                       )}
                       {system.status === 'error' && (
-                        <Button variant="outline" size="sm" className="flex-1">
+                        <Button variant="outline" size="sm" className="flex-1" disabled>
                           <RefreshCw className="h-4 w-4 mr-1" />
                           Retry
                         </Button>
                       )}
                       {system.status === 'disconnected' && (
-                        <Button size="sm" className="flex-1">
+                        <Button size="sm" className="flex-1" disabled>
                           <Link2 className="h-4 w-4 mr-1" />
                           Connect
                         </Button>

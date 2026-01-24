@@ -9,6 +9,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { useInvoices, useCreateInvoice, useSendInvoice, useMarkInvoicePaid } from "@/hooks/useBilling";
+import { toast } from "sonner";
 import {
   Table,
   TableBody,
@@ -199,6 +201,27 @@ export default function Invoices() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+
+  // API Integration
+  const filters = { search: searchQuery, status: statusFilter === 'all' ? undefined : statusFilter };
+  const { data, isLoading, isError } = useInvoices(filters);
+  const createInvoice = useCreateInvoice();
+  const sendInvoice = useSendInvoice();
+  const markPaid = useMarkInvoicePaid();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return <div className="p-8 text-center text-red-500">Failed to load invoices</div>;
+  }
+
+  const mockInvoices = (data?.data || []) as unknown as Invoice[];
 
   const filteredInvoices = mockInvoices.filter((invoice) => {
     const matchesSearch =

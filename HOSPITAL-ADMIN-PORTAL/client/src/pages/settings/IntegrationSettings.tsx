@@ -12,6 +12,7 @@ import {
   Video,
   Database,
   Shield,
+  AlertCircle,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -20,6 +21,7 @@ import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn, formatDate } from '@/lib/utils'
 
+// NOTE: Using mock data - Integration API endpoints not yet implemented
 // Mock integrations data
 const integrations = {
   payment: [
@@ -214,6 +216,21 @@ export default function IntegrationSettings() {
           Add Integration
         </Button>
       </div>
+
+      {/* API Notice */}
+      <Card className="border-warning/50 bg-warning/5">
+        <CardContent className="pt-6">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="h-5 w-5 text-warning mt-0.5" />
+            <div>
+              <p className="font-medium text-warning">Mock Data Notice</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Integration API endpoints are not yet implemented. This page currently displays mock data for demonstration purposes.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -9,6 +9,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { usePatientItinerary, useCreateTravelItem } from "@/hooks/useTravel";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -613,8 +615,7 @@ const getActivityColor = (type: ActivityType) => {
 };
 
 export default function ItineraryBuilder() {
-  const [selectedPatient, setSelectedPatient] = useState<string>("");
-  const [itinerary, setItinerary] = useState<Itinerary | null>(sampleItinerary);
+  const [selectedPatient, setSelectedPatient] = useState<string>("PAT-001");
   const [expandedDays, setExpandedDays] = useState<string[]>(
     sampleItinerary.days.map((d) => d.id)
   );
@@ -622,6 +623,24 @@ export default function ItineraryBuilder() {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
+
+  // API Integration
+  const { data, isLoading, isError } = usePatientItinerary(selectedPatient);
+  const createActivity = useCreateTravelItem();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return <div className="p-8 text-center text-red-500">Failed to load itinerary</div>;
+  }
+
+  const itinerary = (data?.data || sampleItinerary) as unknown as Itinerary;
 
   const toggleDay = (dayId: string) => {
     setExpandedDays((prev) =>
@@ -979,8 +998,11 @@ export default function ItineraryBuilder() {
             <Button variant="outline" onClick={() => setIsAddActivityOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => setIsAddActivityOpen(false)}>
-              Add Activity
+            <Button
+              disabled={createActivity.isPending}
+              onClick={() => setIsAddActivityOpen(false)}
+            >
+              {createActivity.isPending ? 'Adding...' : 'Add Activity'}
             </Button>
           </DialogFooter>
         </DialogContent>

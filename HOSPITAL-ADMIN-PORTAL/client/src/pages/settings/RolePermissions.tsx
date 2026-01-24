@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import {
   Shield,
   Plus,
@@ -9,6 +9,7 @@ import {
   Users,
   ChevronDown,
   ChevronRight,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -20,123 +21,61 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
 import { cn } from '@/lib/utils'
-
-// Mock roles and permissions
-const roles = [
-  {
-    id: 'admin',
-    name: 'Admin',
-    description: 'Full system access with all permissions',
-    users: 2,
-    isSystem: true,
-  },
-  {
-    id: 'doctor',
-    name: 'Doctor',
-    description: 'Medical staff with patient management access',
-    users: 15,
-    isSystem: true,
-  },
-  {
-    id: 'nurse',
-    name: 'Nurse',
-    description: 'Nursing staff with limited patient access',
-    users: 25,
-    isSystem: true,
-  },
-  {
-    id: 'finance',
-    name: 'Finance',
-    description: 'Financial management and billing access',
-    users: 5,
-    isSystem: true,
-  },
-  {
-    id: 'staff',
-    name: 'Staff',
-    description: 'General staff with basic access',
-    users: 10,
-    isSystem: false,
-  },
-]
-
-const permissionGroups = [
-  {
-    name: 'Patients',
-    permissions: [
-      { id: 'patients.view', name: 'View Patients', description: 'View patient list and details' },
-      { id: 'patients.create', name: 'Create Patients', description: 'Add new patients' },
-      { id: 'patients.edit', name: 'Edit Patients', description: 'Modify patient information' },
-      { id: 'patients.delete', name: 'Delete Patients', description: 'Remove patient records' },
-    ],
-  },
-  {
-    name: 'Doctors',
-    permissions: [
-      { id: 'doctors.view', name: 'View Doctors', description: 'View doctor profiles' },
-      { id: 'doctors.create', name: 'Add Doctors', description: 'Onboard new doctors' },
-      { id: 'doctors.edit', name: 'Edit Doctors', description: 'Modify doctor information' },
-      { id: 'doctors.credentials', name: 'Manage Credentials', description: 'Verify doctor credentials' },
-    ],
-  },
-  {
-    name: 'Treatments',
-    permissions: [
-      { id: 'treatments.view', name: 'View Proposals', description: 'View treatment proposals' },
-      { id: 'treatments.create', name: 'Create Proposals', description: 'Create new proposals' },
-      { id: 'treatments.approve', name: 'Approve Proposals', description: 'Approve/reject proposals' },
-      { id: 'treatments.costs', name: 'Manage Costs', description: 'Configure treatment costs' },
-    ],
-  },
-  {
-    name: 'Billing',
-    permissions: [
-      { id: 'billing.view', name: 'View Invoices', description: 'View billing information' },
-      { id: 'billing.create', name: 'Create Invoices', description: 'Generate new invoices' },
-      { id: 'billing.payments', name: 'Record Payments', description: 'Process payments' },
-      { id: 'billing.reports', name: 'Financial Reports', description: 'Access revenue reports' },
-    ],
-  },
-  {
-    name: 'Settings',
-    permissions: [
-      { id: 'settings.hospital', name: 'Hospital Settings', description: 'Modify hospital profile' },
-      { id: 'settings.users', name: 'User Management', description: 'Manage users and roles' },
-      { id: 'settings.integrations', name: 'Integrations', description: 'Configure integrations' },
-    ],
-  },
-]
-
-// Mock permission matrix (which roles have which permissions)
-const permissionMatrix: Record<string, string[]> = {
-  admin: permissionGroups.flatMap((g) => g.permissions.map((p) => p.id)),
-  doctor: [
-    'patients.view', 'patients.create', 'patients.edit',
-    'doctors.view',
-    'treatments.view', 'treatments.create',
-    'billing.view',
-  ],
-  nurse: [
-    'patients.view', 'patients.edit',
-    'doctors.view',
-    'treatments.view',
-  ],
-  finance: [
-    'patients.view',
-    'billing.view', 'billing.create', 'billing.payments', 'billing.reports',
-  ],
-  staff: [
-    'patients.view',
-    'doctors.view',
-    'treatments.view',
-  ],
-}
+import { useRoles, usePermissions, useUpdateRolePermissions } from '@/hooks/useSettings'
 
 export default function RolePermissions() {
-  const [selectedRole, setSelectedRole] = useState('admin')
-  const [expandedGroups, setExpandedGroups] = useState<string[]>(
-    permissionGroups.map((g) => g.name)
-  )
+  // Fetch roles and permissions
+  const { data: roles, isLoading: rolesLoading } = useRoles()
+  const { data: permissions, isLoading: permissionsLoading } = usePermissions()
+  const updateRolePermissions = useUpdateRolePermissions()
+
+  const [selectedRoleId, setSelectedRoleId] = useState<string>('')
+  const [expandedGroups, setExpandedGroups] = useState<string[]>([])
+  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([])
+
+  // Initialize selected role and permissions
+  useState(() => {
+    if (roles && roles.length > 0 && !selectedRoleId) {
+      const firstRole = roles[0]
+      setSelectedRoleId(firstRole.id)
+      setSelectedPermissions(firstRole.permissions.map((p) => p.id))
+    }
+  })
+
+  // Update selected permissions when role changes
+  useState(() => {
+    if (selectedRoleId && roles) {
+      const role = roles.find((r) => r.id === selectedRoleId)
+      if (role) {
+        setSelectedPermissions(role.permissions.map((p) => p.id))
+      }
+    }
+  })
+
+  // Group permissions by resource
+  const permissionGroups = useMemo(() => {
+    if (!permissions) return []
+
+    const groups: Record<string, typeof permissions> = {}
+    permissions.forEach((permission) => {
+      if (!groups[permission.resource]) {
+        groups[permission.resource] = []
+      }
+      groups[permission.resource].push(permission)
+    })
+
+    return Object.entries(groups).map(([name, perms]) => ({
+      name,
+      permissions: perms,
+    }))
+  }, [permissions])
+
+  // Initialize expanded groups
+  useState(() => {
+    if (permissionGroups.length > 0 && expandedGroups.length === 0) {
+      setExpandedGroups(permissionGroups.map((g) => g.name))
+    }
+  })
 
   const toggleGroup = (groupName: string) => {
     setExpandedGroups((prev) =>
@@ -146,11 +85,36 @@ export default function RolePermissions() {
     )
   }
 
-  const hasPermission = (permissionId: string) => {
-    return permissionMatrix[selectedRole]?.includes(permissionId)
+  const togglePermission = (permissionId: string) => {
+    setSelectedPermissions((prev) =>
+      prev.includes(permissionId)
+        ? prev.filter((id) => id !== permissionId)
+        : [...prev, permissionId]
+    )
   }
 
-  const currentRole = roles.find((r) => r.id === selectedRole)
+  const hasPermission = (permissionId: string) => {
+    return selectedPermissions.includes(permissionId)
+  }
+
+  const handleSavePermissions = () => {
+    if (selectedRoleId) {
+      updateRolePermissions.mutate({
+        roleId: selectedRoleId,
+        permissionIds: selectedPermissions,
+      })
+    }
+  }
+
+  const currentRole = roles?.find((r) => r.id === selectedRoleId)
+
+  if (rolesLoading || permissionsLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -175,31 +139,31 @@ export default function RolePermissions() {
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y">
-              {roles.map((role) => (
+              {roles?.map((role) => (
                 <div
                   key={role.id}
                   className={cn(
                     'p-4 cursor-pointer transition-colors hover:bg-muted/50',
-                    selectedRole === role.id && 'bg-primary/5 border-l-2 border-primary'
+                    selectedRoleId === role.id && 'bg-primary/5 border-l-2 border-primary'
                   )}
-                  onClick={() => setSelectedRole(role.id)}
+                  onClick={() => setSelectedRoleId(role.id)}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Shield className={cn(
                         'h-4 w-4',
-                        selectedRole === role.id ? 'text-primary' : 'text-muted-foreground'
+                        selectedRoleId === role.id ? 'text-primary' : 'text-muted-foreground'
                       )} />
                       <span className="font-medium">{role.name}</span>
                     </div>
-                    {role.isSystem && (
+                    {role.level <= 10 && (
                       <Badge variant="outline" className="text-xs">System</Badge>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">{role.description}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{role.description || 'No description'}</p>
                   <div className="flex items-center gap-1 mt-2 text-xs text-muted-foreground">
-                    <Users className="h-3 w-3" />
-                    {role.users} users
+                    <Shield className="h-3 w-3" />
+                    Level {role.level}
                   </div>
                 </div>
               ))}
@@ -218,18 +182,34 @@ export default function RolePermissions() {
                 </CardTitle>
                 <CardDescription>{currentRole?.description}</CardDescription>
               </div>
-              {!currentRole?.isSystem && (
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm">
-                    <Edit className="h-4 w-4 mr-1" />
-                    Edit
-                  </Button>
-                  <Button variant="outline" size="sm" className="text-destructive">
-                    <Trash2 className="h-4 w-4 mr-1" />
-                    Delete
-                  </Button>
-                </div>
-              )}
+              <div className="flex gap-2">
+                {currentRole && currentRole.level > 10 && (
+                  <>
+                    <Button variant="outline" size="sm">
+                      <Edit className="h-4 w-4 mr-1" />
+                      Edit
+                    </Button>
+                    <Button variant="outline" size="sm" className="text-destructive">
+                      <Trash2 className="h-4 w-4 mr-1" />
+                      Delete
+                    </Button>
+                  </>
+                )}
+                <Button
+                  size="sm"
+                  onClick={handleSavePermissions}
+                  disabled={updateRolePermissions.isPending || (currentRole?.level || 0) <= 10}
+                >
+                  {updateRolePermissions.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    'Save Changes'
+                  )}
+                </Button>
+              </div>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -254,7 +234,7 @@ export default function RolePermissions() {
                         ) : (
                           <ChevronRight className="h-4 w-4" />
                         )}
-                        <span className="font-medium">{group.name}</span>
+                        <span className="font-medium capitalize">{group.name}</span>
                       </div>
                       <Badge variant="outline">
                         {activeCount}/{groupPermissions.length}
@@ -265,6 +245,7 @@ export default function RolePermissions() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3">
                       {groupPermissions.map((permission) => {
                         const isActive = hasPermission(permission.id)
+                        const isSystemRole = (currentRole?.level || 0) <= 10
                         return (
                           <div
                             key={permission.id}
@@ -275,12 +256,13 @@ export default function RolePermissions() {
                           >
                             <Checkbox
                               checked={isActive}
-                              disabled={currentRole?.isSystem}
+                              disabled={isSystemRole}
+                              onCheckedChange={() => togglePermission(permission.id)}
                               className="mt-0.5"
                             />
                             <div className="flex-1">
                               <div className="flex items-center gap-2">
-                                <span className="font-medium text-sm">{permission.name}</span>
+                                <span className="font-medium text-sm capitalize">{permission.action}</span>
                                 {isActive ? (
                                   <Check className="h-3 w-3 text-success" />
                                 ) : (
@@ -288,7 +270,7 @@ export default function RolePermissions() {
                                 )}
                               </div>
                               <p className="text-xs text-muted-foreground">
-                                {permission.description}
+                                {permission.description || `${permission.action} ${permission.resource}`}
                               </p>
                             </div>
                           </div>
@@ -300,7 +282,7 @@ export default function RolePermissions() {
               )
             })}
 
-            {currentRole?.isSystem && (
+            {currentRole && currentRole.level <= 10 && (
               <div className="p-4 bg-warning/10 rounded-lg border border-warning/20">
                 <p className="text-sm text-warning">
                   System roles cannot be modified. Create a custom role if you need different permissions.

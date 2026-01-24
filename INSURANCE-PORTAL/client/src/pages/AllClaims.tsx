@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { claimsService } from '@/services/claims.service'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -133,14 +135,32 @@ export default function AllClaims() {
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [currentPage, setCurrentPage] = useState(1)
 
-  const filteredClaims = mockClaims.filter(claim => {
-    const matchesSearch = claim.claimId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      claim.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      claim.hospitalName.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesStatus = statusFilter === 'all' || claim.status === statusFilter
-    return matchesSearch && matchesStatus
+  // Fetch claims from API
+  const { data: claimsData, isLoading } = useQuery({
+    queryKey: ['claims', statusFilter, searchQuery, currentPage],
+    queryFn: async () => {
+      const filters: any = {
+        page: currentPage,
+        limit: 10,
+      }
+
+      if (statusFilter !== 'all') {
+        filters.status = statusFilter
+      }
+
+      if (searchQuery) {
+        filters.search = searchQuery
+      }
+
+      const response = await claimsService.getClaims(filters)
+      return response
+    },
   })
+
+  const claims = claimsData?.data || mockClaims
+  const filteredClaims = claims
 
   return (
     <div className="space-y-6 animate-fade-in">

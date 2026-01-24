@@ -9,6 +9,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { useTravelItems, useCreateTravelItem, useUpdateTravelItem, useCancelTravelItem } from "@/hooks/useTravel";
+import { toast } from "sonner";
 import {
   Table,
   TableBody,
@@ -92,8 +94,8 @@ interface FlightBooking {
   wheelchairRequired?: boolean;
 }
 
-// Mock Data - Realistic Airlines
-const flightBookings: FlightBooking[] = [
+// Mock Data - Realistic Airlines (now for reference only)
+const flightBookingsMock: FlightBooking[] = [
   {
     id: "FLT-001",
     pnr: "ABC123",
@@ -369,6 +371,27 @@ export default function Flights() {
   const [selectedFlight, setSelectedFlight] = useState<FlightBooking | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
+  // API Integration
+  const filters = { type: 'flight', search: searchTerm, status: statusFilter === 'all' ? undefined : statusFilter };
+  const { data, isLoading, isError } = useTravelItems(filters);
+  const createFlight = useCreateTravelItem();
+  const updateFlight = useUpdateTravelItem();
+  const cancelFlight = useCancelTravelItem();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return <div className="p-8 text-center text-red-500">Failed to load flight bookings</div>;
+  }
+
+  const flightBookings = (data?.data || []) as unknown as FlightBooking[];
+
   const filteredBookings = flightBookings.filter((booking) => {
     const matchesSearch =
       booking.patientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -536,8 +559,11 @@ export default function Flights() {
               <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={() => setIsAddDialogOpen(false)}>
-                Add Booking
+              <Button
+                disabled={createFlight.isPending}
+                onClick={() => setIsAddDialogOpen(false)}
+              >
+                {createFlight.isPending ? 'Adding...' : 'Add Booking'}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -992,9 +1018,22 @@ export default function Flights() {
                       <Edit2 className="mr-2 h-4 w-4" />
                       Modify
                     </Button>
-                    <Button variant="destructive">
+                    <Button
+                      variant="destructive"
+                      disabled={cancelFlight.isPending}
+                      onClick={async () => {
+                        if (selectedFlight?.id) {
+                          try {
+                            await cancelFlight.mutateAsync(selectedFlight.id);
+                            setIsDetailsOpen(false);
+                          } catch (error) {
+                            // Error handled by mutation
+                          }
+                        }
+                      }}
+                    >
                       <XCircle className="mr-2 h-4 w-4" />
-                      Cancel Flight
+                      {cancelFlight.isPending ? 'Cancelling...' : 'Cancel Flight'}
                     </Button>
                   </>
                 )}

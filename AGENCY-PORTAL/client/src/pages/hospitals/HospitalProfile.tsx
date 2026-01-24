@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { useHospital } from '@/hooks/useHospitals'
 import {
   ArrowLeft,
   MapPin,
@@ -15,6 +16,8 @@ import {
   Bed,
   CheckCircle2,
   Send,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -265,8 +268,10 @@ export default function HospitalProfile() {
   const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState('overview')
 
-  // Get hospital data (fallback to default for demo)
-  const hospital = id ? mockHospitalDetails[id] || defaultHospital : defaultHospital
+  // Fetch hospital data from API
+  const { data, isLoading, isError } = useHospital(id)
+
+  const hospital = data?.data
 
   const renderStars = (rating: number) => {
     return Array.from({ length: 5 }, (_, i) => (
@@ -281,6 +286,40 @@ export default function HospitalProfile() {
         }`}
       />
     ))
+  }
+
+  // Loading state
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center space-y-4">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+          <p className="text-muted-foreground">Loading hospital details...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Error state
+  if (isError || !hospital) {
+    return (
+      <div className="space-y-6">
+        <Button variant="ghost" onClick={() => navigate('/hospitals')} className="gap-2">
+          <ArrowLeft className="h-4 w-4" />
+          Back to Hospitals
+        </Button>
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <AlertCircle className="h-12 w-12 text-destructive mb-4" />
+            <h3 className="text-lg font-semibold mb-2">Failed to load hospital</h3>
+            <p className="text-muted-foreground text-center mb-4">
+              The hospital you're looking for could not be found or there was an error loading the details.
+            </p>
+            <Button onClick={() => navigate('/hospitals')}>Back to Hospitals</Button>
+          </CardContent>
+        </Card>
+      </div>
+    )
   }
 
   return (

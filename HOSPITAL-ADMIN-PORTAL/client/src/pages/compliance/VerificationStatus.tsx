@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   Shield,
   CheckCircle,
@@ -7,6 +8,8 @@ import {
   ExternalLink,
   Copy,
   RefreshCw,
+  Loader2,
+  XCircle,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -14,66 +17,62 @@ import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
 import { cn, formatDate } from '@/lib/utils'
-
-// Mock blockchain verification data
-const verificationData = {
-  hospitalId: 'HOSP-CB-001',
-  hospitalName: 'CareBrew Medical Center',
-  verificationStatus: 'verified',
-  lastVerified: '2024-01-20T10:30:00',
-  blockchainNetwork: 'Ethereum Mainnet',
-  contractAddress: '0x742d35Cc6634C0532925a3b844Bc9e7595f8e4D3',
-  credentialsOnChain: 5,
-  totalCredentials: 6,
-  verificationHistory: [
-    {
-      date: '2024-01-20',
-      action: 'Credential Verified',
-      credential: 'HIPAA Compliance Certificate',
-      txHash: '0x9a8b7c6d...5e4f3g2h',
-      status: 'success',
-    },
-    {
-      date: '2024-01-15',
-      action: 'Credential Added',
-      credential: 'JCI Accreditation',
-      txHash: '0x1h2g3f4e...5d6c7b8a',
-      status: 'success',
-    },
-    {
-      date: '2024-01-10',
-      action: 'Credential Updated',
-      credential: 'Hospital Operating License',
-      txHash: '0x4e5f6g7h...8i9j0k1l',
-      status: 'success',
-    },
-    {
-      date: '2024-01-05',
-      action: 'Verification Failed',
-      credential: 'Fire Safety Certificate',
-      txHash: null,
-      status: 'failed',
-    },
-  ],
-  publicProfile: {
-    url: 'https://verify.carebrew.com/hospital/HOSP-CB-001',
-    qrCode: '/qr/hospital-verification.png',
-  },
-}
-
-const credentials = [
-  { name: 'Hospital Operating License', status: 'verified', hash: '0x7a8b9c...3d4e5f' },
-  { name: 'JCI Accreditation', status: 'verified', hash: '0x1a2b3c...7d8e9f' },
-  { name: 'ISO 9001:2015 Certification', status: 'verified', hash: '0x4f5g6h...1j2k3l' },
-  { name: 'HIPAA Compliance Certificate', status: 'verified', hash: '0x3s2t1u...0v9w8x' },
-  { name: 'Medical Waste Disposal Permit', status: 'verified', hash: '0x9m8n7o...6p5q4r' },
-  { name: 'Fire Safety Certificate', status: 'pending', hash: null },
-]
+import { useCredentials, useComplianceScore } from '@/hooks/useCompliance'
+import { toast } from 'sonner'
 
 export default function VerificationStatus() {
-  const verificationScore = Math.round(
-    (verificationData.credentialsOnChain / verificationData.totalCredentials) * 100
-  )
+  const [copiedField, setCopiedField] = useState<string | null>(null)
+
+  // Fetch hospital credentials
+  const { data: credentials = [], isLoading, error, refetch } = useCredentials({ type: 'hospital' })
+  const { data: complianceScoreData } = useComplianceScore()
+
+  const credentialsOnChain = credentials.filter((c) => c.isVerified && c.blockchainHash).length
+  const totalCredentials = credentials.length
+  const verificationScore = totalCredentials > 0
+    ? Math.round((credentialsOnChain / totalCredentials) * 100)
+    : 0
+
+  // Mock data for blockchain network (would come from backend in production)
+  const verificationData = {
+    hospitalId: 'HOSP-CB-001',
+    hospitalName: 'CareBrew Medical Center',
+    verificationStatus: verificationScore > 80 ? 'verified' : 'partial',
+    lastVerified: new Date().toISOString(),
+    blockchainNetwork: 'Ethereum Mainnet',
+    contractAddress: '0x742d35Cc6634C0532925a3b844Bc9e7595f8e4D3',
+    publicProfile: {
+      url: 'https://verify.carebrew.com/hospital/HOSP-CB-001',
+      qrCode: '/qr/hospital-verification.png',
+    },
+  }
+
+  const handleCopy = (text: string, field: string) => {
+    navigator.clipboard.writeText(text)
+    setCopiedField(field)
+    toast.success('Copied to clipboard')
+    setTimeout(() => setCopiedField(null), 2000)
+  }
+
+  const handleRefresh = async () => {
+    await refetch()
+    toast.success('Verification status updated')
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-center text-destructive">
+              <XCircle className="h-12 w-12 mx-auto mb-4" />
+              <p>Failed to load verification status. Please try again later.</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -83,8 +82,8 @@ export default function VerificationStatus() {
           <h1 className="text-2xl font-bold">Verification Status</h1>
           <p className="text-muted-foreground">Blockchain-backed credential verification</p>
         </div>
-        <Button>
-          <RefreshCw className="h-4 w-4 mr-2" />
+        <Button onClick={handleRefresh} disabled={isLoading}>
+          <RefreshCw className={cn("h-4 w-4 mr-2", isLoading && "animate-spin")} />
           Sync with Blockchain
         </Button>
       </div>
@@ -107,19 +106,35 @@ export default function VerificationStatus() {
           <CardContent className="space-y-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="text-center p-4 bg-muted/50 rounded-lg">
-                <p className="text-3xl font-bold text-primary">{verificationData.credentialsOnChain}</p>
+                {isLoading ? (
+                  <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+                ) : (
+                  <p className="text-3xl font-bold text-primary">{credentialsOnChain}</p>
+                )}
                 <p className="text-sm text-muted-foreground">On-Chain</p>
               </div>
               <div className="text-center p-4 bg-muted/50 rounded-lg">
-                <p className="text-3xl font-bold">{verificationData.totalCredentials}</p>
+                {isLoading ? (
+                  <Loader2 className="h-8 w-8 animate-spin mx-auto" />
+                ) : (
+                  <p className="text-3xl font-bold">{totalCredentials}</p>
+                )}
                 <p className="text-sm text-muted-foreground">Total</p>
               </div>
               <div className="text-center p-4 bg-muted/50 rounded-lg">
-                <p className="text-3xl font-bold text-success">{verificationScore}%</p>
+                {isLoading ? (
+                  <Loader2 className="h-8 w-8 animate-spin mx-auto text-success" />
+                ) : (
+                  <p className="text-3xl font-bold text-success">{verificationScore}%</p>
+                )}
                 <p className="text-sm text-muted-foreground">Verified</p>
               </div>
               <div className="text-center p-4 bg-muted/50 rounded-lg">
-                <p className="text-3xl font-bold">{verificationData.verificationHistory.length}</p>
+                {isLoading ? (
+                  <Loader2 className="h-8 w-8 animate-spin mx-auto" />
+                ) : (
+                  <p className="text-3xl font-bold">{credentialsOnChain}</p>
+                )}
                 <p className="text-sm text-muted-foreground">Transactions</p>
               </div>
             </div>
@@ -128,7 +143,7 @@ export default function VerificationStatus() {
               <div className="flex justify-between mb-2">
                 <span className="text-sm font-medium">Verification Progress</span>
                 <span className="text-sm text-muted-foreground">
-                  {verificationData.credentialsOnChain} of {verificationData.totalCredentials} credentials verified
+                  {credentialsOnChain} of {totalCredentials} credentials verified
                 </span>
               </div>
               <Progress value={verificationScore} className="h-3" />
@@ -151,8 +166,13 @@ export default function VerificationStatus() {
                   <code className="text-sm bg-muted px-2 py-1 rounded">
                     {verificationData.contractAddress}
                   </code>
-                  <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <Copy className="h-4 w-4" />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => handleCopy(verificationData.contractAddress, 'contract')}
+                  >
+                    <Copy className={cn("h-4 w-4", copiedField === 'contract' && "text-success")} />
                   </Button>
                   <Button variant="ghost" size="icon" className="h-8 w-8">
                     <ExternalLink className="h-4 w-4" />
@@ -184,8 +204,13 @@ export default function VerificationStatus() {
                 <code className="text-xs bg-muted px-2 py-1 rounded flex-1 truncate">
                   {verificationData.publicProfile.url}
                 </code>
-                <Button variant="outline" size="icon" className="h-8 w-8">
-                  <Copy className="h-4 w-4" />
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => handleCopy(verificationData.publicProfile.url, 'url')}
+                >
+                  <Copy className={cn("h-4 w-4", copiedField === 'url' && "text-success")} />
                 </Button>
               </div>
             </div>
@@ -204,42 +229,55 @@ export default function VerificationStatus() {
           <CardDescription>Individual credential blockchain status</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-3">
-            {credentials.map((cred, index) => (
-              <div
-                key={index}
-                className="flex items-center justify-between p-4 border rounded-lg"
-              >
-                <div className="flex items-center gap-3">
-                  <div className={cn(
-                    'p-2 rounded-lg',
-                    cred.status === 'verified' ? 'bg-success/10' : 'bg-warning/10'
-                  )}>
-                    {cred.status === 'verified' ? (
-                      <CheckCircle className="h-5 w-5 text-success" />
-                    ) : (
-                      <Clock className="h-5 w-5 text-warning" />
-                    )}
-                  </div>
-                  <div>
-                    <p className="font-medium">{cred.name}</p>
-                    {cred.hash && (
-                      <p className="text-xs text-muted-foreground font-mono">{cred.hash}</p>
-                    )}
-                  </div>
-                </div>
-                <Badge
-                  className={
-                    cred.status === 'verified'
-                      ? 'bg-success/15 text-success'
-                      : 'bg-warning/15 text-warning'
-                  }
+          {isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : credentials.length === 0 ? (
+            <div className="text-center text-muted-foreground py-8">
+              <Shield className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <p>No credentials found</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {credentials.map((cred) => (
+                <div
+                  key={cred.id}
+                  className="flex items-center justify-between p-4 border rounded-lg"
                 >
-                  {cred.status === 'verified' ? 'On-Chain' : 'Pending'}
-                </Badge>
-              </div>
-            ))}
-          </div>
+                  <div className="flex items-center gap-3">
+                    <div className={cn(
+                      'p-2 rounded-lg',
+                      cred.isVerified && cred.blockchainHash ? 'bg-success/10' : 'bg-warning/10'
+                    )}>
+                      {cred.isVerified && cred.blockchainHash ? (
+                        <CheckCircle className="h-5 w-5 text-success" />
+                      ) : (
+                        <Clock className="h-5 w-5 text-warning" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="font-medium">{cred.name}</p>
+                      {cred.blockchainHash && (
+                        <p className="text-xs text-muted-foreground font-mono">
+                          {cred.blockchainHash.substring(0, 20)}...
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <Badge
+                    className={
+                      cred.isVerified && cred.blockchainHash
+                        ? 'bg-success/15 text-success'
+                        : 'bg-warning/15 text-warning'
+                    }
+                  >
+                    {cred.isVerified && cred.blockchainHash ? 'On-Chain' : 'Pending'}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -250,36 +288,52 @@ export default function VerificationStatus() {
           <CardDescription>Recent blockchain transactions</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="relative">
-            {verificationData.verificationHistory.map((event, index) => (
-              <div key={index} className="flex gap-4 pb-6 last:pb-0">
-                <div className="relative flex flex-col items-center">
-                  <div className={cn(
-                    'h-3 w-3 rounded-full',
-                    event.status === 'success' ? 'bg-success' : 'bg-destructive'
-                  )}></div>
-                  {index < verificationData.verificationHistory.length - 1 && (
-                    <div className="absolute top-3 w-px h-full bg-border"></div>
-                  )}
-                </div>
-                <div className="flex-1 pb-2">
-                  <div className="flex items-center justify-between">
-                    <p className="font-medium">{event.action}</p>
-                    <span className="text-sm text-muted-foreground">{formatDate(event.date)}</span>
-                  </div>
-                  <p className="text-sm text-muted-foreground">{event.credential}</p>
-                  {event.txHash && (
-                    <div className="flex items-center gap-2 mt-1">
-                      <code className="text-xs bg-muted px-2 py-0.5 rounded">{event.txHash}</code>
-                      <Button variant="ghost" size="icon" className="h-6 w-6">
-                        <ExternalLink className="h-3 w-3" />
-                      </Button>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : credentials.filter(c => c.isVerified && c.verificationDate).length === 0 ? (
+            <div className="text-center text-muted-foreground py-8">
+              <Clock className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <p>No verification history available</p>
+            </div>
+          ) : (
+            <div className="relative">
+              {credentials
+                .filter(c => c.isVerified && c.verificationDate)
+                .sort((a, b) => new Date(b.verificationDate!).getTime() - new Date(a.verificationDate!).getTime())
+                .slice(0, 5)
+                .map((cred, index, arr) => (
+                  <div key={cred.id} className="flex gap-4 pb-6 last:pb-0">
+                    <div className="relative flex flex-col items-center">
+                      <div className="h-3 w-3 rounded-full bg-success"></div>
+                      {index < arr.length - 1 && (
+                        <div className="absolute top-3 w-px h-full bg-border"></div>
+                      )}
                     </div>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+                    <div className="flex-1 pb-2">
+                      <div className="flex items-center justify-between">
+                        <p className="font-medium">Credential Verified</p>
+                        <span className="text-sm text-muted-foreground">
+                          {formatDate(cred.verificationDate!)}
+                        </span>
+                      </div>
+                      <p className="text-sm text-muted-foreground">{cred.name}</p>
+                      {cred.blockchainHash && (
+                        <div className="flex items-center gap-2 mt-1">
+                          <code className="text-xs bg-muted px-2 py-0.5 rounded">
+                            {cred.blockchainHash.substring(0, 20)}...
+                          </code>
+                          <Button variant="ghost" size="icon" className="h-6 w-6">
+                            <ExternalLink className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Upload, Plus, X } from 'lucide-react'
+import { ArrowLeft, Upload, Plus, X, Loader2 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,6 +14,8 @@ import {
 } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { useState } from 'react'
+import { useCreateDoctor, CreateDoctorDto } from '@/hooks/useDoctors'
+import { toast } from 'sonner'
 
 const specialties = [
   'Cardiology',
@@ -26,10 +28,36 @@ const specialties = [
   'Pediatrics',
 ]
 
+const departments = [
+  'Emergency',
+  'Surgery',
+  'ICU',
+  'Cardiology',
+  'Orthopedics',
+  'Pediatrics',
+  'Oncology',
+  'Radiology',
+]
+
 const languages = ['English', 'Spanish', 'French', 'Arabic', 'Hindi', 'Mandarin', 'German']
 
 export default function AddDoctor() {
   const navigate = useNavigate()
+  const createDoctorMutation = useCreateDoctor()
+
+  // Form state
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
+  const [password, setPassword] = useState('')
+  const [specialization, setSpecialization] = useState('')
+  const [department, setDepartment] = useState('')
+  const [designation, setDesignation] = useState('')
+  const [licenseNumber, setLicenseNumber] = useState('')
+  const [experienceYears, setExperienceYears] = useState('')
+  const [consultationFee, setConsultationFee] = useState('')
+  const [bio, setBio] = useState('')
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>(['English'])
   const [qualifications, setQualifications] = useState<string[]>([])
   const [newQualification, setNewQualification] = useState('')
@@ -51,6 +79,40 @@ export default function AddDoctor() {
     )
   }
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    // Validation
+    if (!firstName || !lastName || !email || !phone || !password || !specialization || !department || !designation || !licenseNumber || !experienceYears) {
+      toast.error('Please fill in all required fields')
+      return
+    }
+
+    const doctorData: CreateDoctorDto = {
+      firstName,
+      lastName,
+      email,
+      phone,
+      password,
+      specialization,
+      department,
+      designation,
+      licenseNumber,
+      experienceYears: parseInt(experienceYears),
+      qualifications,
+      consultationFee: consultationFee ? parseFloat(consultationFee) : undefined,
+      bio: bio || undefined,
+      languages: selectedLanguages.length > 0 ? selectedLanguages : undefined,
+    }
+
+    try {
+      await createDoctorMutation.mutateAsync(doctorData)
+      navigate('/doctors')
+    } catch (error) {
+      // Error is handled by the mutation hook
+    }
+  }
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
@@ -64,7 +126,8 @@ export default function AddDoctor() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <form onSubmit={handleSubmit}>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Form */}
         <div className="lg:col-span-2 space-y-6">
           {/* Personal Information */}
@@ -76,27 +139,71 @@ export default function AddDoctor() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="firstName">First Name</Label>
-                  <Input id="firstName" placeholder="Enter first name" />
+                  <Label htmlFor="firstName">First Name *</Label>
+                  <Input
+                    id="firstName"
+                    placeholder="Enter first name"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    required
+                  />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="lastName">Last Name</Label>
-                  <Input id="lastName" placeholder="Enter last name" />
+                  <Label htmlFor="lastName">Last Name *</Label>
+                  <Input
+                    id="lastName"
+                    placeholder="Enter last name"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    required
+                  />
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" placeholder="doctor@email.com" />
+                  <Label htmlFor="email">Email *</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="doctor@email.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="phone">Phone</Label>
-                  <Input id="phone" placeholder="+1 (555) 123-4567" />
+                  <Label htmlFor="phone">Phone *</Label>
+                  <Input
+                    id="phone"
+                    placeholder="+1 (555) 123-4567"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    required
+                  />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="registrationNumber">Medical Registration Number</Label>
-                <Input id="registrationNumber" placeholder="MRN-XXXXX" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="licenseNumber">Medical License Number *</Label>
+                  <Input
+                    id="licenseNumber"
+                    placeholder="MRN-XXXXX"
+                    value={licenseNumber}
+                    onChange={(e) => setLicenseNumber(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password *</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="Enter password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -110,14 +217,14 @@ export default function AddDoctor() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Specialty</Label>
-                  <Select>
+                  <Label>Specialization *</Label>
+                  <Select value={specialization} onValueChange={setSpecialization} required>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select specialty" />
+                      <SelectValue placeholder="Select specialization" />
                     </SelectTrigger>
                     <SelectContent>
                       {specialties.map((specialty) => (
-                        <SelectItem key={specialty} value={specialty.toLowerCase()}>
+                        <SelectItem key={specialty} value={specialty}>
                           {specialty}
                         </SelectItem>
                       ))}
@@ -125,8 +232,44 @@ export default function AddDoctor() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="experience">Years of Experience</Label>
-                  <Input id="experience" type="number" placeholder="10" />
+                  <Label htmlFor="experience">Years of Experience *</Label>
+                  <Input
+                    id="experience"
+                    type="number"
+                    placeholder="10"
+                    value={experienceYears}
+                    onChange={(e) => setExperienceYears(e.target.value)}
+                    required
+                    min="0"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Department *</Label>
+                  <Select value={department} onValueChange={setDepartment} required>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select department" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {departments.map((dept) => (
+                        <SelectItem key={dept} value={dept}>
+                          {dept}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="designation">Designation *</Label>
+                  <Input
+                    id="designation"
+                    placeholder="e.g., Senior Consultant"
+                    value={designation}
+                    onChange={(e) => setDesignation(e.target.value)}
+                    required
+                  />
                 </div>
               </div>
 
@@ -180,6 +323,8 @@ export default function AddDoctor() {
                   id="bio"
                   placeholder="Brief description of the doctor's background and expertise..."
                   rows={4}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
                 />
               </div>
             </CardContent>
@@ -192,15 +337,17 @@ export default function AddDoctor() {
               <CardDescription>Fees and availability</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="consultationFee">Consultation Fee (USD)</Label>
-                  <Input id="consultationFee" type="number" placeholder="200" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="followUpFee">Follow-up Fee (USD)</Label>
-                  <Input id="followUpFee" type="number" placeholder="100" />
-                </div>
+              <div className="space-y-2">
+                <Label htmlFor="consultationFee">Consultation Fee (USD)</Label>
+                <Input
+                  id="consultationFee"
+                  type="number"
+                  placeholder="200"
+                  value={consultationFee}
+                  onChange={(e) => setConsultationFee(e.target.value)}
+                  min="0"
+                  step="0.01"
+                />
               </div>
             </CardContent>
           </Card>
@@ -250,11 +397,28 @@ export default function AddDoctor() {
 
           {/* Actions */}
           <div className="flex flex-col gap-2">
-            <Button className="w-full">Save & Submit for Verification</Button>
-            <Button variant="outline" className="w-full">Save as Draft</Button>
+            <Button type="submit" className="w-full" disabled={createDoctorMutation.isPending}>
+              {createDoctorMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Adding Doctor...
+                </>
+              ) : (
+                'Add Doctor'
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={() => navigate('/doctors')}
+            >
+              Cancel
+            </Button>
           </div>
         </div>
       </div>
+      </form>
     </div>
   )
 }

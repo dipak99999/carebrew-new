@@ -1,0 +1,63 @@
+import apiClient from '@/lib/api-client';
+import { User } from '@/lib/auth';
+
+export interface LoginCredentials {
+  email: string;
+  password: string;
+}
+
+export interface RegisterData {
+  name: string;
+  email: string;
+  password: string;
+  phone?: string;
+  country?: string;
+}
+
+export interface AuthResponse {
+  user: User;
+  accessToken: string;
+  refreshToken: string;
+}
+
+export const login = async (credentials: LoginCredentials): Promise<AuthResponse> => {
+  return apiClient.post('/auth/login', credentials);
+};
+
+export const register = async (data: RegisterData): Promise<AuthResponse> => {
+  return apiClient.post('/auth/register', data);
+};
+
+export const logout = async (): Promise<void> => {
+  return apiClient.post('/auth/logout');
+};
+
+export const refreshToken = async (refreshToken: string): Promise<AuthResponse> => {
+  return apiClient.post('/auth/refresh-token', { refreshToken });
+};
+
+export const getMe = async (): Promise<User> => {
+  return apiClient.get('/auth/me');
+};
+
+export const updateProfile = async (data: Partial<User>): Promise<User> => {
+  return apiClient.patch('/auth/profile', data);
+};
+
+export const changePassword = async (data: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<void> => {
+  return apiClient.post('/auth/change-password', data);
+};
+
+export const forgotPassword = async (email: string): Promise<void> => {
+  return apiClient.post('/auth/forgot-password', { email });
+};
+
+export const resetPassword = async (data: {
+  token: string;
+  password: string;
+}): Promise<void> => {
+  return apiClient.post('/auth/reset-password', data);
+};

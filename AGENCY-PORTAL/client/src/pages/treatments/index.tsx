@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
+import { useTreatments } from '@/hooks/useTreatments'
 import {
   Search,
   Filter,
@@ -9,7 +10,8 @@ import {
   CheckCircle2,
   XCircle,
   AlertCircle,
-  MoreHorizontal
+  MoreHorizontal,
+  Loader2
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -213,7 +215,13 @@ export default function TreatmentRequests() {
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false)
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
 
-  const filteredRequests = mockTreatmentRequests.filter((request) => {
+  // Fetch treatments from API
+  const { data: treatmentsData, isLoading, isError } = useTreatments({
+    status: statusFilter === 'all' ? undefined : statusFilter
+  })
+  const treatments = treatmentsData?.data || []
+
+  const filteredRequests = treatments.filter((request: any) => {
     const matchesSearch =
       request.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       request.hospital.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -226,11 +234,11 @@ export default function TreatmentRequests() {
   })
 
   const statusCounts = {
-    all: mockTreatmentRequests.length,
-    pending: mockTreatmentRequests.filter(r => r.status === 'pending').length,
-    responded: mockTreatmentRequests.filter(r => r.status === 'responded').length,
-    accepted: mockTreatmentRequests.filter(r => r.status === 'accepted').length,
-    rejected: mockTreatmentRequests.filter(r => r.status === 'rejected').length
+    all: treatments.length,
+    pending: treatments.filter((r: any) => r.status === 'pending').length,
+    responded: treatments.filter((r: any) => r.status === 'responded').length,
+    accepted: treatments.filter((r: any) => r.status === 'accepted').length,
+    rejected: treatments.filter((r: any) => r.status === 'rejected').length
   }
 
   const handleViewDetails = (request: TreatmentRequest) => {
@@ -253,6 +261,22 @@ export default function TreatmentRequests() {
     console.log('Cancelling request:', selectedRequest?.id)
     setCancelDialogOpen(false)
     setSelectedRequest(null)
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-red-500">Failed to load treatment requests</p>
+      </div>
+    )
   }
 
   return (

@@ -17,7 +17,10 @@ import {
   CheckCircle2,
   XCircle,
   MoreHorizontal,
+  Loader2,
 } from 'lucide-react'
+import { usePatientDocuments, useUploadPatientDocument } from '@/hooks/usePatients'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -275,9 +278,51 @@ export default function Documents() {
   const [activeCategory, setActiveCategory] = useState<string>('all')
   const [requestDocDialogOpen, setRequestDocDialogOpen] = useState(false)
   const [selectedDocumentType, setSelectedDocumentType] = useState('')
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
 
-  const patient = mockPatient
-  const documents = mockDocuments
+  const { data: documentsData, isLoading, isError } = usePatientDocuments(id)
+  const uploadDocument = useUploadPatientDocument()
+
+  const patient = { id: id || '', name: documentsData?.patientName || 'Patient', email: documentsData?.patientEmail || '' }
+  const documents = documentsData?.documents || []
+
+  const handleFileUpload = async (file: File, documentType: string) => {
+    if (!id) return
+
+    try {
+      await uploadDocument.mutateAsync({
+        patientId: id,
+        file,
+        documentType,
+      })
+      setSelectedFile(null)
+    } catch (error) {
+      // Error handled by hook
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center space-y-4">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+          <p className="text-muted-foreground">Loading documents...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <Card className="p-6">
+        <div className="text-center space-y-4">
+          <AlertCircle className="h-12 w-12 mx-auto text-destructive" />
+          <h3 className="text-lg font-semibold">Failed to load documents</h3>
+          <p className="text-muted-foreground">Please try refreshing the page</p>
+        </div>
+      </Card>
+    )
+  }
 
   // Calculate statistics
   const totalDocs = documents.length

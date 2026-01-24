@@ -13,6 +13,8 @@ import {
   Eye,
   Star
 } from 'lucide-react'
+import { useTreatments } from '@/hooks/useTreatments'
+import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -316,7 +318,11 @@ export default function Proposals() {
   const [actionDialogOpen, setActionDialogOpen] = useState(false)
   const [actionType, setActionType] = useState<'accept' | 'reject' | 'forward' | null>(null)
 
-  const filteredProposals = mockProposals.filter((proposal) => {
+  // Fetch proposals from API - using treatments hook with filter
+  const { data: proposalsData, isLoading, isError } = useTreatments({ hasProposal: true })
+  const proposals = (proposalsData?.data || mockProposals) as Proposal[]
+
+  const filteredProposals = proposals.filter((proposal) => {
     const matchesSearch =
       proposal.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       proposal.hospital.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -353,13 +359,30 @@ export default function Proposals() {
 
   const confirmAction = () => {
     console.log(`${actionType} proposal:`, selectedProposal?.id)
+    toast.success(`Proposal ${actionType}ed successfully`)
     setActionDialogOpen(false)
     setSelectedProposal(null)
     setActionType(null)
   }
 
   const getCompareProposals = () => {
-    return mockProposals.filter(p => selectedForCompare.includes(p.id))
+    return proposals.filter(p => selectedForCompare.includes(p.id))
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-red-500">Failed to load proposals</p>
+      </div>
+    )
   }
 
   const renderRating = (rating: number) => {

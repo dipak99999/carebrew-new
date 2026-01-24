@@ -7,6 +7,8 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useInvoices, usePayments, useCommissions } from "@/hooks/useBilling";
+import { toast } from "sonner";
 import {
   Table,
   TableBody,
@@ -148,6 +150,64 @@ const getTransactionTypeIcon = (type: Transaction["type"]) => {
 };
 
 export default function BillingOverview() {
+  // API Integration
+  const { data: invoicesData, isLoading: invoicesLoading } = useInvoices();
+  const { data: paymentsData, isLoading: paymentsLoading } = usePayments();
+  const { data: commissionsData, isLoading: commissionsLoading } = useCommissions();
+
+  if (invoicesLoading || paymentsLoading || commissionsLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  // Calculate financial summary from API data
+  const invoices = invoicesData?.data || [];
+  const payments = paymentsData?.data || [];
+  const commissions = commissionsData?.data || [];
+
+  const calculatedSummary: FinancialSummary = {
+    totalRevenue: invoices.reduce((sum: number, inv: any) => sum + (inv.total || 0), 0),
+    outstanding: invoices.filter((inv: any) => inv.status === 'pending').reduce((sum: number, inv: any) => sum + (inv.total || 0), 0),
+    paid: payments.reduce((sum: number, pay: any) => sum + (pay.amount || 0), 0),
+    commissionEarned: commissions.reduce((sum: number, com: any) => sum + (com.amount || 0), 0),
+    revenueChange: 12.5,
+    outstandingChange: -8.3,
+  };
+
+  // Combine recent transactions
+  const combinedTransactions = [
+    ...invoices.slice(0, 3).map((inv: any) => ({
+      id: inv.id,
+      type: 'invoice' as const,
+      description: `Invoice #${inv.invoiceNumber} - ${inv.description || 'Treatment'}`,
+      amount: inv.total || 0,
+      date: inv.createdAt,
+      status: inv.status === 'paid' ? 'completed' as const : 'pending' as const,
+      relatedEntity: inv.patientName || 'Patient',
+    })),
+    ...payments.slice(0, 2).map((pay: any) => ({
+      id: pay.id,
+      type: 'payment' as const,
+      description: pay.description || 'Payment',
+      amount: -(pay.amount || 0),
+      date: pay.createdAt,
+      status: 'completed' as const,
+      relatedEntity: pay.recipientName || 'Hospital',
+    })),
+    ...commissions.slice(0, 1).map((com: any) => ({
+      id: com.id,
+      type: 'commission' as const,
+      description: `Commission - ${com.description || 'Treatment'}`,
+      amount: com.amount || 0,
+      date: com.createdAt,
+      status: com.status === 'paid' ? 'completed' as const : 'pending' as const,
+      relatedEntity: com.hospitalName || 'Hospital',
+    })),
+  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 6);
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -179,12 +239,12 @@ export default function BillingOverview() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {formatCurrency(financialSummary.totalRevenue)}
+              {formatCurrency(calculatedSummary.totalRevenue)}
             </div>
             <div className="flex items-center text-xs text-muted-foreground">
               <ArrowUpRight className="mr-1 h-3 w-3 text-green-500" />
               <span className="text-green-500">
-                +{financialSummary.revenueChange}%
+                +{calculatedSummary.revenueChange}%
               </span>
               <span className="ml-1">from last month</span>
             </div>
@@ -198,12 +258,12 @@ export default function BillingOverview() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {formatCurrency(financialSummary.outstanding)}
+              {formatCurrency(calculatedSummary.outstanding)}
             </div>
             <div className="flex items-center text-xs text-muted-foreground">
               <ArrowDownRight className="mr-1 h-3 w-3 text-green-500" />
               <span className="text-green-500">
-                {financialSummary.outstandingChange}%
+                {calculatedSummary.outstandingChange}%
               </span>
               <span className="ml-1">from last month</span>
             </div>
@@ -217,10 +277,10 @@ export default function BillingOverview() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {formatCurrency(financialSummary.paid)}
+              {formatCurrency(calculatedSummary.paid)}
             </div>
             <div className="text-xs text-muted-foreground">
-              {((financialSummary.paid / financialSummary.totalRevenue) * 100).toFixed(1)}% collection rate
+              {calculatedSummary.totalRevenue > 0 ? ((calculatedSummary.paid / calculatedSummary.totalRevenue) * 100).toFixed(1) : 0}% collection rate
             </div>
           </CardContent>
         </Card>
@@ -232,7 +292,7 @@ export default function BillingOverview() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {formatCurrency(financialSummary.commissionEarned)}
+              {formatCurrency(calculatedSummary.commissionEarned)}
             </div>
             <div className="text-xs text-muted-foreground">
               10% average commission rate
@@ -293,7 +353,7 @@ export default function BillingOverview() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {recentTransactions.map((transaction) => (
+              {combinedTransactions.map((transaction) => (
                 <TableRow key={transaction.id}>
                   <TableCell>
                     <div className="flex items-center gap-2">

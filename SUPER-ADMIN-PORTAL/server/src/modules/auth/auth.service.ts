@@ -1,0 +1,426 @@
+import {
+  Injectable,
+  ConflictException,
+  UnauthorizedException,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
+import * as bcrypt from 'bcrypt';
+const { authenticator } = require('otplib');
+import * as QRCode from 'qrcode';
+import { AdminUser } from './entities/admin-user.entity';
+import { EmailService } from '../../common/services/email.service';
+import { RegisterAdminDto } from './dto/register-admin.dto';
+import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import { AdminStatus } from '../../common/types/admin-role.enum';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    @InjectRepository(AdminUser)
+    private readonly adminUserRepository: Repository<AdminUser>,
+    private readonly jwtService: JwtService,
+    private readonly configService: ConfigService,
+    private readonly emailService: EmailService,
+  ) {}
+
+  // Register new admin user
+  async register(registerDto: RegisterAdminDto): Promise<any> {
+    const existingAdmin = await this.adminUserRepository.findOne({
+      where: { email: registerDto.email },
+    });
+
+    if (existingAdmin) {
+      throw new ConflictException('Email already registered');
+    }
+
+    const hashedPassword = await this.hashPassword(registerDto.password);
+
+    const admin = this.adminUserRepository.create({
+      ...registerDto,
+      password: hashedPassword,
+      status: AdminStatus.ACTIVE,
+      mustChangePassword: true, // Require password change on first login
+    });
+
+    await this.adminUserRepository.save(admin);
+
+    return {
+      message: 'Admin user registered successfully',
+      adminId: admin.id,
+    };
+  }
+
+  // Login with email and password
+  async login(loginDto: LoginDto): Promise<any> {
+    const admin = await this.adminUserRepository.findOne({
+      where: { email: loginDto.email },
+    });
+
+    if (!admin) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    // Check if account is locked
+    if (admin.isLocked) {
+      const lockDuration = Math.ceil(
+        (admin.lockedUntil.getTime() - Date.now()) / 1000 / 60,
+      );
+      throw new UnauthorizedException(
+        `Account is temporarily locked. Try again in ${lockDuration} minutes`,
+      );
+    }
+
+    // Verify password
+    const isPasswordValid = await bcrypt.compare(
+      loginDto.password,
+      admin.password,
+    );
+
+    if (!isPasswordValid) {
+      await this.handleFailedLogin(admin);
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    // Check if account is active
+    if (admin.status !== AdminStatus.ACTIVE) {
+      throw new UnauthorizedException('Account is suspended or inactive');
+    }
+
+    // Reset login attempts on successful login
+    admin.loginAttempts = 0;
+    admin.lockedUntil = null;
+    admin.lastLoginAt = new Date();
+    await this.adminUserRepository.save(admin);
+
+    // If 2FA is enabled, don't generate tokens yet
+    if (admin.twoFactorEnabled) {
+      return {
+        message: '2FA verification required',
+        requires2FA: true,
+        tempToken: this.generateTempToken(admin.id),
+      };
+    }
+
+    // Generate tokens
+    const tokens = await this.generateTokens(admin);
+
+    return {
+      ...tokens,
+      admin: this.sanitizeAdmin(admin),
+      mustChangePassword: admin.mustChangePassword,
+    };
+  }
+
+  // Send OTP for login
+  async sendOtp(email: string): Promise<any> {
+    const admin = await this.adminUserRepository.findOne({
+      where: { email },
+    });
+
+    if (!admin) {
+      throw new NotFoundException('Admin user not found');
+    }
+
+    if (admin.status !== AdminStatus.ACTIVE) {
+      throw new UnauthorizedException('Account is suspended or inactive');
+    }
+
+    // Generate 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date();
+    const otpExpiration = parseInt(
+      this.configService.get('OTP_EXPIRATION') || '600',
+    );
+    expiresAt.setSeconds(expiresAt.getSeconds() + otpExpiration);
+
+    admin.loginOtp = otp;
+    admin.loginOtpExpiresAt = expiresAt;
+    await this.adminUserRepository.save(admin);
+
+    // Send OTP via email
+    await this.emailService.sendOtpEmail(email, otp, admin.firstName);
+
+    return {
+      message: 'OTP sent to email',
+      expiresAt,
+      // In development, return OTP (remove in production)
+      ...(this.configService.get('NODE_ENV') === 'development' && { otp }),
+    };
+  }
+
+  // Verify OTP and login
+  async verifyOtp(email: string, otp: string): Promise<any> {
+    const admin = await this.adminUserRepository.findOne({
+      where: { email },
+    });
+
+    if (!admin) {
+      throw new NotFoundException('Admin user not found');
+    }
+
+    if (!admin.loginOtp || !admin.loginOtpExpiresAt) {
+      throw new BadRequestException('No OTP request found');
+    }
+
+    if (new Date() > admin.loginOtpExpiresAt) {
+      throw new BadRequestException('OTP has expired');
+    }
+
+    if (admin.loginOtp !== otp) {
+      throw new UnauthorizedException('Invalid OTP');
+    }
+
+    // Clear OTP
+    admin.loginOtp = null;
+    admin.loginOtpExpiresAt = null;
+    admin.lastLoginAt = new Date();
+    await this.adminUserRepository.save(admin);
+
+    // Generate tokens
+    const tokens = await this.generateTokens(admin);
+
+    return {
+      ...tokens,
+      admin: this.sanitizeAdmin(admin),
+      mustChangePassword: admin.mustChangePassword,
+    };
+  }
+
+  // Enable 2FA
+  async enable2FA(adminId: string): Promise<any> {
+    const admin = await this.adminUserRepository.findOne({
+      where: { id: adminId },
+    });
+
+    if (!admin) {
+      throw new NotFoundException('Admin user not found');
+    }
+
+    if (admin.twoFactorEnabled) {
+      throw new BadRequestException('2FA is already enabled');
+    }
+
+    // Generate 2FA secret
+    const secret = authenticator.generateSecret();
+    const otpauthUrl = authenticator.keyuri(
+      admin.email,
+      'CareBrew Super Admin',
+      secret,
+    );
+
+    // Generate QR code
+    const qrCode = await QRCode.toDataURL(otpauthUrl);
+
+    // Save secret (not enabled yet, will be enabled after verification)
+    admin.twoFactorSecret = secret;
+    await this.adminUserRepository.save(admin);
+
+    return {
+      secret,
+      qrCode,
+      message: 'Scan the QR code with your authenticator app and verify',
+    };
+  }
+
+  // Verify and enable 2FA
+  async verify2FA(adminId: string, token: string): Promise<any> {
+    const admin = await this.adminUserRepository.findOne({
+      where: { id: adminId },
+    });
+
+    if (!admin || !admin.twoFactorSecret) {
+      throw new BadRequestException('2FA setup not initiated');
+    }
+
+    const isValid = authenticator.verify({
+      token,
+      secret: admin.twoFactorSecret,
+    });
+
+    if (!isValid) {
+      throw new UnauthorizedException('Invalid 2FA token');
+    }
+
+    admin.twoFactorEnabled = true;
+    await this.adminUserRepository.save(admin);
+
+    return {
+      message: '2FA enabled successfully',
+    };
+  }
+
+  // Disable 2FA
+  async disable2FA(adminId: string): Promise<any> {
+    const admin = await this.adminUserRepository.findOne({
+      where: { id: adminId },
+    });
+
+    if (!admin) {
+      throw new NotFoundException('Admin user not found');
+    }
+
+    if (!admin.twoFactorEnabled) {
+      throw new BadRequestException('2FA is not enabled');
+    }
+
+    admin.twoFactorEnabled = false;
+    admin.twoFactorSecret = null;
+    await this.adminUserRepository.save(admin);
+
+    return {
+      message: '2FA disabled successfully',
+    };
+  }
+
+  // Change password
+  async changePassword(
+    adminId: string,
+    changePasswordDto: ChangePasswordDto,
+  ): Promise<any> {
+    const admin = await this.adminUserRepository.findOne({
+      where: { id: adminId },
+    });
+
+    if (!admin) {
+      throw new NotFoundException('Admin user not found');
+    }
+
+    const isCurrentPasswordValid = await bcrypt.compare(
+      changePasswordDto.currentPassword,
+      admin.password,
+    );
+
+    if (!isCurrentPasswordValid) {
+      throw new UnauthorizedException('Current password is incorrect');
+    }
+
+    const hashedPassword = await this.hashPassword(
+      changePasswordDto.newPassword,
+    );
+
+    admin.password = hashedPassword;
+    admin.passwordChangedAt = new Date();
+    admin.mustChangePassword = false;
+    await this.adminUserRepository.save(admin);
+
+    return {
+      message: 'Password changed successfully',
+    };
+  }
+
+  // Refresh token
+  async refreshToken(refreshToken: string): Promise<any> {
+    try {
+      const payload = this.jwtService.verify(refreshToken, {
+        secret: this.configService.get('JWT_REFRESH_SECRET'),
+      });
+
+      const admin = await this.adminUserRepository.findOne({
+        where: { id: payload.sub, refreshToken },
+      });
+
+      if (!admin) {
+        throw new UnauthorizedException('Invalid refresh token');
+      }
+
+      if (admin.status !== AdminStatus.ACTIVE) {
+        throw new UnauthorizedException('Account is suspended or inactive');
+      }
+
+      // Generate new tokens
+      const tokens = await this.generateTokens(admin);
+
+      return tokens;
+    } catch (error) {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+  }
+
+  // Logout
+  async logout(adminId: string): Promise<void> {
+    const admin = await this.adminUserRepository.findOne({
+      where: { id: adminId },
+    });
+
+    if (admin) {
+      admin.refreshToken = null;
+      await this.adminUserRepository.save(admin);
+    }
+  }
+
+  // Get current admin
+  async getMe(adminId: string): Promise<any> {
+    const admin = await this.adminUserRepository.findOne({
+      where: { id: adminId },
+    });
+
+    if (!admin) {
+      throw new NotFoundException('Admin user not found');
+    }
+
+    return this.sanitizeAdmin(admin);
+  }
+
+  // Private helper methods
+  private async hashPassword(password: string): Promise<string> {
+    const rounds = parseInt(this.configService.get('BCRYPT_ROUNDS') || '12');
+    return bcrypt.hash(password, rounds);
+  }
+
+  private async generateTokens(admin: AdminUser): Promise<any> {
+    const payload = { sub: admin.id, email: admin.email, role: admin.role };
+
+    const accessToken = this.jwtService.sign(payload);
+
+    const refreshToken = this.jwtService.sign(payload, {
+      secret: this.configService.get('JWT_REFRESH_SECRET'),
+      expiresIn: this.configService.get('JWT_REFRESH_EXPIRATION'),
+    });
+
+    // Save refresh token to database
+    admin.refreshToken = refreshToken;
+    await this.adminUserRepository.save(admin);
+
+    return {
+      accessToken,
+      refreshToken,
+      expiresIn: this.configService.get('JWT_EXPIRATION'),
+    };
+  }
+
+  private generateTempToken(adminId: string): string {
+    return this.jwtService.sign(
+      { sub: adminId, temp: true },
+      { expiresIn: '5m' },
+    );
+  }
+
+  private async handleFailedLogin(admin: AdminUser): Promise<void> {
+    admin.loginAttempts += 1;
+
+    const maxAttempts = parseInt(
+      this.configService.get('MAX_LOGIN_ATTEMPTS') || '5',
+    );
+
+    if (admin.loginAttempts >= maxAttempts) {
+      const lockoutDuration = parseInt(
+        this.configService.get('LOCKOUT_DURATION') || '900',
+      );
+      admin.lockedUntil = new Date(Date.now() + lockoutDuration * 1000);
+    }
+
+    await this.adminUserRepository.save(admin);
+  }
+
+  private sanitizeAdmin(admin: AdminUser): any {
+    const { password, refreshToken, loginOtp, twoFactorSecret, ...sanitized } =
+      admin;
+    return sanitized;
+  }
+}

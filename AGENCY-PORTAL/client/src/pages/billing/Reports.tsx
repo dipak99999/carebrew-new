@@ -9,6 +9,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { useRevenueReport, useCommissionReport } from "@/hooks/useBilling";
+import { toast } from "sonner";
 import {
   Select,
   SelectContent,
@@ -118,6 +120,20 @@ export default function Reports() {
   const [dateRange, setDateRange] = useState("6months");
   const [startDate, setStartDate] = useState("2023-08-01");
   const [endDate, setEndDate] = useState("2024-01-31");
+
+  // API Integration
+  const { data: revenueData, isLoading: revenueLoading } = useRevenueReport({ startDate, endDate });
+  const { data: commissionData, isLoading: commissionLoading } = useCommissionReport({ startDate, endDate });
+
+  if (revenueLoading || commissionLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  const monthlyData = (revenueData?.data || []) as unknown as ChartDataPoint[];
 
   const maxValue = Math.max(
     ...monthlyData.map((d) =>

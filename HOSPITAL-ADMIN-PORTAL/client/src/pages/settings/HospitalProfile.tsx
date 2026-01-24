@@ -8,6 +8,7 @@ import {
   Upload,
   Save,
   Camera,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -23,30 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-
-// Mock hospital data
-const hospitalData = {
-  name: 'CareBrew Medical Center',
-  legalName: 'CareBrew Healthcare Services LLC',
-  registrationNumber: 'HOS-2020-12345',
-  taxId: 'TAX-987654321',
-  website: 'https://carebrew.com',
-  email: 'contact@carebrew.com',
-  phone: '+1 555-123-4567',
-  fax: '+1 555-123-4568',
-  address: {
-    street: '123 Medical Center Drive',
-    city: 'Healthcare City',
-    state: 'California',
-    zipCode: '90210',
-    country: 'United States',
-  },
-  description: 'CareBrew Medical Center is a leading healthcare facility specializing in medical tourism and international patient care. We provide world-class treatments in cardiology, orthopedics, neurology, and oncology.',
-  specialties: ['Cardiology', 'Orthopedics', 'Neurology', 'Oncology'],
-  bedCount: 250,
-  foundedYear: 2010,
-  accreditations: ['JCI', 'ISO 9001:2015'],
-}
+import { useHospitalProfile, useUpdateHospitalProfile } from '@/hooks/useSettings'
 
 const timezones = [
   'America/Los_Angeles',
@@ -59,11 +37,58 @@ const timezones = [
 const currencies = ['USD', 'EUR', 'GBP', 'AED', 'SGD']
 
 export default function HospitalProfile() {
-  const [isSaving, setIsSaving] = useState(false)
+  // Fetch hospital profile data
+  const { data: hospitalData, isLoading } = useHospitalProfile()
+  const updateHospitalProfile = useUpdateHospitalProfile()
+
+  // Form state
+  const [formData, setFormData] = useState({
+    name: '',
+    registrationNumber: '',
+    email: '',
+    phone: '',
+    address: '',
+    city: '',
+    state: '',
+    country: '',
+    postalCode: '',
+    website: '',
+    bedCapacity: 0,
+  })
+
+  // Update form data when hospital data loads
+  useState(() => {
+    if (hospitalData) {
+      setFormData({
+        name: hospitalData.name || '',
+        registrationNumber: hospitalData.registrationNumber || '',
+        email: hospitalData.email || '',
+        phone: hospitalData.phone || '',
+        address: hospitalData.address || '',
+        city: hospitalData.city || '',
+        state: hospitalData.state || '',
+        country: hospitalData.country || '',
+        postalCode: hospitalData.postalCode || '',
+        website: hospitalData.website || '',
+        bedCapacity: hospitalData.bedCapacity || 0,
+      })
+    }
+  })
+
+  const handleInputChange = (field: string, value: string | number) => {
+    setFormData((prev) => ({ ...prev, [field]: value }))
+  }
 
   const handleSave = () => {
-    setIsSaving(true)
-    setTimeout(() => setIsSaving(false), 1500)
+    updateHospitalProfile.mutate(formData)
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
   }
 
   return (
@@ -74,9 +99,9 @@ export default function HospitalProfile() {
           <h1 className="text-2xl font-bold">Hospital Profile</h1>
           <p className="text-muted-foreground">Manage hospital information and settings</p>
         </div>
-        <Button onClick={handleSave} disabled={isSaving}>
+        <Button onClick={handleSave} disabled={updateHospitalProfile.isPending}>
           <Save className="h-4 w-4 mr-2" />
-          {isSaving ? 'Saving...' : 'Save Changes'}
+          {updateHospitalProfile.isPending ? 'Saving...' : 'Save Changes'}
         </Button>
       </div>
 
@@ -87,7 +112,7 @@ export default function HospitalProfile() {
             <div className="relative">
               <Avatar className="h-24 w-24">
                 <AvatarFallback className="text-2xl bg-primary text-primary-foreground">
-                  CB
+                  {hospitalData?.name?.substring(0, 2).toUpperCase() || 'CB'}
                 </AvatarFallback>
               </Avatar>
               <Button
@@ -99,20 +124,20 @@ export default function HospitalProfile() {
               </Button>
             </div>
             <div className="flex-1">
-              <h2 className="text-2xl font-bold">{hospitalData.name}</h2>
-              <p className="text-muted-foreground">{hospitalData.legalName}</p>
+              <h2 className="text-2xl font-bold">{hospitalData?.name || 'Hospital Name'}</h2>
+              <p className="text-muted-foreground">{hospitalData?.registrationNumber || 'Registration Number'}</p>
               <div className="flex gap-4 mt-4 text-sm">
                 <div className="flex items-center gap-1">
                   <MapPin className="h-4 w-4 text-muted-foreground" />
-                  {hospitalData.address.city}, {hospitalData.address.country}
+                  {hospitalData?.city || 'City'}, {hospitalData?.country || 'Country'}
                 </div>
                 <div className="flex items-center gap-1">
                   <Building className="h-4 w-4 text-muted-foreground" />
-                  {hospitalData.bedCount} beds
+                  {hospitalData?.bedCapacity || 0} beds
                 </div>
                 <div className="flex items-center gap-1">
                   <Globe className="h-4 w-4 text-muted-foreground" />
-                  Est. {hospitalData.foundedYear}
+                  {hospitalData?.facilityType || 'Hospital'}
                 </div>
               </div>
             </div>
@@ -139,39 +164,47 @@ export default function HospitalProfile() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="name">Hospital Name</Label>
-                  <Input id="name" defaultValue={hospitalData.name} />
+                  <Input
+                    id="name"
+                    value={formData.name}
+                    onChange={(e) => handleInputChange('name', e.target.value)}
+                  />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="legalName">Legal Name</Label>
-                  <Input id="legalName" defaultValue={hospitalData.legalName} />
-                </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="registrationNumber">Registration Number</Label>
-                  <Input id="registrationNumber" defaultValue={hospitalData.registrationNumber} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="taxId">Tax ID</Label>
-                  <Input id="taxId" defaultValue={hospitalData.taxId} />
+                  <Input
+                    id="registrationNumber"
+                    value={formData.registrationNumber}
+                    onChange={(e) => handleInputChange('registrationNumber', e.target.value)}
+                  />
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="bedCount">Bed Count</Label>
-                  <Input id="bedCount" type="number" defaultValue={hospitalData.bedCount} />
+                  <Label htmlFor="facilityType">Facility Type</Label>
+                  <Input
+                    id="facilityType"
+                    value={hospitalData?.facilityType || ''}
+                    disabled
+                  />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="foundedYear">Founded Year</Label>
-                  <Input id="foundedYear" type="number" defaultValue={hospitalData.foundedYear} />
+                  <Label htmlFor="bedCapacity">Bed Capacity</Label>
+                  <Input
+                    id="bedCapacity"
+                    type="number"
+                    value={formData.bedCapacity}
+                    onChange={(e) => handleInputChange('bedCapacity', parseInt(e.target.value) || 0)}
+                  />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea
-                  id="description"
-                  defaultValue={hospitalData.description}
-                  rows={4}
+                <Label htmlFor="specializations">Specializations</Label>
+                <Input
+                  id="specializations"
+                  value={hospitalData?.specializations?.join(', ') || ''}
+                  disabled
+                  placeholder="Cardiology, Orthopedics, etc."
                 />
               </div>
             </CardContent>
@@ -215,21 +248,32 @@ export default function HospitalProfile() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" defaultValue={hospitalData.email} />
+                  <Input
+                    id="email"
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => handleInputChange('email', e.target.value)}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="website">Website</Label>
-                  <Input id="website" type="url" defaultValue={hospitalData.website} />
+                  <Input
+                    id="website"
+                    type="url"
+                    value={formData.website}
+                    onChange={(e) => handleInputChange('website', e.target.value)}
+                  />
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="phone">Phone</Label>
-                  <Input id="phone" type="tel" defaultValue={hospitalData.phone} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="fax">Fax</Label>
-                  <Input id="fax" type="tel" defaultValue={hospitalData.fax} />
+                  <Input
+                    id="phone"
+                    type="tel"
+                    value={formData.phone}
+                    onChange={(e) => handleInputChange('phone', e.target.value)}
+                  />
                 </div>
               </div>
             </CardContent>
@@ -244,27 +288,47 @@ export default function HospitalProfile() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="street">Street Address</Label>
-                <Input id="street" defaultValue={hospitalData.address.street} />
+                <Label htmlFor="address">Street Address</Label>
+                <Input
+                  id="address"
+                  value={formData.address}
+                  onChange={(e) => handleInputChange('address', e.target.value)}
+                />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="city">City</Label>
-                  <Input id="city" defaultValue={hospitalData.address.city} />
+                  <Input
+                    id="city"
+                    value={formData.city}
+                    onChange={(e) => handleInputChange('city', e.target.value)}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="state">State/Province</Label>
-                  <Input id="state" defaultValue={hospitalData.address.state} />
+                  <Input
+                    id="state"
+                    value={formData.state}
+                    onChange={(e) => handleInputChange('state', e.target.value)}
+                  />
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="zipCode">ZIP/Postal Code</Label>
-                  <Input id="zipCode" defaultValue={hospitalData.address.zipCode} />
+                  <Label htmlFor="postalCode">ZIP/Postal Code</Label>
+                  <Input
+                    id="postalCode"
+                    value={formData.postalCode}
+                    onChange={(e) => handleInputChange('postalCode', e.target.value)}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="country">Country</Label>
-                  <Input id="country" defaultValue={hospitalData.address.country} />
+                  <Input
+                    id="country"
+                    value={formData.country}
+                    onChange={(e) => handleInputChange('country', e.target.value)}
+                  />
                 </div>
               </div>
             </CardContent>

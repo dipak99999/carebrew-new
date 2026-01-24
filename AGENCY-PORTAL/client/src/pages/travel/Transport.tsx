@@ -9,6 +9,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { useTravelItems, useCreateTravelItem, useUpdateTravelItem, useCancelTravelItem } from "@/hooks/useTravel";
+import { toast } from "sonner";
 import {
   Table,
   TableBody,
@@ -158,8 +160,8 @@ const drivers: Driver[] = [
   },
 ];
 
-// Mock Data - Transport Bookings
-const transportBookings: TransportBooking[] = [
+// Mock Data - Transport Bookings (now for reference only)
+const transportBookingsMock: TransportBooking[] = [
   {
     id: "TRN-001",
     patientId: "PAT-001",
@@ -423,6 +425,27 @@ export default function Transport() {
   const [selectedBooking, setSelectedBooking] = useState<TransportBooking | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
+  // API Integration
+  const filters = { type: 'transport', search: searchTerm, status: statusFilter === 'all' ? undefined : statusFilter };
+  const { data, isLoading, isError } = useTravelItems(filters);
+  const createTransport = useCreateTravelItem();
+  const updateTransport = useUpdateTravelItem();
+  const cancelTransport = useCancelTravelItem();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return <div className="p-8 text-center text-red-500">Failed to load transport bookings</div>;
+  }
+
+  const transportBookings = (data?.data || []) as unknown as TransportBooking[];
+
   const filteredBookings = transportBookings.filter((booking) => {
     const matchesSearch =
       booking.patientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -598,8 +621,11 @@ export default function Transport() {
               <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={() => setIsAddDialogOpen(false)}>
-                Schedule Transport
+              <Button
+                disabled={createTransport.isPending}
+                onClick={() => setIsAddDialogOpen(false)}
+              >
+                {createTransport.isPending ? 'Scheduling...' : 'Schedule Transport'}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -1152,9 +1178,22 @@ export default function Transport() {
                   <Edit2 className="mr-2 h-4 w-4" />
                   Modify
                 </Button>
-                <Button variant="destructive">
+                <Button
+                  variant="destructive"
+                  disabled={cancelTransport.isPending}
+                  onClick={async () => {
+                    if (selectedBooking?.id) {
+                      try {
+                        await cancelTransport.mutateAsync(selectedBooking.id);
+                        setIsDetailsOpen(false);
+                      } catch (error) {
+                        // Error handled by mutation
+                      }
+                    }
+                  }}
+                >
                   <XCircle className="mr-2 h-4 w-4" />
-                  Cancel
+                  {cancelTransport.isPending ? 'Cancelling...' : 'Cancel'}
                 </Button>
               </>
             )}

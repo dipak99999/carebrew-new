@@ -13,134 +13,24 @@ import {
   Calendar,
   FileText,
   UserPlus,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { cn, formatCurrency, formatDate, getRelativeTime } from '@/lib/utils'
+import { useDashboardStats } from '@/hooks/useAnalytics'
+import { useExpiringCredentials } from '@/hooks/useCompliance'
+import { useTreatmentProposals } from '@/hooks/useTreatments'
+import { useNotifications } from '@/hooks/useNotifications'
 
-// Mock data for KPIs
-const kpiData = [
-  {
-    title: 'Total Patients',
-    value: '1,234',
-    change: '+12.5%',
-    trend: 'up',
-    icon: Users,
-    description: 'vs last month',
-  },
-  {
-    title: 'Active Cases',
-    value: '89',
-    change: '+5.2%',
-    trend: 'up',
-    icon: UserCheck,
-    description: 'currently admitted',
-  },
-  {
-    title: 'Monthly Revenue',
-    value: '$485,200',
-    change: '+18.3%',
-    trend: 'up',
-    icon: DollarSign,
-    description: 'vs last month',
-  },
-  {
-    title: 'Pending Tasks',
-    value: '24',
-    change: '-8.1%',
-    trend: 'down',
-    icon: ClipboardCheck,
-    description: 'to be completed',
-  },
-]
-
-// Mock data for performance metrics
+// Mock data for performance metrics (TODO: Create backend endpoint)
 const performanceMetrics = [
   { label: 'Conversion Rate', value: 68, target: 75 },
   { label: 'Avg Treatment Value', value: 82, target: 85 },
   { label: 'Patient Satisfaction', value: 94, target: 90 },
   { label: 'On-time Discharges', value: 78, target: 85 },
-]
-
-// Mock alerts
-const alerts = [
-  {
-    id: 1,
-    type: 'warning',
-    title: 'Credential Expiry',
-    message: "Dr. Patel's medical license expires in 30 days",
-    time: new Date(Date.now() - 2 * 60 * 60 * 1000),
-  },
-  {
-    id: 2,
-    type: 'error',
-    title: 'Compliance Issue',
-    message: 'HIPAA training overdue for 3 staff members',
-    time: new Date(Date.now() - 4 * 60 * 60 * 1000),
-  },
-  {
-    id: 3,
-    type: 'info',
-    title: 'Pending Approval',
-    message: '5 treatment proposals awaiting approval',
-    time: new Date(Date.now() - 6 * 60 * 60 * 1000),
-  },
-  {
-    id: 4,
-    type: 'warning',
-    title: 'Insurance Claim',
-    message: 'Claim #CLM-2024-0892 requires additional documents',
-    time: new Date(Date.now() - 24 * 60 * 60 * 1000),
-  },
-]
-
-// Mock recent activities
-const recentActivities = [
-  {
-    id: 1,
-    type: 'patient',
-    title: 'New patient inquiry',
-    description: 'John Smith requested cardiac consultation',
-    time: new Date(Date.now() - 15 * 60 * 1000),
-  },
-  {
-    id: 2,
-    type: 'treatment',
-    title: 'Treatment proposal sent',
-    description: 'Proposal #TRT-2024-0156 sent to Maria Garcia',
-    time: new Date(Date.now() - 45 * 60 * 1000),
-  },
-  {
-    id: 3,
-    type: 'payment',
-    title: 'Payment received',
-    description: '$12,500 received for Invoice #INV-2024-0542',
-    time: new Date(Date.now() - 2 * 60 * 60 * 1000),
-  },
-  {
-    id: 4,
-    type: 'doctor',
-    title: 'Doctor onboarded',
-    description: 'Dr. Emily Watson joined Cardiology department',
-    time: new Date(Date.now() - 5 * 60 * 60 * 1000),
-  },
-  {
-    id: 5,
-    type: 'admission',
-    title: 'Patient admitted',
-    description: 'Robert Chen admitted for knee replacement',
-    time: new Date(Date.now() - 8 * 60 * 60 * 1000),
-  },
-]
-
-// Mock upcoming tasks
-const upcomingTasks = [
-  { id: 1, title: 'Review treatment proposals', count: 5, priority: 'high' },
-  { id: 2, title: 'Approve doctor credentials', count: 2, priority: 'high' },
-  { id: 3, title: 'Process insurance claims', count: 8, priority: 'medium' },
-  { id: 4, title: 'Update hospital profile', count: 1, priority: 'low' },
 ]
 
 // Quick actions
@@ -152,6 +42,113 @@ const quickActions = [
 ]
 
 export default function Dashboard() {
+  // Fetch dashboard data from API
+  const { data: dashboardStats, isLoading: isLoadingStats } = useDashboardStats()
+  const { data: expiringCredentials } = useExpiringCredentials(30)
+  const { data: pendingProposalsData } = useTreatmentProposals({ status: 'pending_review', limit: 5 })
+  const { data: notifications } = useNotifications({ isRead: false, limit: 4 })
+
+  // Generate KPI data from real stats
+  const kpiData = dashboardStats ? [
+    {
+      title: 'Total Patients',
+      value: dashboardStats.totalPatients.toString(),
+      change: '+12.5%', // TODO: Calculate from historical data
+      trend: 'up' as const,
+      icon: Users,
+      description: 'vs last month',
+    },
+    {
+      title: 'Active Cases',
+      value: dashboardStats.activeAdmissions.toString(),
+      change: '+5.2%',
+      trend: 'up' as const,
+      icon: UserCheck,
+      description: 'currently admitted',
+    },
+    {
+      title: 'Monthly Revenue',
+      value: formatCurrency(dashboardStats.revenue.total),
+      change: '+18.3%',
+      trend: 'up' as const,
+      icon: DollarSign,
+      description: 'vs last month',
+    },
+    {
+      title: 'Pending Proposals',
+      value: dashboardStats.pendingProposals.toString(),
+      change: '-8.1%',
+      trend: 'down' as const,
+      icon: ClipboardCheck,
+      description: 'to be reviewed',
+    },
+  ] : []
+
+  // Generate alerts from real data
+  const alerts = []
+
+  // Add credential expiry alerts
+  if (expiringCredentials && expiringCredentials.length > 0) {
+    expiringCredentials.slice(0, 2).forEach((cred: any) => {
+      alerts.push({
+        id: `cred-${cred.id}`,
+        type: 'warning' as const,
+        title: 'Credential Expiry',
+        message: `${cred.name} expires on ${formatDate(new Date(cred.expiryDate))}`,
+        time: new Date(cred.expiryDate),
+      })
+    })
+  }
+
+  // Add pending proposal alerts
+  if (pendingProposalsData?.meta?.total && pendingProposalsData.meta.total > 0) {
+    alerts.push({
+      id: 'proposals',
+      type: 'info' as const,
+      title: 'Pending Approval',
+      message: `${pendingProposalsData.meta.total} treatment proposals awaiting approval`,
+      time: new Date(),
+    })
+  }
+
+  // Add notification alerts
+  if (notifications?.data) {
+    notifications.data.slice(0, 2).forEach((notif: any) => {
+      alerts.push({
+        id: `notif-${notif.id}`,
+        type: notif.type as const,
+        title: notif.title,
+        message: notif.message,
+        time: new Date(notif.createdAt),
+      })
+    })
+  }
+
+  // Recent activities from dashboard stats
+  const recentActivities = dashboardStats?.recentActivities || []
+
+  // Generate upcoming tasks
+  const upcomingTasks = [
+    {
+      id: 1,
+      title: 'Review treatment proposals',
+      count: dashboardStats?.pendingProposals || 0,
+      priority: 'high' as const
+    },
+    {
+      id: 2,
+      title: 'Expiring credentials',
+      count: expiringCredentials?.length || 0,
+      priority: 'high' as const
+    },
+    {
+      id: 3,
+      title: 'Unread notifications',
+      count: notifications?.meta?.total || 0,
+      priority: 'medium' as const
+    },
+  ].filter(task => task.count > 0)
+
   const getAlertStyles = (type: string) => {
     switch (type) {
       case 'error':
@@ -191,6 +188,15 @@ export default function Dashboard() {
       default:
         return <Activity className="h-4 w-4" />
     }
+  }
+
+  // Show loading state
+  if (isLoadingStats) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
   }
 
   return (

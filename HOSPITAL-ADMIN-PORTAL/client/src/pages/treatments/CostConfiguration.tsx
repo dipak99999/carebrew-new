@@ -8,6 +8,7 @@ import {
   Package,
   Settings,
   Save,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -40,6 +41,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { formatCurrency } from '@/lib/utils'
+import { useTreatments } from '@/hooks/useTreatments'
 
 // Mock cost data
 const treatmentCosts = [
@@ -70,7 +72,28 @@ export default function CostConfiguration() {
   const [searchQuery, setSearchQuery] = useState('')
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
 
-  const filteredTreatments = treatmentCosts.filter((t) =>
+  // Fetch treatments for reference data
+  const { data: treatmentsData, isLoading } = useTreatments()
+  const treatments = treatmentsData?.data || []
+
+  // Get unique treatment types from actual data
+  const treatmentTypes = Array.from(new Set(treatments.map(t => t.treatmentName)))
+  const treatmentCostsFromData = treatmentTypes.map((name, index) => {
+    const treatmentsOfType = treatments.filter(t => t.treatmentName === name)
+    const avgCost = treatmentsOfType.reduce((sum, t) => sum + t.totalCost, 0) / treatmentsOfType.length
+    return {
+      id: `TC-${String(index + 1).padStart(3, '0')}`,
+      name,
+      category: 'Medical',
+      baseCost: avgCost,
+      status: 'active'
+    }
+  })
+
+  // Use real data if available, otherwise use mock data
+  const treatmentCostsToDisplay = treatmentCostsFromData.length > 0 ? treatmentCostsFromData : treatmentCosts
+
+  const filteredTreatments = treatmentCostsToDisplay.filter((t) =>
     t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     t.category.toLowerCase().includes(searchQuery.toLowerCase())
   )
@@ -156,7 +179,7 @@ export default function CostConfiguration() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Treatment Types</p>
-                <p className="text-2xl font-bold">{treatmentCosts.length}</p>
+                <p className="text-2xl font-bold">{isLoading ? '-' : treatmentCostsToDisplay.length}</p>
               </div>
               <div className="p-3 rounded-xl bg-primary/10">
                 <Package className="h-5 w-5 text-primary" />
@@ -196,8 +219,8 @@ export default function CostConfiguration() {
               <div>
                 <p className="text-sm text-muted-foreground">Avg. Treatment Cost</p>
                 <p className="text-2xl font-bold">
-                  {formatCurrency(
-                    treatmentCosts.reduce((sum, t) => sum + t.baseCost, 0) / treatmentCosts.length
+                  {isLoading ? '-' : formatCurrency(
+                    treatmentCostsToDisplay.reduce((sum, t) => sum + t.baseCost, 0) / (treatmentCostsToDisplay.length || 1)
                   )}
                 </p>
               </div>
@@ -237,51 +260,64 @@ export default function CostConfiguration() {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>ID</TableHead>
-                    <TableHead>Treatment Name</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Base Cost</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="w-[100px]">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredTreatments.map((treatment) => (
-                    <TableRow key={treatment.id}>
-                      <TableCell className="font-mono text-sm">{treatment.id}</TableCell>
-                      <TableCell className="font-medium">{treatment.name}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{treatment.category}</Badge>
-                      </TableCell>
-                      <TableCell className="font-semibold">{formatCurrency(treatment.baseCost)}</TableCell>
-                      <TableCell>
-                        <Badge
-                          className={
-                            treatment.status === 'active'
-                              ? 'bg-success/15 text-success'
-                              : 'bg-muted text-muted-foreground'
-                          }
-                        >
-                          {treatment.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
+              {isLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              ) : filteredTreatments.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <p className="text-muted-foreground">No treatment costs found</p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {searchQuery ? 'Try adjusting your search' : 'Add your first cost item to get started'}
+                  </p>
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>ID</TableHead>
+                      <TableHead>Treatment Name</TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead>Base Cost</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="w-[100px]">Actions</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredTreatments.map((treatment) => (
+                      <TableRow key={treatment.id}>
+                        <TableCell className="font-mono text-sm">{treatment.id}</TableCell>
+                        <TableCell className="font-medium">{treatment.name}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{treatment.category}</Badge>
+                        </TableCell>
+                        <TableCell className="font-semibold">{formatCurrency(treatment.baseCost)}</TableCell>
+                        <TableCell>
+                          <Badge
+                            className={
+                              treatment.status === 'active'
+                                ? 'bg-success/15 text-success'
+                                : 'bg-muted text-muted-foreground'
+                            }
+                          >
+                            {treatment.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-1">
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive">
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

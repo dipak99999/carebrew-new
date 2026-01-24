@@ -13,6 +13,7 @@ import {
   CheckCircle,
   XCircle,
   FileText,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -41,65 +42,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn, formatDate, formatCurrency, getInitials } from '@/lib/utils'
-
-// Mock invoices data
-const mockInvoices = [
-  {
-    id: 'INV-001',
-    patient: { id: 'PAT-001', name: 'John Smith' },
-    treatment: 'Cardiac Bypass Surgery',
-    amount: 45000,
-    paidAmount: 45000,
-    status: 'paid',
-    dueDate: '2024-02-15',
-    createdAt: '2024-01-15',
-    paymentMethod: 'Wire Transfer',
-  },
-  {
-    id: 'INV-002',
-    patient: { id: 'PAT-002', name: 'Maria Garcia' },
-    treatment: 'Total Knee Replacement',
-    amount: 28000,
-    paidAmount: 14000,
-    status: 'partial',
-    dueDate: '2024-02-20',
-    createdAt: '2024-01-18',
-    paymentMethod: null,
-  },
-  {
-    id: 'INV-003',
-    patient: { id: 'PAT-003', name: 'Ahmed Hassan' },
-    treatment: 'Hip Replacement',
-    amount: 32000,
-    paidAmount: 0,
-    status: 'pending',
-    dueDate: '2024-02-25',
-    createdAt: '2024-01-20',
-    paymentMethod: null,
-  },
-  {
-    id: 'INV-004',
-    patient: { id: 'PAT-004', name: 'Sophie Mueller' },
-    treatment: 'Spinal Fusion',
-    amount: 55000,
-    paidAmount: 0,
-    status: 'overdue',
-    dueDate: '2024-01-10',
-    createdAt: '2024-01-01',
-    paymentMethod: null,
-  },
-  {
-    id: 'INV-005',
-    patient: { id: 'PAT-005', name: 'Raj Patel' },
-    treatment: 'Cardiac Stenting',
-    amount: 18000,
-    paidAmount: 0,
-    status: 'draft',
-    dueDate: '2024-03-01',
-    createdAt: '2024-01-22',
-    paymentMethod: null,
-  },
-]
+import { useInvoices } from '@/hooks/useBilling'
+import { usePatients } from '@/hooks/usePatients'
 
 const statusConfig = {
   draft: { label: 'Draft', className: 'bg-muted text-muted-foreground', icon: FileText },
@@ -114,18 +58,37 @@ export default function Invoices() {
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
 
-  const filteredInvoices = mockInvoices.filter((invoice) => {
-    const matchesSearch =
-      invoice.patient.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      invoice.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      invoice.treatment.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesStatus = statusFilter === 'all' || invoice.status === statusFilter
-    return matchesSearch && matchesStatus
+  // Fetch invoices from API
+  const { data: invoicesData, isLoading } = useInvoices({
+    status: statusFilter !== 'all' ? statusFilter : undefined,
   })
 
-  const totalAmount = mockInvoices.reduce((sum, i) => sum + i.amount, 0)
-  const paidAmount = mockInvoices.reduce((sum, i) => sum + i.paidAmount, 0)
+  // Fetch patients to display patient names
+  const { data: patientsData } = usePatients()
+
+  const invoices = invoicesData?.data || []
+  const patients = patientsData?.data || []
+
+  // Create a patient map for quick lookups
+  const patientMap = new Map(patients.map(p => [p.id, p]))
+
+  // Filter invoices by search query
+  const filteredInvoices = invoices.filter((invoice) => {
+    const patient = patientMap.get(invoice.patientId)
+    const patientName = patient ? `${patient.firstName} ${patient.lastName}` : ''
+    const matchesSearch =
+      patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      invoice.invoiceNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (invoice.description || '').toLowerCase().includes(searchQuery.toLowerCase())
+    return matchesSearch
+  })
+
+  const totalAmount = invoices.reduce((sum, i) => sum + i.totalAmount, 0)
+  const paidAmount = invoices.reduce((sum, i) => sum + i.paidAmount, 0)
   const pendingAmount = totalAmount - paidAmount
+  const overdueAmount = invoices
+    .filter((i) => i.status === 'overdue')
+    .reduce((sum, i) => sum + i.balanceDue, 0)
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -194,11 +157,7 @@ export default function Invoices() {
               <div>
                 <p className="text-sm text-muted-foreground">Overdue</p>
                 <p className="text-2xl font-bold">
-                  {formatCurrency(
-                    mockInvoices
-                      .filter((i) => i.status === 'overdue')
-                      .reduce((sum, i) => sum + i.amount - i.paidAmount, 0)
-                  )}
+                  {formatCurrency(overdueAmount)}
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-destructive/10">
@@ -246,86 +205,101 @@ export default function Invoices() {
       {/* Invoices Table */}
       <Card>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Invoice</TableHead>
-                <TableHead>Patient</TableHead>
-                <TableHead>Treatment</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Paid</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Due Date</TableHead>
-                <TableHead className="w-[50px]"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredInvoices.map((invoice) => {
-                const StatusIcon = statusConfig[invoice.status as keyof typeof statusConfig].icon
-                return (
-                  <TableRow
-                    key={invoice.id}
-                    className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => navigate(`/billing/${invoice.id}`)}
-                  >
-                    <TableCell className="font-medium">{invoice.id}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Avatar className="h-8 w-8">
-                          <AvatarFallback className="text-xs">
-                            {getInitials(invoice.patient.name)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span>{invoice.patient.name}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{invoice.treatment}</TableCell>
-                    <TableCell className="font-semibold">{formatCurrency(invoice.amount)}</TableCell>
-                    <TableCell>
-                      <span className={invoice.paidAmount > 0 ? 'text-success' : 'text-muted-foreground'}>
-                        {formatCurrency(invoice.paidAmount)}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={cn('gap-1', statusConfig[invoice.status as keyof typeof statusConfig].className)}>
-                        <StatusIcon className="h-3 w-3" />
-                        {statusConfig[invoice.status as keyof typeof statusConfig].label}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{formatDate(invoice.dueDate)}</TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => navigate(`/billing/${invoice.id}`)}>
-                            <Eye className="h-4 w-4 mr-2" />
-                            View Details
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Send className="h-4 w-4 mr-2" />
-                            Send to Patient
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Download className="h-4 w-4 mr-2" />
-                            Download PDF
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : filteredInvoices.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <p className="text-muted-foreground">No invoices found</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Try adjusting your search or filters
+              </p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Invoice</TableHead>
+                  <TableHead>Patient</TableHead>
+                  <TableHead>Description</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Paid</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Due Date</TableHead>
+                  <TableHead className="w-[50px]"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredInvoices.map((invoice) => {
+                  const patient = patientMap.get(invoice.patientId)
+                  const patientName = patient ? `${patient.firstName} ${patient.lastName}` : 'Unknown Patient'
+                  const StatusIcon = statusConfig[invoice.status as keyof typeof statusConfig]?.icon || FileText
+                  return (
+                    <TableRow
+                      key={invoice.id}
+                      className="cursor-pointer hover:bg-muted/50"
+                      onClick={() => navigate(`/billing/${invoice.id}`)}
+                    >
+                      <TableCell className="font-medium">{invoice.invoiceNumber}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Avatar className="h-8 w-8">
+                            <AvatarFallback className="text-xs">
+                              {getInitials(patientName)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span>{patientName}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{invoice.description || 'N/A'}</TableCell>
+                      <TableCell className="font-semibold">{formatCurrency(invoice.totalAmount)}</TableCell>
+                      <TableCell>
+                        <span className={invoice.paidAmount > 0 ? 'text-success' : 'text-muted-foreground'}>
+                          {formatCurrency(invoice.paidAmount)}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={cn('gap-1', statusConfig[invoice.status as keyof typeof statusConfig]?.className || 'bg-muted text-muted-foreground')}>
+                          <StatusIcon className="h-3 w-3" />
+                          {statusConfig[invoice.status as keyof typeof statusConfig]?.label || invoice.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{formatDate(invoice.dueDate)}</TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => navigate(`/billing/${invoice.id}`)}>
+                              <Eye className="h-4 w-4 mr-2" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Send className="h-4 w-4 mr-2" />
+                              Send to Patient
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Download className="h-4 w-4 mr-2" />
+                              Download PDF
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>

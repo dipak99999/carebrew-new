@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Search,
@@ -13,7 +13,10 @@ import {
   UserPlus,
   Plus,
   Users,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react'
+import { usePatients } from '@/hooks/usePatients'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -217,28 +220,32 @@ export default function AllPatients() {
   const [viewMode, setViewMode] = useState<'table' | 'card'>('table')
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
-  const [countryFilter, setCountryFilter] = useState<string>('All Countries')
-  const [treatmentFilter, setTreatmentFilter] = useState<string>('All Treatments')
   const [currentPage, setCurrentPage] = useState(1)
-  const itemsPerPage = 6
+  const itemsPerPage = 20
 
-  // Filter patients
-  const filteredPatients = mockPatients.filter((patient) => {
-    const matchesSearch =
-      patient.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      patient.email.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesStatus = statusFilter === 'all' || patient.status === statusFilter
-    const matchesCountry = countryFilter === 'All Countries' || patient.country === countryFilter
-    const matchesTreatment = treatmentFilter === 'All Treatments' || patient.treatmentType === treatmentFilter
-    return matchesSearch && matchesStatus && matchesCountry && matchesTreatment
-  })
+  // Build filters for API
+  const filters = useMemo(() => {
+    const apiFilters: any = {
+      page: currentPage,
+      limit: itemsPerPage,
+    }
 
-  // Pagination
-  const totalPages = Math.ceil(filteredPatients.length / itemsPerPage)
-  const paginatedPatients = filteredPatients.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  )
+    if (searchQuery) {
+      apiFilters.search = searchQuery
+    }
+
+    if (statusFilter && statusFilter !== 'all') {
+      apiFilters.status = statusFilter
+    }
+
+    return apiFilters
+  }, [searchQuery, statusFilter, currentPage])
+
+  // Fetch patients from API
+  const { data, isLoading, isError } = usePatients(filters)
+
+  const patients = data?.data || []
+  const totalPages = data ? Math.ceil((data.total || 0) / itemsPerPage) : 1
 
   const getInitials = (name: string) => {
     return name
@@ -372,32 +379,6 @@ export default function AllPatients() {
                 </SelectContent>
               </Select>
 
-              <Select value={countryFilter} onValueChange={setCountryFilter}>
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Country" />
-                </SelectTrigger>
-                <SelectContent>
-                  {countries.map((country) => (
-                    <SelectItem key={country} value={country}>
-                      {country}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select value={treatmentFilter} onValueChange={setTreatmentFilter}>
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Treatment" />
-                </SelectTrigger>
-                <SelectContent>
-                  {treatmentTypes.map((treatment) => (
-                    <SelectItem key={treatment} value={treatment}>
-                      {treatment}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
               {/* View Toggle */}
               <div className="flex border rounded-lg">
                 <Button
@@ -422,13 +403,38 @@ export default function AllPatients() {
         </CardContent>
       </Card>
 
+      {/* Loading State */}
+      {isLoading && (
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center space-y-4">
+            <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+            <p className="text-muted-foreground">Loading patients...</p>
+          </div>
+        </div>
+      )}
+
+      {/* Error State */}
+      {isError && (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <AlertCircle className="h-12 w-12 text-destructive mb-4" />
+            <h3 className="text-lg font-semibold mb-2">Failed to load patients</h3>
+            <p className="text-muted-foreground text-center mb-4">
+              There was an error loading the patient list. Please try again.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Results Count */}
-      <div className="text-sm text-muted-foreground">
-        Showing {paginatedPatients.length} of {filteredPatients.length} patients
-      </div>
+      {!isLoading && !isError && (
+        <div className="text-sm text-muted-foreground">
+          Showing {patients.length} of {data?.total || 0} patients
+        </div>
+      )}
 
       {/* Table View */}
-      {viewMode === 'table' && (
+      {!isLoading && !isError && viewMode === 'table' && (
         <Card>
           <Table>
             <TableHeader>
@@ -443,7 +449,7 @@ export default function AllPatients() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {paginatedPatients.map((patient) => (
+              {patients.map((patient: any) => (
                 <TableRow key={patient.id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
@@ -519,16 +525,16 @@ export default function AllPatients() {
       )}
 
       {/* Card View */}
-      {viewMode === 'card' && (
+      {!isLoading && !isError && viewMode === 'card' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {paginatedPatients.map((patient) => (
+          {patients.map((patient: any) => (
             <PatientCard key={patient.id} patient={patient} />
           ))}
         </div>
       )}
 
       {/* Empty State */}
-      {filteredPatients.length === 0 && (
+      {!isLoading && !isError && patients.length === 0 && (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Users className="h-12 w-12 text-muted-foreground mb-4" />
@@ -539,8 +545,7 @@ export default function AllPatients() {
             <Button variant="outline" onClick={() => {
               setSearchQuery('')
               setStatusFilter('all')
-              setCountryFilter('All Countries')
-              setTreatmentFilter('All Treatments')
+              setCurrentPage(1)
             }}>
               Clear Filters
             </Button>
@@ -549,7 +554,7 @@ export default function AllPatients() {
       )}
 
       {/* Pagination */}
-      {filteredPatients.length > 0 && (
+      {!isLoading && !isError && patients.length > 0 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
             Page {currentPage} of {totalPages}

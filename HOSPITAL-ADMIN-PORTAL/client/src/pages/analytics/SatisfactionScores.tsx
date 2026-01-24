@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   Star,
   ThumbsUp,
@@ -7,11 +8,14 @@ import {
   Users,
   Award,
   Heart,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
   Select,
   SelectContent,
@@ -28,6 +32,30 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn, formatDate, getInitials } from '@/lib/utils'
+
+// Helper function to get date range based on selection
+const getDateRange = (period: string) => {
+  const now = new Date()
+  const ranges: Record<string, { startDate: string; endDate: string }> = {
+    '30days': {
+      startDate: new Date(now.setDate(now.getDate() - 30)).toISOString(),
+      endDate: new Date().toISOString(),
+    },
+    '3months': {
+      startDate: new Date(now.setMonth(now.getMonth() - 3)).toISOString(),
+      endDate: new Date().toISOString(),
+    },
+    '6months': {
+      startDate: new Date(now.setMonth(now.getMonth() - 6)).toISOString(),
+      endDate: new Date().toISOString(),
+    },
+    'year': {
+      startDate: new Date(now.setFullYear(now.getFullYear() - 1)).toISOString(),
+      endDate: new Date().toISOString(),
+    },
+  }
+  return ranges[period]
+}
 
 // Mock satisfaction data
 const overallScores = {
@@ -100,6 +128,12 @@ const npsBreakdown = {
 }
 
 export default function SatisfactionScores() {
+  const [dateRange, setDateRange] = useState('6months')
+  const filters = getDateRange(dateRange)
+
+  // TODO: Implement useSatisfactionScores hook in useAnalytics.ts
+  // const { data: satisfactionData, isLoading, error } = useSatisfactionScores(filters)
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
@@ -108,7 +142,7 @@ export default function SatisfactionScores() {
           <h1 className="text-2xl font-bold">Satisfaction Scores</h1>
           <p className="text-muted-foreground">Patient feedback and satisfaction metrics</p>
         </div>
-        <Select defaultValue="6months">
+        <Select value={dateRange} onValueChange={setDateRange}>
           <SelectTrigger className="w-[150px]">
             <SelectValue />
           </SelectTrigger>
@@ -120,6 +154,17 @@ export default function SatisfactionScores() {
           </SelectContent>
         </Select>
       </div>
+
+      {/* API Integration Notice */}
+      <Alert>
+        <AlertCircle className="h-4 w-4" />
+        <AlertTitle>API Integration Pending</AlertTitle>
+        <AlertDescription>
+          The satisfaction scores API endpoint is not yet implemented. Please add a useSatisfactionScores hook
+          to the useAnalytics.ts file and create the corresponding backend endpoint at /analytics/satisfaction.
+          The data shown below is mock data for demonstration purposes.
+        </AlertDescription>
+      </Alert>
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

@@ -1,208 +1,51 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* MediBridge Super Admin Portal - Forest Green Theme (from Patient Portal) */
-    /* Primary: Deep Forest Green | Secondary: Emerald | Accent: Mint */
-
-    /* Background - Light mint/sage tint */
-    --background: 145 25% 97%;
-    --foreground: 155 35% 8%;
-
-    /* Cards - Pure white */
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
     --card: 0 0% 100%;
-    --card-foreground: 155 35% 8%;
-
+    --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
-    --popover-foreground: 155 35% 8%;
-
-    /* Primary - Deep Forest Green */
-    --primary: 152 55% 32%;
-    --primary-foreground: 0 0% 100%;
-
-    /* Secondary - Vibrant Emerald */
-    --secondary: 158 60% 42%;
-    --secondary-foreground: 0 0% 100%;
-
-    /* Accent - Mint/Seafoam Green for CTAs */
-    --accent: 165 70% 38%;
-    --accent-foreground: 0 0% 100%;
-
-    /* Muted */
-    --muted: 148 20% 94%;
-    --muted-foreground: 155 18% 40%;
-
-    /* Semantic Colors */
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
-
-    --success: 152 55% 32%;
-    --success-foreground: 0 0% 100%;
-
-    --warning: 38 92% 50%;
-    --warning-foreground: 155 35% 8%;
-
-    --info: 200 80% 50%;
-    --info-foreground: 0 0% 100%;
-
-    /* Border & Input */
-    --border: 152 25% 85%;
-    --input: 152 25% 85%;
-    --ring: 152 55% 32%;
-
-    --radius: 0.75rem;
-
-    /* Sidebar - Light theme */
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 155 35% 8%;
-    --sidebar-primary: 152 55% 32%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 148 30% 94%;
-    --sidebar-accent-foreground: 152 55% 28%;
-    --sidebar-border: 152 25% 90%;
-    --sidebar-ring: 152 55% 32%;
-
-    /* Brand Color Extensions - Fern Green Scale */
-    --fern-50: 148 50% 97%;
-    --fern-100: 148 48% 92%;
-    --fern-200: 150 45% 82%;
-    --fern-300: 152 42% 65%;
-    --fern-400: 152 50% 48%;
-    --fern-500: 152 55% 38%;
-    --fern-600: 152 55% 32%;
-    --fern-700: 152 52% 26%;
-    --fern-800: 154 55% 20%;
-    --fern-900: 156 60% 12%;
-
-    /* Emerald accent colors */
-    --emerald-300: 158 55% 55%;
-    --emerald-400: 158 58% 48%;
-    --emerald-500: 158 60% 42%;
-    --emerald-600: 158 58% 35%;
-
-    /* Mint accent colors */
-    --mint-300: 165 60% 55%;
-    --mint-400: 165 65% 45%;
-    --mint-500: 165 70% 38%;
-    --mint-600: 165 68% 30%;
-
-    /* Forest - Dark backgrounds */
-    --forest-800: 155 45% 15%;
-    --forest-900: 158 50% 10%;
-    --forest-950: 160 55% 5%;
-
-    /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(152, 55%, 32%) 0%, hsl(158, 60%, 42%) 50%, hsl(165, 70%, 38%) 100%);
-    --gradient-accent: linear-gradient(135deg, hsl(165, 70%, 38%) 0%, hsl(158, 60%, 42%) 100%);
-    --gradient-hero: linear-gradient(135deg, hsl(145, 25%, 97%) 0%, hsl(148, 20%, 95%) 50%, hsl(152, 18%, 96%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(0, 0%, 100%) 0%, hsl(0, 0%, 100%) 100%);
-    --gradient-sidebar: linear-gradient(180deg, hsl(0, 0%, 100%) 0%, hsl(148, 20%, 99%) 100%);
-
-    /* Shadows */
-    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.03);
-    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.03);
-    --shadow-lg: 0 10px 25px -5px rgb(0 0 0 / 0.08), 0 4px 10px -3px rgb(0 0 0 / 0.04);
-    --shadow-xl: 0 20px 40px -10px rgb(0 0 0 / 0.1), 0 8px 20px -6px rgb(0 0 0 / 0.05);
-    --shadow-card: 0 2px 8px 0 rgb(0 0 0 / 0.04), 0 1px 2px -1px rgb(0 0 0 / 0.02);
-    --shadow-card-hover: 0 12px 30px -8px rgb(0 0 0 / 0.1), 0 4px 12px -4px rgb(0 0 0 / 0.04);
-    --shadow-glow-primary: 0 0 20px hsl(152 55% 32% / 0.2);
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 221.2 83.2% 53.3%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 221.2 83.2% 53.3%;
+    --radius: 0.5rem;
   }
 
   .dark {
-    /* MediBridge Super Admin Portal - Dark Mode */
-    --background: 160 30% 6%;
-    --foreground: 150 15% 92%;
-
-    --card: 158 25% 10%;
-    --card-foreground: 148 18% 88%;
-
-    --popover: 158 25% 10%;
-    --popover-foreground: 148 18% 88%;
-
-    /* Primary - Brighter Forest Green for dark mode */
-    --primary: 152 60% 45%;
-    --primary-foreground: 160 30% 6%;
-
-    /* Secondary - Brighter Emerald */
-    --secondary: 158 65% 50%;
-    --secondary-foreground: 160 30% 6%;
-
-    /* Accent - Brighter Mint */
-    --accent: 165 75% 48%;
-    --accent-foreground: 160 30% 6%;
-
-    --muted: 155 20% 15%;
-    --muted-foreground: 152 12% 70%;
-
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
-
-    --success: 152 60% 45%;
-    --success-foreground: 160 30% 6%;
-
-    --warning: 38 90% 55%;
-    --warning-foreground: 160 30% 6%;
-
-    --info: 200 75% 55%;
-    --info-foreground: 160 30% 6%;
-
-    --border: 155 20% 20%;
-    --input: 155 20% 20%;
-    --ring: 152 60% 45%;
-
-    /* Sidebar - Dark theme */
-    --sidebar-background: 160 25% 8%;
-    --sidebar-foreground: 150 15% 92%;
-    --sidebar-primary: 152 60% 48%;
-    --sidebar-primary-foreground: 160 30% 6%;
-    --sidebar-accent: 155 25% 15%;
-    --sidebar-accent-foreground: 150 15% 92%;
-    --sidebar-border: 155 20% 18%;
-    --sidebar-ring: 152 60% 48%;
-
-    /* Dark mode brand colors - inverted for visibility */
-    --fern-50: 156 40% 12%;
-    --fern-100: 154 35% 18%;
-    --fern-200: 152 30% 25%;
-    --fern-300: 152 35% 35%;
-    --fern-400: 152 45% 45%;
-    --fern-500: 152 55% 50%;
-    --fern-600: 152 60% 55%;
-    --fern-700: 152 55% 60%;
-    --fern-800: 150 50% 70%;
-    --fern-900: 148 45% 80%;
-
-    /* Emerald - brighter for dark mode */
-    --emerald-300: 158 60% 60%;
-    --emerald-400: 158 65% 55%;
-    --emerald-500: 158 70% 50%;
-    --emerald-600: 158 65% 45%;
-
-    /* Mint - brighter for dark mode */
-    --mint-300: 165 65% 60%;
-    --mint-400: 165 70% 55%;
-    --mint-500: 165 75% 48%;
-    --mint-600: 165 70% 42%;
-
-    /* Forest - adjusted for dark mode */
-    --forest-800: 158 40% 8%;
-    --forest-900: 160 45% 5%;
-    --forest-950: 162 50% 3%;
-
-    /* Dark Mode Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(152, 60%, 45%) 0%, hsl(158, 65%, 50%) 50%, hsl(165, 75%, 48%) 100%);
-    --gradient-accent: linear-gradient(135deg, hsl(165, 75%, 48%) 0%, hsl(158, 65%, 50%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(158, 25%, 10%) 0%, hsl(158, 25%, 8%) 100%);
-    --gradient-sidebar: linear-gradient(180deg, hsl(160, 25%, 8%) 0%, hsl(160, 30%, 5%) 100%);
-
-    /* Dark Mode Shadows */
-    --shadow-card: 0 4px 16px 0 hsl(152 60% 45% / 0.06), 0 1px 4px -1px rgb(0 0 0 / 0.2);
-    --shadow-card-hover: 0 16px 32px -8px hsl(152 60% 45% / 0.12), 0 6px 14px -4px rgb(0 0 0 / 0.15);
-    --shadow-glow-primary: 0 0 25px hsl(152 60% 45% / 0.25);
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 217.2 91.2% 59.8%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 224.3 76.3% 48%;
   }
 }
 
@@ -210,276 +53,7 @@
   * {
     @apply border-border;
   }
-
-  html {
-    scroll-behavior: smooth;
-  }
-
   body {
-    @apply bg-background text-foreground antialiased;
-    font-family: 'Inter', system-ui, sans-serif;
+    @apply bg-background text-foreground;
   }
-
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    @apply font-bold tracking-tight text-foreground;
-  }
-
-  code, pre, .font-mono {
-    font-family: 'JetBrains Mono', monospace;
-  }
-}
-
-@layer components {
-  /* Hero gradient background */
-  .bg-hero-gradient {
-    background: var(--gradient-hero);
-  }
-
-  /* Card variants */
-  .card-elevated {
-    @apply bg-card rounded-2xl shadow-lg border border-border/50;
-    background: var(--gradient-card);
-  }
-
-  .card-stats {
-    @apply bg-card rounded-2xl border border-border/30 p-6 transition-all duration-300;
-    background: var(--gradient-card);
-    box-shadow: var(--shadow-card);
-  }
-
-  .card-stats:hover {
-    box-shadow: var(--shadow-card-hover);
-    @apply -translate-y-1;
-    border-color: hsl(var(--primary) / 0.2);
-  }
-
-  .dark .card-stats:hover {
-    box-shadow: var(--shadow-glow-primary);
-  }
-
-  .card-dashboard {
-    @apply bg-card rounded-2xl border border-border/40 overflow-hidden;
-    background: var(--gradient-card);
-    box-shadow: var(--shadow-card);
-  }
-
-  /* Gradient backgrounds */
-  .bg-gradient-primary {
-    background: var(--gradient-primary);
-  }
-
-  .bg-gradient-accent {
-    background: var(--gradient-accent);
-  }
-
-  /* Glass effect */
-  .glass {
-    @apply bg-white/80 backdrop-blur-lg border border-white/20;
-  }
-
-  .dark .glass {
-    @apply bg-card/80 border-border/30;
-  }
-
-  /* Sidebar theme */
-  .sidebar-theme {
-    background: var(--gradient-sidebar);
-    box-shadow: 2px 0 10px -3px rgb(0 0 0 / 0.05);
-  }
-
-  .dark .sidebar-theme {
-    box-shadow: 2px 0 15px -3px rgb(0 0 0 / 0.3);
-  }
-
-  /* Status indicators */
-  .status-dot {
-    @apply w-2.5 h-2.5 rounded-full;
-  }
-
-  .status-online {
-    @apply bg-success;
-  }
-
-  .status-busy {
-    @apply bg-warning;
-  }
-
-  .status-offline {
-    @apply bg-muted-foreground;
-  }
-
-  .status-online-glow {
-    @apply bg-success;
-    box-shadow: 0 0 6px hsl(var(--success) / 0.5);
-  }
-
-  /* Blockchain verification badge */
-  .blockchain-badge {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium;
-    background: hsl(152 55% 32% / 0.1);
-    color: hsl(152 55% 32%);
-    border: 1px solid hsl(152 55% 32% / 0.2);
-  }
-
-  .dark .blockchain-badge {
-    background: hsl(152 60% 45% / 0.15);
-    color: hsl(152 60% 70%);
-    border-color: hsl(152 60% 45% / 0.25);
-  }
-
-  /* Admin badge */
-  .admin-badge {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium;
-    background: hsl(152 55% 32% / 0.08);
-    color: hsl(152 55% 32%);
-    border: 1px solid hsl(152 55% 32% / 0.15);
-  }
-
-  .dark .admin-badge {
-    background: hsl(152 60% 45% / 0.12);
-    color: hsl(152 60% 70%);
-    border-color: hsl(152 60% 45% / 0.2);
-  }
-
-  /* Button glow effects */
-  .btn-glow {
-    @apply relative overflow-hidden;
-    box-shadow: 0 4px 14px 0 hsl(var(--primary) / 0.25);
-    transition: all 0.3s ease;
-  }
-
-  .btn-glow:hover {
-    box-shadow: 0 6px 20px 0 hsl(var(--primary) / 0.4);
-    transform: translateY(-2px);
-  }
-
-  /* Gradient text */
-  .text-gradient {
-    background: var(--gradient-primary);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  /* Notification dot */
-  .notification-dot {
-    @apply w-2 h-2 rounded-full bg-destructive;
-    box-shadow: 0 0 6px hsl(var(--destructive) / 0.5);
-  }
-
-  /* Priority indicators */
-  .priority-high {
-    @apply bg-destructive/10 text-destructive border-destructive/20;
-  }
-
-  .priority-medium {
-    @apply bg-warning/10 text-warning border-warning/30;
-  }
-
-  .priority-low {
-    @apply bg-success/10 text-success border-success/20;
-  }
-
-  /* Scrollbar styling */
-  .scrollbar-thin::-webkit-scrollbar {
-    @apply w-1.5;
-  }
-
-  .scrollbar-thin::-webkit-scrollbar-track {
-    @apply bg-transparent;
-  }
-
-  .scrollbar-thin::-webkit-scrollbar-thumb {
-    @apply bg-border rounded-full;
-  }
-
-  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted-foreground/50;
-  }
-
-  /* Data table styling */
-  .data-table {
-    @apply w-full text-sm;
-  }
-
-  .data-table th {
-    @apply text-left font-semibold text-muted-foreground px-4 py-3 bg-muted/50 first:rounded-tl-lg last:rounded-tr-lg;
-  }
-
-  .data-table td {
-    @apply px-4 py-3 border-b border-border/50;
-  }
-
-  .data-table tr:hover td {
-    @apply bg-muted/30;
-  }
-
-  /* Status badges */
-  .status-badge {
-    @apply px-2.5 py-1 rounded-full text-xs font-semibold;
-  }
-
-  .status-active {
-    @apply bg-success/15 text-success;
-  }
-
-  .status-pending {
-    @apply bg-warning/15 text-warning;
-  }
-
-  .status-inactive {
-    @apply bg-muted text-muted-foreground;
-  }
-
-  .status-error {
-    @apply bg-destructive/15 text-destructive;
-  }
-
-  /* Metric card */
-  .metric-card {
-    @apply bg-card rounded-xl border border-border/40 p-5 transition-all duration-200;
-    box-shadow: var(--shadow-card);
-  }
-
-  .metric-card:hover {
-    box-shadow: var(--shadow-card-hover);
-    @apply border-primary/20;
-  }
-
-  /* Chart container */
-  .chart-container {
-    @apply bg-card rounded-xl border border-border/40 p-6;
-    box-shadow: var(--shadow-card);
-  }
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-
-  /* Animation utilities */
-  .animate-fade-in {
-    animation: fade-in 0.4s ease-out;
-  }
-
-  .animate-slide-in-left {
-    animation: slide-in-left 0.3s ease-out;
-  }
-
-  .animate-slide-in-right {
-    animation: slide-in-right 0.3s ease-out;
-  }
-
-  .animate-scale-in {
-    animation: scale-in 0.3s ease-out;
-  }
-
-  /* Stagger children animation delays */
-  .stagger-1 { animation-delay: 0.05s; }
-  .stagger-2 { animation-delay: 0.1s; }
-  .stagger-3 { animation-delay: 0.15s; }
-  .stagger-4 { animation-delay: 0.2s; }
-  .stagger-5 { animation-delay: 0.25s; }
 }

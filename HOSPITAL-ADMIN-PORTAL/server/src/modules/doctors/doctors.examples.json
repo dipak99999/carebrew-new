@@ -1,0 +1,265 @@
+{
+  "createDoctor": {
+    "description": "Create a new cardiologist",
+    "request": {
+      "userId": "123e4567-e89b-12d3-a456-426614174000",
+      "hospitalId": "123e4567-e89b-12d3-a456-426614174001",
+      "specialization": "Cardiology",
+      "subSpecialization": "Interventional Cardiology",
+      "licenseNumber": "MD123456",
+      "licenseExpiryDate": "2030-12-31",
+      "licenseIssuingAuthority": "Medical Council of India",
+      "medicalDegree": "MBBS, MD (Cardiology)",
+      "additionalCertifications": [
+        {
+          "name": "Advanced Cardiac Life Support",
+          "issuingBody": "American Heart Association",
+          "year": 2015
+        },
+        {
+          "name": "Fellowship in Interventional Cardiology",
+          "issuingBody": "American College of Cardiology",
+          "year": 2018
+        }
+      ],
+      "boardCertifications": [
+        {
+          "board": "American Board of Internal Medicine",
+          "certification": "Cardiovascular Disease",
+          "year": 2017,
+          "expiryDate": "2027-12-31"
+        }
+      ],
+      "yearsOfExperience": 10,
+      "consultationFee": 150,
+      "currency": "USD",
+      "consultationDuration": 30,
+      "availableDays": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+      "availableTimeSlots": {
+        "monday": [
+          { "start": "09:00", "end": "12:00" },
+          { "start": "14:00", "end": "17:00" }
+        ],
+        "tuesday": [
+          { "start": "09:00", "end": "12:00" },
+          { "start": "14:00", "end": "17:00" }
+        ],
+        "wednesday": [
+          { "start": "09:00", "end": "13:00" }
+        ],
+        "thursday": [
+          { "start": "09:00", "end": "12:00" },
+          { "start": "14:00", "end": "17:00" }
+        ],
+        "friday": [
+          { "start": "09:00", "end": "12:00" }
+        ]
+      },
+      "maxPatientsPerDay": 20,
+      "department": "Cardiology",
+      "designation": "Senior Consultant",
+      "bio": "Experienced cardiologist specializing in interventional procedures with over 10 years of clinical practice. Board-certified in cardiovascular disease with expertise in coronary angiography, angioplasty, and advanced cardiac care.",
+      "languagesSpoken": ["English", "Hindi", "Spanish"],
+      "awards": [
+        {
+          "title": "Best Cardiologist Award",
+          "year": 2022,
+          "organization": "Medical Excellence Foundation"
+        }
+      ],
+      "publications": [
+        {
+          "title": "Novel Approaches in Interventional Cardiology",
+          "journal": "Journal of Cardiology",
+          "year": 2021,
+          "url": "https://example.com/publication1"
+        }
+      ],
+      "status": "active",
+      "isAcceptingPatients": true
+    }
+  },
+  "updateDoctor": {
+    "description": "Update doctor's professional information",
+    "request": {
+      "consultationFee": 175,
+      "designation": "Chief of Cardiology",
+      "isAcceptingPatients": true,
+      "bio": "Updated bio with new achievements and specializations."
+    }
+  },
+  "verifyDoctor": {
+    "verified": {
+      "description": "Approve doctor credentials",
+      "request": {
+        "verificationStatus": "verified",
+        "verificationNotes": "License verified with Medical Council of India. All credentials confirmed authentic."
+      }
+    },
+    "rejected": {
+      "description": "Reject doctor credentials",
+      "request": {
+        "verificationStatus": "rejected",
+        "verificationNotes": "License number could not be verified with issuing authority. Please provide valid documentation."
+      }
+    }
+  },
+  "updateAvailability": {
+    "description": "Update doctor's consultation availability",
+    "request": {
+      "availableDays": ["monday", "wednesday", "friday"],
+      "availableTimeSlots": {
+        "monday": [
+          { "start": "10:00", "end": "13:00" },
+          { "start": "15:00", "end": "18:00" }
+        ],
+        "wednesday": [
+          { "start": "09:00", "end": "12:00" }
+        ],
+        "friday": [
+          { "start": "14:00", "end": "17:00" }
+        ]
+      },
+      "maxPatientsPerDay": 15,
+      "isAcceptingPatients": true,
+      "consultationDuration": 45
+    }
+  },
+  "filterDoctors": {
+    "bySpecialization": {
+      "description": "Filter doctors by specialization",
+      "query": "?specialization=Cardiology&page=1&limit=10"
+    },
+    "verifiedAndActive": {
+      "description": "Get all verified and active doctors",
+      "query": "?verificationStatus=verified&status=active&isAcceptingPatients=true&page=1&limit=10"
+    },
+    "search": {
+      "description": "Search doctors by name or license",
+      "query": "?search=John&page=1&limit=10"
+    },
+    "byHospital": {
+      "description": "Get doctors in specific hospital",
+      "query": "?hospitalId=123e4567-e89b-12d3-a456-426614174001&page=1&limit=10"
+    },
+    "sorted": {
+      "description": "Get doctors sorted by consultation fee",
+      "query": "?sortBy=consultationFee&sortOrder=ASC&page=1&limit=10"
+    }
+  },
+  "responsesExamples": {
+    "doctorCreated": {
+      "id": "123e4567-e89b-12d3-a456-426614174002",
+      "userId": "123e4567-e89b-12d3-a456-426614174000",
+      "hospitalId": "123e4567-e89b-12d3-a456-426614174001",
+      "specialization": "Cardiology",
+      "subSpecialization": "Interventional Cardiology",
+      "licenseNumber": "MD123456",
+      "licenseExpiryDate": "2030-12-31",
+      "medicalDegree": "MBBS, MD (Cardiology)",
+      "yearsOfExperience": 10,
+      "consultationFee": 150,
+      "verificationStatus": "pending",
+      "status": "active",
+      "isAcceptingPatients": true,
+      "createdAt": "2026-01-24T10:00:00Z",
+      "updatedAt": "2026-01-24T10:00:00Z"
+    },
+    "doctorsList": {
+      "data": [
+        {
+          "id": "123e4567-e89b-12d3-a456-426614174002",
+          "specialization": "Cardiology",
+          "consultationFee": 150,
+          "verificationStatus": "verified",
+          "status": "active",
+          "user": {
+            "id": "123e4567-e89b-12d3-a456-426614174000",
+            "firstName": "John",
+            "lastName": "Doe",
+            "email": "john.doe@hospital.com"
+          },
+          "hospital": {
+            "id": "123e4567-e89b-12d3-a456-426614174001",
+            "name": "City General Hospital"
+          }
+        }
+      ],
+      "total": 1,
+      "page": 1,
+      "limit": 10
+    },
+    "doctorStatistics": {
+      "doctorInfo": {
+        "id": "123e4567-e89b-12d3-a456-426614174002",
+        "name": "Dr. John Doe",
+        "specialization": "Cardiology",
+        "verificationStatus": "verified",
+        "status": "active"
+      },
+      "performance": {
+        "totalPatientsTreated": 150,
+        "totalSurgeriesPerformed": 45,
+        "successRate": 98.5,
+        "patientSatisfactionScore": 4.7,
+        "averageTreatmentDuration": 25,
+        "yearsOfExperience": 10
+      },
+      "currentPatients": {
+        "totalAssigned": 25,
+        "active": 20,
+        "discharged": 5,
+        "byStage": [
+          { "stage": "treatment_in_progress", "count": "8" },
+          { "stage": "consultation_completed", "count": "5" },
+          { "stage": "recovery", "count": "7" }
+        ]
+      },
+      "availability": {
+        "isAcceptingPatients": true,
+        "maxPatientsPerDay": 20,
+        "consultationFee": 150,
+        "currency": "USD",
+        "consultationDuration": 30,
+        "availableDays": ["monday", "tuesday", "wednesday", "thursday", "friday"]
+      }
+    },
+    "specializations": [
+      "Cardiology",
+      "Neurology",
+      "Orthopedics",
+      "Pediatrics",
+      "Oncology",
+      "Dermatology",
+      "Ophthalmology",
+      "Psychiatry"
+    ]
+  },
+  "errorExamples": {
+    "licenseExists": {
+      "statusCode": 409,
+      "message": "License number already exists",
+      "error": "Conflict"
+    },
+    "userNotFound": {
+      "statusCode": 404,
+      "message": "User with ID 123e4567-e89b-12d3-a456-426614174000 not found",
+      "error": "Not Found"
+    },
+    "invalidLicenseExpiry": {
+      "statusCode": 400,
+      "message": "License expiry date must be in the future",
+      "error": "Bad Request"
+    },
+    "activePatients": {
+      "statusCode": 400,
+      "message": "Cannot delete doctor with active patients. Please reassign 5 patient(s) first.",
+      "error": "Bad Request"
+    },
+    "invalidTimeSlot": {
+      "statusCode": 400,
+      "message": "End time must be after start time for monday slot: 17:00 - 09:00",
+      "error": "Bad Request"
+    }
+  }
+}

@@ -8,6 +8,7 @@ import {
   Eye,
   Download,
   Shield,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -23,75 +24,101 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Textarea } from '@/components/ui/textarea'
 import { cn, formatDate, getInitials } from '@/lib/utils'
-
-// Mock credentials data
-const mockCredentials = [
-  {
-    id: 'CRED-001',
-    doctor: { id: 'DOC-001', name: 'Dr. Sarah Chen' },
-    type: 'Medical License',
-    issuer: 'State Medical Board',
-    issueDate: '2020-06-15',
-    expiryDate: '2025-06-30',
-    status: 'verified',
-    blockchainHash: '0x7a8b9c...3d4e5f',
-  },
-  {
-    id: 'CRED-002',
-    doctor: { id: 'DOC-005', name: 'Dr. Amanda Foster' },
-    type: 'Board Certification',
-    issuer: 'American Board of Oncology',
-    issueDate: '2022-01-10',
-    expiryDate: '2027-01-10',
-    status: 'pending',
-    blockchainHash: null,
-  },
-  {
-    id: 'CRED-003',
-    doctor: { id: 'DOC-002', name: 'Dr. Michael Patel' },
-    type: 'Medical License',
-    issuer: 'State Medical Board',
-    issueDate: '2018-03-20',
-    expiryDate: '2024-03-20',
-    status: 'expiring_soon',
-    blockchainHash: '0x1a2b3c...7d8e9f',
-  },
-  {
-    id: 'CRED-004',
-    doctor: { id: 'DOC-003', name: 'Dr. Emily Watson' },
-    type: 'Malpractice Insurance',
-    issuer: 'Medical Insurance Corp',
-    issueDate: '2023-01-01',
-    expiryDate: '2024-01-01',
-    status: 'expired',
-    blockchainHash: '0x4f5g6h...1j2k3l',
-  },
-]
+import { useCredentials, useVerifyCredential } from '@/hooks/useCompliance'
+import { toast } from 'sonner'
 
 const statusConfig = {
-  verified: { label: 'Verified', className: 'bg-success/15 text-success', icon: CheckCircle },
-  pending: { label: 'Pending', className: 'bg-warning/15 text-warning', icon: Clock },
-  expiring_soon: { label: 'Expiring Soon', className: 'bg-warning/15 text-warning', icon: AlertTriangle },
+  active: { label: 'Active', className: 'bg-success/15 text-success', icon: CheckCircle },
+  pending_renewal: { label: 'Pending Renewal', className: 'bg-warning/15 text-warning', icon: Clock },
   expired: { label: 'Expired', className: 'bg-destructive/15 text-destructive', icon: XCircle },
-  rejected: { label: 'Rejected', className: 'bg-destructive/15 text-destructive', icon: XCircle },
+  suspended: { label: 'Suspended', className: 'bg-destructive/15 text-destructive', icon: AlertTriangle },
+  revoked: { label: 'Revoked', className: 'bg-destructive/15 text-destructive', icon: XCircle },
+}
+
+// Helper to check if credential is expiring soon (within 30 days)
+const isExpiringSoon = (expiryDate: string) => {
+  const expiry = new Date(expiryDate)
+  const now = new Date()
+  const daysUntilExpiry = Math.floor((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+  return daysUntilExpiry > 0 && daysUntilExpiry <= 30
 }
 
 export default function CredentialVerification() {
   const [searchQuery, setSearchQuery] = useState('')
   const [activeTab, setActiveTab] = useState('all')
+  const [selectedCredential, setSelectedCredential] = useState<any>(null)
+  const [verifyDialogOpen, setVerifyDialogOpen] = useState(false)
+  const [verificationNotes, setVerificationNotes] = useState('')
 
-  const filteredCredentials = mockCredentials.filter((cred) => {
-    const matchesSearch = cred.doctor.name.toLowerCase().includes(searchQuery.toLowerCase())
+  // Fetch credentials from API
+  const { data: credentials, isLoading } = useCredentials({ type: 'doctor' })
+  const verifyMutation = useVerifyCredential()
+
+  const credentialsList = credentials || []
+
+  // Determine display status (including expiring_soon logic)
+  const credentialsWithStatus = credentialsList.map(cred => ({
+    ...cred,
+    displayStatus: isExpiringSoon(cred.expiryDate) ? 'expiring_soon' : cred.status
+  }))
+
+  const filteredCredentials = credentialsWithStatus.filter((cred) => {
+    const matchesSearch = cred.doctorId?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                          cred.name.toLowerCase().includes(searchQuery.toLowerCase())
     if (activeTab === 'all') return matchesSearch
+    if (activeTab === 'pending') return matchesSearch && !cred.isVerified
+    if (activeTab === 'expiring_soon') return matchesSearch && cred.displayStatus === 'expiring_soon'
     return matchesSearch && cred.status === activeTab
   })
 
   const counts = {
-    all: mockCredentials.length,
-    pending: mockCredentials.filter((c) => c.status === 'pending').length,
-    expiring_soon: mockCredentials.filter((c) => c.status === 'expiring_soon').length,
-    expired: mockCredentials.filter((c) => c.status === 'expired').length,
+    all: credentialsList.length,
+    pending: credentialsList.filter((c) => !c.isVerified).length,
+    expiring_soon: credentialsWithStatus.filter((c) => c.displayStatus === 'expiring_soon').length,
+    expired: credentialsList.filter((c) => c.status === 'expired').length,
+  }
+
+  const handleVerify = async (credential: any, isVerified: boolean) => {
+    setSelectedCredential(credential)
+    if (!isVerified) {
+      setVerifyDialogOpen(true)
+    } else {
+      try {
+        await verifyMutation.mutateAsync({
+          id: credential.id,
+          data: { isVerified: true, verificationNotes: 'Verified' }
+        })
+        toast.success('Credential verified successfully')
+      } catch (error) {
+        // Error already handled by mutation
+      }
+    }
+  }
+
+  const submitVerification = async () => {
+    if (!selectedCredential) return
+
+    try {
+      await verifyMutation.mutateAsync({
+        id: selectedCredential.id,
+        data: { isVerified: true, verificationNotes }
+      })
+      setVerifyDialogOpen(false)
+      setVerificationNotes('')
+      setSelectedCredential(null)
+    } catch (error) {
+      // Error already handled by mutation
+    }
   }
 
   return (
@@ -111,7 +138,7 @@ export default function CredentialVerification() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Credentials</p>
-                <p className="text-2xl font-bold">{counts.all}</p>
+                <p className="text-2xl font-bold">{isLoading ? '-' : counts.all}</p>
               </div>
               <div className="p-3 rounded-xl bg-primary/10">
                 <Shield className="h-5 w-5 text-primary" />
@@ -124,7 +151,7 @@ export default function CredentialVerification() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Pending Review</p>
-                <p className="text-2xl font-bold">{counts.pending}</p>
+                <p className="text-2xl font-bold">{isLoading ? '-' : counts.pending}</p>
               </div>
               <div className="p-3 rounded-xl bg-warning/10">
                 <Clock className="h-5 w-5 text-warning" />
@@ -137,7 +164,7 @@ export default function CredentialVerification() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Expiring Soon</p>
-                <p className="text-2xl font-bold">{counts.expiring_soon}</p>
+                <p className="text-2xl font-bold">{isLoading ? '-' : counts.expiring_soon}</p>
               </div>
               <div className="p-3 rounded-xl bg-warning/10">
                 <AlertTriangle className="h-5 w-5 text-warning" />
@@ -150,7 +177,7 @@ export default function CredentialVerification() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Expired</p>
-                <p className="text-2xl font-bold">{counts.expired}</p>
+                <p className="text-2xl font-bold">{isLoading ? '-' : counts.expired}</p>
               </div>
               <div className="p-3 rounded-xl bg-destructive/10">
                 <XCircle className="h-5 w-5 text-destructive" />
@@ -184,77 +211,140 @@ export default function CredentialVerification() {
         <TabsContent value={activeTab} className="mt-4">
           <Card>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Doctor</TableHead>
-                    <TableHead>Credential Type</TableHead>
-                    <TableHead>Issuer</TableHead>
-                    <TableHead>Issue Date</TableHead>
-                    <TableHead>Expiry Date</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Blockchain</TableHead>
-                    <TableHead></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredCredentials.map((cred) => {
-                    const StatusIcon = statusConfig[cred.status as keyof typeof statusConfig].icon
-                    return (
-                      <TableRow key={cred.id}>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <Avatar className="h-8 w-8">
-                              <AvatarFallback className="text-xs">
-                                {getInitials(cred.doctor.name)}
-                              </AvatarFallback>
-                            </Avatar>
-                            <span className="font-medium">{cred.doctor.name}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell>{cred.type}</TableCell>
-                        <TableCell className="text-muted-foreground">{cred.issuer}</TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {formatDate(cred.issueDate)}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {formatDate(cred.expiryDate)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge className={cn('gap-1', statusConfig[cred.status as keyof typeof statusConfig].className)}>
-                            <StatusIcon className="h-3 w-3" />
-                            {statusConfig[cred.status as keyof typeof statusConfig].label}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {cred.blockchainHash ? (
-                            <span className="blockchain-badge">
-                              <Shield className="h-3 w-3" />
-                              {cred.blockchainHash}
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground text-sm">Not verified</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex gap-1">
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <Download className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
+              {isLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              ) : filteredCredentials.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <Shield className="h-12 w-12 text-muted-foreground mb-3" />
+                  <p className="text-muted-foreground">No credentials found</p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {searchQuery || activeTab !== 'all'
+                      ? 'Try adjusting your search or filters'
+                      : 'Credentials will appear here once added'}
+                  </p>
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Doctor</TableHead>
+                      <TableHead>Credential Type</TableHead>
+                      <TableHead>Issuer</TableHead>
+                      <TableHead>Issue Date</TableHead>
+                      <TableHead>Expiry Date</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Blockchain</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredCredentials.map((cred) => {
+                      const status = cred.displayStatus || cred.status
+                      const StatusIcon = statusConfig[status as keyof typeof statusConfig]?.icon || CheckCircle
+                      const statusLabel = status === 'expiring_soon' ? 'Expiring Soon' : statusConfig[status as keyof typeof statusConfig]?.label
+                      const statusClass = status === 'expiring_soon' ? 'bg-warning/15 text-warning' : statusConfig[status as keyof typeof statusConfig]?.className
+
+                      return (
+                        <TableRow key={cred.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <Avatar className="h-8 w-8">
+                                <AvatarFallback className="text-xs">
+                                  {cred.doctorId ? cred.doctorId.substring(0, 2).toUpperCase() : 'DR'}
+                                </AvatarFallback>
+                              </Avatar>
+                              <span className="font-medium">{cred.doctorId || 'N/A'}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell>{cred.name}</TableCell>
+                          <TableCell className="text-muted-foreground">{cred.issuingAuthority}</TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {formatDate(cred.issueDate)}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {formatDate(cred.expiryDate)}
+                          </TableCell>
+                          <TableCell>
+                            <Badge className={cn('gap-1', statusClass)}>
+                              <StatusIcon className="h-3 w-3" />
+                              {statusLabel}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            {cred.blockchainHash ? (
+                              <span className="blockchain-badge">
+                                <Shield className="h-3 w-3" />
+                                {cred.blockchainHash.substring(0, 10)}...
+                              </span>
+                            ) : (
+                              <span className="text-muted-foreground text-sm">Not on chain</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex gap-1">
+                              {!cred.isVerified && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8"
+                                  onClick={() => handleVerify(cred, true)}
+                                  disabled={verifyMutation.isPending}
+                                >
+                                  <CheckCircle className="h-4 w-4 mr-1" />
+                                  Verify
+                                </Button>
+                              )}
+                              {cred.documentUrl && (
+                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                  <Download className="h-4 w-4" />
+                                </Button>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Verify Dialog */}
+      <Dialog open={verifyDialogOpen} onOpenChange={setVerifyDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Verify Credential</DialogTitle>
+            <DialogDescription>
+              Add verification notes for this credential
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Verification Notes</label>
+              <Textarea
+                placeholder="Enter verification notes..."
+                value={verificationNotes}
+                onChange={(e) => setVerificationNotes(e.target.value)}
+                rows={4}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setVerifyDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={submitVerification} disabled={verifyMutation.isPending}>
+              {verifyMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Verify Credential
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

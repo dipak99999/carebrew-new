@@ -21,6 +21,7 @@ import {
   ClipboardList,
   Heart,
   Activity,
+  Loader2,
 } from 'lucide-react'
 import {
   Card,
@@ -35,6 +36,8 @@ import { Progress } from '@/components/ui/progress'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
+import { useDashboardStats } from '@/hooks/useAnalytics'
+import { useAuth } from '@/contexts/AuthContext'
 
 // Mock Data
 const agencyCoordinator = {
@@ -289,7 +292,77 @@ function getAlertBadgeText(type: string) {
 }
 
 export default function Dashboard() {
-  const totalPipelinePatients = pipelineData.reduce((sum, stage) => sum + stage.count, 0)
+  const { user } = useAuth()
+  const { data: dashboardData, isLoading, isError } = useDashboardStats()
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center space-y-4">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+          <p className="text-muted-foreground">Loading dashboard...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <Card className="p-6">
+        <div className="text-center space-y-4">
+          <AlertCircle className="h-12 w-12 mx-auto text-destructive" />
+          <h3 className="text-lg font-semibold">Failed to load dashboard</h3>
+          <p className="text-muted-foreground">Please try refreshing the page</p>
+        </div>
+      </Card>
+    )
+  }
+
+  const stats = dashboardData?.stats || {}
+  const pipelineData = dashboardData?.pipeline || []
+  const recentActivity = dashboardData?.recentActivity || []
+  const alerts = dashboardData?.alerts || []
+
+  const totalPipelinePatients = pipelineData.reduce((sum: number, stage: any) => sum + (stage.count || 0), 0)
+
+  const statsData = [
+    {
+      title: 'Active Patients',
+      value: stats.activePatients || 0,
+      trend: stats.activePatientsChange,
+      trendUp: (stats.activePatientsChange || 0) > 0,
+      icon: Users,
+      color: 'text-blue-600',
+      bgColor: 'bg-blue-50',
+    },
+    {
+      title: 'Pending Bookings',
+      value: stats.pendingBookings || 0,
+      trend: null,
+      trendUp: null,
+      icon: Calendar,
+      color: 'text-amber-600',
+      bgColor: 'bg-amber-50',
+    },
+    {
+      title: 'Monthly Revenue',
+      value: stats.monthlyRevenue ? `$${stats.monthlyRevenue.toLocaleString()}` : '$0',
+      trend: stats.revenueChange,
+      trendUp: (stats.revenueChange || 0) > 0,
+      icon: DollarSign,
+      color: 'text-green-600',
+      bgColor: 'bg-green-50',
+    },
+    {
+      title: 'Partner Hospitals',
+      value: stats.partnerHospitals || 0,
+      trend: stats.hospitalsChange,
+      trendUp: (stats.hospitalsChange || 0) > 0,
+      icon: Building2,
+      color: 'text-purple-600',
+      bgColor: 'bg-purple-50',
+    },
+  ]
 
   return (
     <div className="space-y-6">
@@ -297,7 +370,7 @@ export default function Dashboard() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            Welcome back, {agencyCoordinator.name.split(' ')[0]}
+            Welcome back, {user?.firstName || 'User'}
           </h1>
           <p className="text-muted-foreground">
             Here's what's happening with your patients today.
@@ -433,8 +506,8 @@ export default function Dashboard() {
           <CardContent>
             <ScrollArea className="h-[320px] pr-4">
               <div className="space-y-4">
-                {alertsData.map((alert) => {
-                  const Icon = alert.icon
+                {alerts.map((alert: any) => {
+                  const Icon = alert.icon || AlertCircle
                   return (
                     <div
                       key={alert.id}
@@ -571,8 +644,8 @@ export default function Dashboard() {
             <div className="absolute left-5 top-0 h-full w-px bg-border" />
 
             <div className="space-y-6">
-              {recentActivityData.map((activity, index) => (
-                <div key={activity.id} className="relative flex gap-4 pl-10">
+              {recentActivity.map((activity: any, index: number) => (
+                <div key={activity.id || index} className="relative flex gap-4 pl-10">
                   {/* Timeline dot */}
                   <div className="absolute left-3.5 top-1 h-3 w-3 rounded-full border-2 border-primary bg-background" />
 

@@ -1,0 +1,182 @@
+import {
+  Controller,
+  Post,
+  Body,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+  Get,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
+import { AuthService } from './auth.service';
+import { RegisterDto } from './dto/register.dto';
+import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
+import { VerifyOtpDto } from './dto/verify-otp.dto';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Public } from '../../common/decorators/public.decorator';
+
+/**
+ * Authentication Controller
+ * Handles all authentication-related endpoints
+ */
+@ApiTags('Auth')
+@Controller('auth')
+export class AuthController {
+  constructor(private readonly authService: AuthService) {}
+
+  @Public()
+  @Post('register')
+  @ApiOperation({
+    summary: 'Register new staff member',
+    description: 'Admin-only endpoint to register new hospital staff',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Staff member registered successfully',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Email, phone, or employee ID already exists',
+  })
+  async register(@Body() registerDto: RegisterDto) {
+    return this.authService.register(registerDto);
+  }
+
+  @Public()
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Login with email and password',
+    description: 'Authenticate staff member and receive JWT tokens',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Login successful, returns access token and user data',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Invalid credentials or account locked',
+  })
+  async login(@Body() loginDto: LoginDto) {
+    return this.authService.login(loginDto);
+  }
+
+  @Public()
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Refresh access token',
+    description: 'Get a new access token using refresh token',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'New access token generated',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Invalid or expired refresh token',
+  })
+  async refresh(@Body('refreshToken') refreshToken: string) {
+    return this.authService.refreshToken(refreshToken);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Logout from account',
+    description: 'Clear refresh token and invalidate session',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Logged out successfully',
+  })
+  async logout(@CurrentUser('id') userId: string) {
+    await this.authService.logout(userId);
+    return { message: 'Logged out successfully' };
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Get('me')
+  @ApiOperation({
+    summary: 'Get current user profile',
+    description: 'Retrieve authenticated user information with role and permissions',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Current user profile',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized',
+  })
+  async getProfile(@CurrentUser('id') userId: string) {
+    return this.authService.getMe(userId);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Change password',
+    description: 'Change password for authenticated user (requires old password)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Password changed successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid old password or validation error',
+  })
+  async changePassword(
+    @CurrentUser('id') userId: string,
+    @Body() changePasswordDto: ChangePasswordDto,
+  ) {
+    return this.authService.changePassword(userId, changePasswordDto);
+  }
+
+  @Public()
+  @Post('reset-password/send-otp')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Send password reset OTP',
+    description: 'Request OTP for password reset via email',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'OTP sent to email (if account exists)',
+  })
+  async sendPasswordResetOtp(@Body() resetPasswordDto: ResetPasswordDto) {
+    return this.authService.sendPasswordResetOtp(resetPasswordDto);
+  }
+
+  @Public()
+  @Post('reset-password/verify')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Verify OTP and reset password',
+    description: 'Reset password using OTP verification',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Password reset successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid or expired OTP',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Invalid credentials or account locked',
+  })
+  async resetPassword(@Body() verifyOtpDto: VerifyOtpDto) {
+    return this.authService.resetPassword(verifyOtpDto);
+  }
+}

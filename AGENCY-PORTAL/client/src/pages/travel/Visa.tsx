@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useTravelItems, useUpdateTravelItem, useCreateTravelItem } from '@/hooks/useTravel';
+import { toast } from 'sonner';
 import {
   Card,
   CardContent,
@@ -284,7 +286,29 @@ export default function Visa() {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isScheduleOpen, setIsScheduleOpen] = useState(false);
 
-  const filteredApplications = visaApplications.filter((app) => {
+  // Fetch visa data from API
+  const { data: visaData, isLoading, isError } = useTravelItems({ type: 'visa' });
+  const applications = (visaData?.data || visaApplications) as VisaApplication[];
+  const updateVisa = useUpdateTravelItem();
+  const createVisa = useCreateTravelItem();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-red-500">Failed to load visa applications</p>
+      </div>
+    );
+  }
+
+  const filteredApplications = applications.filter((app) => {
     const matchesSearch =
       app.patientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       app.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -294,11 +318,11 @@ export default function Visa() {
   });
 
   const stats = {
-    total: visaApplications.length,
-    approved: visaApplications.filter((a) => a.status === "approved").length,
-    processing: visaApplications.filter((a) => a.status === "processing" || a.status === "documents_submitted").length,
-    pending: visaApplications.filter((a) => a.status === "not_started").length,
-    rejected: visaApplications.filter((a) => a.status === "rejected").length,
+    total: applications.length,
+    approved: applications.filter((a) => a.status === "approved").length,
+    processing: applications.filter((a) => a.status === "processing" || a.status === "documents_submitted").length,
+    pending: applications.filter((a) => a.status === "not_started").length,
+    rejected: applications.filter((a) => a.status === "rejected").length,
   };
 
   return (

@@ -10,6 +10,7 @@ import {
   Clock,
   XCircle,
   TrendingUp,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -32,65 +33,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn, formatDate, formatCurrency, getInitials } from '@/lib/utils'
-
-// Mock payments data
-const mockPayments = [
-  {
-    id: 'PAY-001',
-    invoice: 'INV-001',
-    patient: { id: 'PAT-001', name: 'John Smith' },
-    amount: 15000,
-    method: 'wire_transfer',
-    status: 'completed',
-    reference: 'WT-12345',
-    date: '2024-01-20',
-    processedBy: 'Auto',
-  },
-  {
-    id: 'PAY-002',
-    invoice: 'INV-001',
-    patient: { id: 'PAT-001', name: 'John Smith' },
-    amount: 10000,
-    method: 'credit_card',
-    status: 'completed',
-    reference: 'CC-67890',
-    date: '2024-01-25',
-    processedBy: 'Stripe',
-  },
-  {
-    id: 'PAY-003',
-    invoice: 'INV-002',
-    patient: { id: 'PAT-002', name: 'Maria Garcia' },
-    amount: 14000,
-    method: 'credit_card',
-    status: 'completed',
-    reference: 'CC-11111',
-    date: '2024-01-22',
-    processedBy: 'Stripe',
-  },
-  {
-    id: 'PAY-004',
-    invoice: 'INV-003',
-    patient: { id: 'PAT-003', name: 'Ahmed Hassan' },
-    amount: 32000,
-    method: 'wire_transfer',
-    status: 'pending',
-    reference: 'WT-22222',
-    date: '2024-01-24',
-    processedBy: 'Manual',
-  },
-  {
-    id: 'PAY-005',
-    invoice: 'INV-004',
-    patient: { id: 'PAT-004', name: 'Sophie Mueller' },
-    amount: 55000,
-    method: 'insurance',
-    status: 'failed',
-    reference: 'INS-33333',
-    date: '2024-01-15',
-    processedBy: 'Insurance Portal',
-  },
-]
+import { useInvoices } from '@/hooks/useBilling'
 
 const methodConfig = {
   credit_card: { label: 'Credit Card', icon: CreditCard, className: 'bg-primary/15 text-primary' },
@@ -99,9 +42,10 @@ const methodConfig = {
 }
 
 const statusConfig = {
-  completed: { label: 'Completed', className: 'bg-success/15 text-success', icon: CheckCircle },
+  paid: { label: 'Paid', className: 'bg-success/15 text-success', icon: CheckCircle },
+  partial: { label: 'Partial', className: 'bg-info/15 text-info', icon: Clock },
   pending: { label: 'Pending', className: 'bg-warning/15 text-warning', icon: Clock },
-  failed: { label: 'Failed', className: 'bg-destructive/15 text-destructive', icon: XCircle },
+  overdue: { label: 'Overdue', className: 'bg-destructive/15 text-destructive', icon: XCircle },
 }
 
 export default function PaymentTracking() {
@@ -109,7 +53,27 @@ export default function PaymentTracking() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [methodFilter, setMethodFilter] = useState('all')
 
-  const filteredPayments = mockPayments.filter((payment) => {
+  // Fetch invoices from API
+  const { data: invoicesData, isLoading } = useInvoices({
+    status: statusFilter !== 'all' ? statusFilter : undefined,
+  })
+
+  const invoices = invoicesData?.data || []
+
+  // Transform invoices to payment-like structure
+  const payments = invoices.map(invoice => ({
+    id: invoice.id,
+    invoice: invoice.invoiceNumber,
+    patient: { id: invoice.patientId, name: invoice.patientId },
+    amount: invoice.paidAmount,
+    method: invoice.paymentMethod || 'N/A',
+    status: invoice.status,
+    reference: invoice.paymentReference || 'N/A',
+    date: invoice.paidDate || invoice.invoiceDate,
+    processedBy: 'System',
+  }))
+
+  const filteredPayments = payments.filter((payment) => {
     const matchesSearch =
       payment.patient.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       payment.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -119,12 +83,12 @@ export default function PaymentTracking() {
     return matchesSearch && matchesStatus && matchesMethod
   })
 
-  const totalReceived = mockPayments
-    .filter((p) => p.status === 'completed')
-    .reduce((sum, p) => sum + p.amount, 0)
-  const pendingAmount = mockPayments
-    .filter((p) => p.status === 'pending')
-    .reduce((sum, p) => sum + p.amount, 0)
+  const totalReceived = invoices
+    .filter((p) => p.status === 'paid')
+    .reduce((sum, p) => sum + p.paidAmount, 0)
+  const pendingAmount = invoices
+    .filter((p) => p.status === 'pending' || p.status === 'partial')
+    .reduce((sum, p) => sum + p.balanceDue, 0)
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -153,7 +117,7 @@ export default function PaymentTracking() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Received</p>
-                <p className="text-2xl font-bold">{formatCurrency(totalReceived)}</p>
+                <p className="text-2xl font-bold">{isLoading ? '-' : formatCurrency(totalReceived)}</p>
               </div>
               <div className="p-3 rounded-xl bg-success/10">
                 <CheckCircle className="h-5 w-5 text-success" />
@@ -166,7 +130,7 @@ export default function PaymentTracking() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Pending</p>
-                <p className="text-2xl font-bold">{formatCurrency(pendingAmount)}</p>
+                <p className="text-2xl font-bold">{isLoading ? '-' : formatCurrency(pendingAmount)}</p>
               </div>
               <div className="p-3 rounded-xl bg-warning/10">
                 <Clock className="h-5 w-5 text-warning" />
@@ -179,7 +143,7 @@ export default function PaymentTracking() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">This Month</p>
-                <p className="text-2xl font-bold">{formatCurrency(totalReceived)}</p>
+                <p className="text-2xl font-bold">{isLoading ? '-' : formatCurrency(totalReceived)}</p>
               </div>
               <div className="p-3 rounded-xl bg-primary/10">
                 <TrendingUp className="h-5 w-5 text-primary" />
@@ -192,7 +156,7 @@ export default function PaymentTracking() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Transactions</p>
-                <p className="text-2xl font-bold">{mockPayments.length}</p>
+                <p className="text-2xl font-bold">{isLoading ? '-' : invoices.length}</p>
               </div>
               <div className="p-3 rounded-xl bg-info/10">
                 <CreditCard className="h-5 w-5 text-info" />
@@ -206,10 +170,10 @@ export default function PaymentTracking() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {Object.entries(methodConfig).map(([key, config]) => {
           const Icon = config.icon
-          const total = mockPayments
-            .filter((p) => p.method === key && p.status === 'completed')
-            .reduce((sum, p) => sum + p.amount, 0)
-          const count = mockPayments.filter((p) => p.method === key).length
+          const total = invoices
+            .filter((p) => p.paymentMethod === key && p.status === 'paid')
+            .reduce((sum, p) => sum + p.paidAmount, 0)
+          const count = invoices.filter((p) => p.paymentMethod === key).length
 
           return (
             <Card key={key}>
@@ -220,8 +184,8 @@ export default function PaymentTracking() {
                   </div>
                   <div className="flex-1">
                     <p className="font-medium">{config.label}</p>
-                    <p className="text-2xl font-bold">{formatCurrency(total)}</p>
-                    <p className="text-sm text-muted-foreground">{count} transactions</p>
+                    <p className="text-2xl font-bold">{isLoading ? '-' : formatCurrency(total)}</p>
+                    <p className="text-sm text-muted-foreground">{isLoading ? '-' : count} transactions</p>
                   </div>
                 </div>
               </CardContent>
@@ -249,9 +213,10 @@ export default function PaymentTracking() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
+                <SelectItem value="paid">Paid</SelectItem>
+                <SelectItem value="partial">Partial</SelectItem>
                 <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="failed">Failed</SelectItem>
+                <SelectItem value="overdue">Overdue</SelectItem>
               </SelectContent>
             </Select>
             <Select value={methodFilter} onValueChange={setMethodFilter}>
@@ -279,62 +244,86 @@ export default function PaymentTracking() {
           <CardTitle>Recent Payments</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Payment ID</TableHead>
-                <TableHead>Patient</TableHead>
-                <TableHead>Invoice</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Method</TableHead>
-                <TableHead>Reference</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Date</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredPayments.map((payment) => {
-                const methodCfg = methodConfig[payment.method as keyof typeof methodConfig]
-                const statusCfg = statusConfig[payment.status as keyof typeof statusConfig]
-                const MethodIcon = methodCfg.icon
-                const StatusIcon = statusCfg.icon
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : filteredPayments.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <CreditCard className="h-12 w-12 text-muted-foreground mb-3" />
+              <p className="text-muted-foreground">No payments found</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {searchQuery || statusFilter !== 'all' || methodFilter !== 'all'
+                  ? 'Try adjusting your search or filters'
+                  : 'Payments will appear here once recorded'}
+              </p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Payment ID</TableHead>
+                  <TableHead>Patient</TableHead>
+                  <TableHead>Invoice</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Method</TableHead>
+                  <TableHead>Reference</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Date</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredPayments.map((payment) => {
+                  const methodCfg = methodConfig[payment.method as keyof typeof methodConfig]
+                  const statusCfg = statusConfig[payment.status as keyof typeof statusConfig]
+                  const MethodIcon = methodCfg?.icon || CreditCard
+                  const StatusIcon = statusCfg?.icon || Clock
 
-                return (
-                  <TableRow key={payment.id}>
-                    <TableCell className="font-mono text-sm">{payment.id}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Avatar className="h-8 w-8">
-                          <AvatarFallback className="text-xs">
-                            {getInitials(payment.patient.name)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span>{payment.patient.name}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="font-mono text-sm">{payment.invoice}</TableCell>
-                    <TableCell className="font-semibold">{formatCurrency(payment.amount)}</TableCell>
-                    <TableCell>
-                      <Badge className={cn('gap-1', methodCfg.className)}>
-                        <MethodIcon className="h-3 w-3" />
-                        {methodCfg.label}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="font-mono text-sm text-muted-foreground">
-                      {payment.reference}
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={cn('gap-1', statusCfg.className)}>
-                        <StatusIcon className="h-3 w-3" />
-                        {statusCfg.label}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{formatDate(payment.date)}</TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
+                  return (
+                    <TableRow key={payment.id}>
+                      <TableCell className="font-mono text-sm">{payment.id.substring(0, 8)}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Avatar className="h-8 w-8">
+                            <AvatarFallback className="text-xs">
+                              {payment.patient.id.substring(0, 2).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span>{payment.patient.name}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="font-mono text-sm">{payment.invoice}</TableCell>
+                      <TableCell className="font-semibold">{formatCurrency(payment.amount)}</TableCell>
+                      <TableCell>
+                        {methodCfg ? (
+                          <Badge className={cn('gap-1', methodCfg.className)}>
+                            <MethodIcon className="h-3 w-3" />
+                            {methodCfg.label}
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground">{payment.method}</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="font-mono text-sm text-muted-foreground">
+                        {payment.reference}
+                      </TableCell>
+                      <TableCell>
+                        {statusCfg ? (
+                          <Badge className={cn('gap-1', statusCfg.className)}>
+                            <StatusIcon className="h-3 w-3" />
+                            {statusCfg.label}
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground">{payment.status}</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{formatDate(payment.date)}</TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>

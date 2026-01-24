@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, MapPin, Star, Clock, Filter, Building2, GitCompare, Send, Eye } from 'lucide-react'
+import { Search, MapPin, Star, Clock, Filter, Building2, GitCompare, Send, Eye, Loader2, AlertCircle } from 'lucide-react'
+import { useHospitals } from '@/hooks/useHospitals'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -202,27 +203,33 @@ export default function PartnerHospitals() {
   const [selectedAccreditation, setSelectedAccreditation] = useState('All Accreditations')
   const [selectedHospitals, setSelectedHospitals] = useState<string[]>([])
 
-  // Filter hospitals based on search and filters
-  const filteredHospitals = mockHospitals.filter((hospital) => {
-    const matchesSearch =
-      searchQuery === '' ||
-      hospital.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      hospital.location.city.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      hospital.specialties.some((s) => s.toLowerCase().includes(searchQuery.toLowerCase()))
+  // Build filters for API
+  const filters = useMemo(() => {
+    const apiFilters: any = {}
 
-    const matchesCountry =
-      selectedCountry === 'All Countries' || hospital.location.country === selectedCountry
+    if (searchQuery) {
+      apiFilters.search = searchQuery
+    }
 
-    const matchesSpecialty =
-      selectedSpecialty === 'All Specialties' ||
-      hospital.specialties.includes(selectedSpecialty)
+    if (selectedCountry && selectedCountry !== 'All Countries') {
+      apiFilters.country = selectedCountry
+    }
 
-    const matchesAccreditation =
-      selectedAccreditation === 'All Accreditations' ||
-      hospital.accreditations.includes(selectedAccreditation)
+    if (selectedSpecialty && selectedSpecialty !== 'All Specialties') {
+      apiFilters.specialty = selectedSpecialty
+    }
 
-    return matchesSearch && matchesCountry && matchesSpecialty && matchesAccreditation
-  })
+    if (selectedAccreditation && selectedAccreditation !== 'All Accreditations') {
+      apiFilters.accreditation = selectedAccreditation
+    }
+
+    return apiFilters
+  }, [searchQuery, selectedCountry, selectedSpecialty, selectedAccreditation])
+
+  // Fetch hospitals from API
+  const { data, isLoading, isError } = useHospitals(filters)
+
+  const hospitals = data?.data || []
 
   const toggleHospitalSelection = (hospitalId: string) => {
     setSelectedHospitals((prev) => {
@@ -324,21 +331,47 @@ export default function PartnerHospitals() {
         </CardContent>
       </Card>
 
+      {/* Loading State */}
+      {isLoading && (
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center space-y-4">
+            <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+            <p className="text-muted-foreground">Loading hospitals...</p>
+          </div>
+        </div>
+      )}
+
+      {/* Error State */}
+      {isError && (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <AlertCircle className="h-12 w-12 text-destructive mb-4" />
+            <h3 className="text-lg font-semibold mb-2">Failed to load hospitals</h3>
+            <p className="text-muted-foreground text-center mb-4">
+              There was an error loading the hospital list. Please try again.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Results Count */}
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          Showing {filteredHospitals.length} of {mockHospitals.length} hospitals
-        </p>
-        {selectedHospitals.length > 0 && (
+      {!isLoading && !isError && (
+        <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            {selectedHospitals.length} selected for comparison (max 3)
+            Showing {hospitals.length} of {data?.total || 0} hospitals
           </p>
-        )}
-      </div>
+          {selectedHospitals.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {selectedHospitals.length} selected for comparison (max 3)
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Hospital Cards Grid */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {filteredHospitals.map((hospital) => (
+      {!isLoading && !isError && (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {hospitals.map((hospital: any) => (
           <Card
             key={hospital.id}
             className={`relative transition-all ${
@@ -446,11 +479,12 @@ export default function PartnerHospitals() {
               </Button>
             </CardFooter>
           </Card>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Empty State */}
-      {filteredHospitals.length === 0 && (
+      {!isLoading && !isError && hospitals.length === 0 && (
         <Card className="py-12">
           <CardContent className="flex flex-col items-center justify-center text-center">
             <Building2 className="h-12 w-12 text-muted-foreground/50" />

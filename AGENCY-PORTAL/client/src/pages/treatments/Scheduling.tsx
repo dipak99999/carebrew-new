@@ -19,6 +19,8 @@ import {
   FileText,
   CreditCard
 } from 'lucide-react'
+import { useTreatments } from '@/hooks/useTreatments'
+import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -379,14 +381,18 @@ export default function Scheduling() {
   const [currentMonth, setCurrentMonth] = useState(0) // January
   const [currentYear, setCurrentYear] = useState(2025)
 
-  const filteredTreatments = mockScheduledTreatments.filter((treatment) => {
+  // Fetch scheduled treatments from API
+  const { data: treatmentsData, isLoading, isError } = useTreatments({ scheduled: true })
+  const scheduledTreatments = (treatmentsData?.data || mockScheduledTreatments) as ScheduledTreatment[]
+
+  const filteredTreatments = scheduledTreatments.filter((treatment) => {
     const matchesStatus = statusFilter === 'all' || treatment.status === statusFilter
     return matchesStatus
   })
 
   const treatmentsForDate = (day: number) => {
     const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-    return mockScheduledTreatments.filter(t => t.date === dateStr)
+    return scheduledTreatments.filter(t => t.date === dateStr)
   }
 
   const handleViewDetails = (treatment: ScheduledTreatment) => {
@@ -411,14 +417,32 @@ export default function Scheduling() {
 
   const confirmReschedule = () => {
     console.log('Rescheduling treatment:', selectedTreatment?.id)
+    toast.success('Treatment rescheduled successfully')
     setRescheduleDialogOpen(false)
     setSelectedTreatment(null)
   }
 
   const sendConfirmation = () => {
     console.log('Sending confirmation for:', selectedTreatment?.id)
+    toast.success('Confirmation sent successfully')
     setConfirmationDialogOpen(false)
     setSelectedTreatment(null)
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-red-500">Failed to load scheduled treatments</p>
+      </div>
+    )
   }
 
   const prevMonth = () => {

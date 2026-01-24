@@ -9,6 +9,8 @@ import {
   Save,
   Loader2,
 } from 'lucide-react'
+import { useCreatePatient } from '@/hooks/usePatients'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -136,10 +138,10 @@ const accommodationTypes = [
 
 export default function AddPatient() {
   const navigate = useNavigate()
+  const createPatient = useCreatePatient()
   const [activeTab, setActiveTab] = useState('personal')
   const [formData, setFormData] = useState<FormData>(initialFormData)
   const [errors, setErrors] = useState<FormErrors>({})
-  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleInputChange = (field: keyof FormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
@@ -224,15 +226,44 @@ export default function AddPatient() {
   const handleSubmit = async () => {
     if (!validateEmergencyContact()) return
 
-    setIsSubmitting(true)
-
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-
-    console.log('Submitting patient data:', formData)
-
-    setIsSubmitting(false)
-    navigate('/patients')
+    try {
+      await createPatient.mutateAsync({
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        email: formData.email,
+        phone: formData.phone,
+        dateOfBirth: formData.dateOfBirth,
+        gender: formData.gender,
+        nationality: formData.nationality,
+        passportNumber: formData.passportNumber,
+        passportExpiry: formData.passportExpiry,
+        address: formData.address,
+        city: formData.city,
+        country: formData.country,
+        chiefComplaint: formData.chiefComplaint,
+        medicalHistory: formData.medicalHistory,
+        currentMedications: formData.currentMedications,
+        allergies: formData.allergies,
+        previousSurgeries: formData.previousSurgeries,
+        preferredTreatmentType: formData.preferredTreatmentType,
+        preferredDepartureCity: formData.preferredDepartureCity,
+        preferredDepartureDate: formData.preferredDepartureDate,
+        returnDateFlexibility: formData.returnDateFlexibility,
+        accommodationType: formData.accommodationType,
+        specialRequirements: formData.specialRequirements,
+        companionCount: formData.companionCount,
+        emergencyContact: {
+          name: formData.emergencyName,
+          relationship: formData.emergencyRelationship,
+          phone: formData.emergencyPhone,
+          email: formData.emergencyEmail,
+        },
+      })
+      navigate('/patients')
+    } catch (error) {
+      // Error is handled by the useCreatePatient hook
+      console.error('Failed to create patient:', error)
+    }
   }
 
   const InputField = ({
@@ -590,8 +621,8 @@ export default function AddPatient() {
                   Continue
                 </Button>
               ) : (
-                <Button onClick={handleSubmit} disabled={isSubmitting}>
-                  {isSubmitting ? (
+                <Button onClick={handleSubmit} disabled={createPatient.isPending}>
+                  {createPatient.isPending ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       Saving...

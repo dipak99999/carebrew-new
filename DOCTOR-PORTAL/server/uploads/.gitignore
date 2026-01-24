@@ -1,0 +1,14 @@
+# Ignore all files in uploads directory
+*
+# But keep subdirectory structure
+!.gitignore
+!avatars/
+!credentials/
+!records/
+!others/
+
+# Keep subdirectory .gitkeep files
+!avatars/.gitkeep
+!credentials/.gitkeep
+!records/.gitkeep
+!others/.gitkeep

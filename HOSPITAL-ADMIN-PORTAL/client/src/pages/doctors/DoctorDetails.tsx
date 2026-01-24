@@ -11,6 +11,7 @@ import {
   Edit,
   MessageSquare,
   BarChart,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -19,47 +20,34 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Progress } from '@/components/ui/progress'
 import { cn, formatCurrency, formatDate, getInitials } from '@/lib/utils'
-
-// Mock doctor data
-const mockDoctor = {
-  id: 'DOC-001',
-  name: 'Dr. Sarah Chen',
-  email: 'sarah.chen@hospital.com',
-  phone: '+1 555-987-6543',
-  specialty: 'Cardiology',
-  subspecialties: ['Interventional Cardiology', 'Heart Failure', 'Electrophysiology'],
-  experience: 15,
-  registrationNumber: 'MRN-12345',
-  qualifications: ['MD', 'FACC', 'FSCAI'],
-  languages: ['English', 'Mandarin', 'Spanish'],
-  bio: 'Dr. Sarah Chen is a board-certified cardiologist with over 15 years of experience in interventional cardiology. She specializes in complex coronary interventions and structural heart disease.',
-  rating: 4.9,
-  totalPatients: 324,
-  consultationFee: 200,
-  status: 'active',
-  verified: true,
-  joinedDate: '2020-03-15',
-  performance: {
-    patientsThisMonth: 28,
-    revenue: 85000,
-    satisfaction: 96,
-    treatmentSuccess: 98,
-  },
-  recentPatients: [
-    { id: 'PAT-001', name: 'John Smith', procedure: 'Cardiac Stenting', date: '2024-01-20' },
-    { id: 'PAT-002', name: 'Maria Garcia', procedure: 'Angioplasty', date: '2024-01-18' },
-    { id: 'PAT-003', name: 'Ahmed Hassan', procedure: 'Pacemaker Implant', date: '2024-01-15' },
-  ],
-  credentials: [
-    { type: 'Medical License', status: 'verified', expiry: '2025-06-30' },
-    { type: 'Board Certification', status: 'verified', expiry: '2026-12-31' },
-    { type: 'Malpractice Insurance', status: 'verified', expiry: '2024-12-31' },
-  ],
-}
+import { useDoctor, useDoctorStats } from '@/hooks/useDoctors'
 
 export default function DoctorDetails() {
   const { id } = useParams()
   const navigate = useNavigate()
+
+  // Fetch doctor details from API
+  const { data: doctor, isLoading, error } = useDoctor(id!)
+  const { data: stats, isLoading: isStatsLoading } = useDoctorStats(id!)
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
+  }
+
+  if (error || !doctor) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 text-center">
+        <p className="text-muted-foreground">Doctor not found</p>
+        <Button variant="outline" className="mt-4" onClick={() => navigate('/doctors')}>
+          Back to Directory
+        </Button>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -87,44 +75,47 @@ export default function DoctorDetails() {
         <CardContent className="pt-6">
           <div className="flex flex-col md:flex-row items-start gap-6">
             <Avatar className="h-24 w-24">
-              <AvatarFallback className="text-2xl">{getInitials(mockDoctor.name)}</AvatarFallback>
+              <AvatarFallback className="text-2xl">{getInitials(`${doctor.firstName} ${doctor.lastName}`)}</AvatarFallback>
             </Avatar>
             <div className="flex-1 space-y-4">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-2xl font-bold">{mockDoctor.name}</h2>
-                    {mockDoctor.verified && (
+                    <h2 className="text-2xl font-bold">Dr. {doctor.firstName} {doctor.lastName}</h2>
+                    {doctor.isVerified && (
                       <Badge variant="verified">Verified</Badge>
                     )}
+                    <Badge className={cn(
+                      doctor.status === 'active' && 'bg-success/15 text-success',
+                      doctor.status === 'inactive' && 'bg-muted text-muted-foreground',
+                      doctor.status === 'on_leave' && 'bg-warning/15 text-warning'
+                    )}>
+                      {doctor.status}
+                    </Badge>
                   </div>
-                  <p className="text-muted-foreground">{mockDoctor.specialty}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Star className="h-5 w-5 text-warning fill-warning" />
-                  <span className="text-xl font-bold">{mockDoctor.rating}</span>
-                  <span className="text-muted-foreground">({mockDoctor.totalPatients} patients)</span>
+                  <p className="text-muted-foreground">{doctor.specialization}</p>
+                  <p className="text-sm text-muted-foreground">{doctor.designation} • {doctor.department}</p>
                 </div>
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {mockDoctor.subspecialties.map((sub, index) => (
-                  <Badge key={index} variant="outline">{sub}</Badge>
+                {doctor.qualifications?.map((qual, index) => (
+                  <Badge key={index} variant="outline">{qual}</Badge>
                 ))}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="flex items-center gap-2 text-sm">
                   <Mail className="h-4 w-4 text-muted-foreground" />
-                  {mockDoctor.email}
+                  {doctor.email}
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <Phone className="h-4 w-4 text-muted-foreground" />
-                  {mockDoctor.phone}
+                  {doctor.phone}
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <Calendar className="h-4 w-4 text-muted-foreground" />
-                  Joined {formatDate(mockDoctor.joinedDate)}
+                  Joined {formatDate(new Date(doctor.createdAt))}
                 </div>
               </div>
             </div>
@@ -138,11 +129,11 @@ export default function DoctorDetails() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Patients This Month</p>
-                <p className="text-2xl font-bold">{mockDoctor.performance.patientsThisMonth}</p>
+                <p className="text-sm text-muted-foreground">Experience</p>
+                <p className="text-2xl font-bold">{doctor.experienceYears} years</p>
               </div>
               <div className="p-3 rounded-xl bg-primary/10">
-                <Users className="h-5 w-5 text-primary" />
+                <Award className="h-5 w-5 text-primary" />
               </div>
             </div>
           </CardContent>
@@ -151,8 +142,8 @@ export default function DoctorDetails() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Revenue This Month</p>
-                <p className="text-2xl font-bold">{formatCurrency(mockDoctor.performance.revenue)}</p>
+                <p className="text-sm text-muted-foreground">Consultation Fee</p>
+                <p className="text-2xl font-bold">{doctor.consultationFee ? formatCurrency(doctor.consultationFee) : 'N/A'}</p>
               </div>
               <div className="p-3 rounded-xl bg-success/10">
                 <DollarSign className="h-5 w-5 text-success" />
@@ -164,11 +155,11 @@ export default function DoctorDetails() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Satisfaction Rate</p>
-                <p className="text-2xl font-bold">{mockDoctor.performance.satisfaction}%</p>
+                <p className="text-sm text-muted-foreground">Total Patients</p>
+                <p className="text-2xl font-bold">{isStatsLoading ? '-' : stats?.totalPatients || 0}</p>
               </div>
               <div className="p-3 rounded-xl bg-warning/10">
-                <Star className="h-5 w-5 text-warning" />
+                <Users className="h-5 w-5 text-warning" />
               </div>
             </div>
           </CardContent>
@@ -177,8 +168,8 @@ export default function DoctorDetails() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Treatment Success</p>
-                <p className="text-2xl font-bold">{mockDoctor.performance.treatmentSuccess}%</p>
+                <p className="text-sm text-muted-foreground">License Number</p>
+                <p className="text-lg font-bold">{doctor.licenseNumber}</p>
               </div>
               <div className="p-3 rounded-xl bg-info/10">
                 <Award className="h-5 w-5 text-info" />
@@ -204,7 +195,7 @@ export default function DoctorDetails() {
                 <CardTitle>About</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-muted-foreground">{mockDoctor.bio}</p>
+                <p className="text-muted-foreground">{doctor.bio || 'No biography available'}</p>
               </CardContent>
             </Card>
             <Card>
@@ -214,19 +205,31 @@ export default function DoctorDetails() {
               <CardContent className="space-y-3">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Experience</span>
-                  <span className="font-medium">{mockDoctor.experience} years</span>
+                  <span className="font-medium">{doctor.experienceYears} years</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Registration #</span>
-                  <span className="font-medium">{mockDoctor.registrationNumber}</span>
+                  <span className="text-muted-foreground">License #</span>
+                  <span className="font-medium">{doctor.licenseNumber}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Doctor #</span>
+                  <span className="font-medium">{doctor.doctorNumber}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Consultation Fee</span>
-                  <span className="font-medium">{formatCurrency(mockDoctor.consultationFee)}</span>
+                  <span className="font-medium">{doctor.consultationFee ? formatCurrency(doctor.consultationFee) : 'N/A'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Languages</span>
-                  <span className="font-medium">{mockDoctor.languages.join(', ')}</span>
+                  <span className="font-medium">{doctor.languages?.join(', ') || 'N/A'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Department</span>
+                  <span className="font-medium">{doctor.department}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Designation</span>
+                  <span className="font-medium">{doctor.designation}</span>
                 </div>
               </CardContent>
             </Card>
@@ -239,22 +242,30 @@ export default function DoctorDetails() {
               <CardTitle>Recent Patients</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
-                {mockDoctor.recentPatients.map((patient) => (
-                  <div key={patient.id} className="flex items-center justify-between p-3 border rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <Avatar className="h-10 w-10">
-                        <AvatarFallback>{getInitials(patient.name)}</AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <p className="font-medium">{patient.name}</p>
-                        <p className="text-sm text-muted-foreground">{patient.procedure}</p>
+              {isStatsLoading ? (
+                <div className="flex items-center justify-center py-6">
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                </div>
+              ) : stats?.recentPatients && stats.recentPatients.length > 0 ? (
+                <div className="space-y-3">
+                  {stats.recentPatients.map((patient: any) => (
+                    <div key={patient.id} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-10 w-10">
+                          <AvatarFallback>{getInitials(`${patient.firstName} ${patient.lastName}`)}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <p className="font-medium">{patient.firstName} {patient.lastName}</p>
+                          <p className="text-sm text-muted-foreground">{patient.email}</p>
+                        </div>
                       </div>
+                      <span className="text-sm text-muted-foreground">{formatDate(new Date(patient.createdAt))}</span>
                     </div>
-                    <span className="text-sm text-muted-foreground">{formatDate(patient.date)}</span>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-muted-foreground text-center py-6">No recent patients</p>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -262,22 +273,63 @@ export default function DoctorDetails() {
         <TabsContent value="credentials" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Verified Credentials</CardTitle>
+              <CardTitle>Professional Information</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                {mockDoctor.credentials.map((cred, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                <div className="flex items-center justify-between p-3 border rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <Award className="h-5 w-5 text-primary" />
+                    <div>
+                      <p className="font-medium">Medical License</p>
+                      <p className="text-xs text-muted-foreground">License #: {doctor.licenseNumber}</p>
+                    </div>
+                  </div>
+                  {doctor.isVerified ? (
+                    <Badge variant="success">Verified</Badge>
+                  ) : (
+                    <Badge variant="outline">Pending</Badge>
+                  )}
+                </div>
+
+                {doctor.qualifications && doctor.qualifications.length > 0 && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
                     <div className="flex items-center gap-3">
                       <Award className="h-5 w-5 text-primary" />
                       <div>
-                        <p className="font-medium">{cred.type}</p>
-                        <p className="text-xs text-muted-foreground">Expires: {formatDate(cred.expiry)}</p>
+                        <p className="font-medium">Qualifications</p>
+                        <p className="text-xs text-muted-foreground">{doctor.qualifications.join(', ')}</p>
                       </div>
                     </div>
-                    <Badge variant="success">Verified</Badge>
                   </div>
-                ))}
+                )}
+
+                {doctor.awardsAndRecognitions && doctor.awardsAndRecognitions.length > 0 && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <Award className="h-5 w-5 text-primary" />
+                      <div>
+                        <p className="font-medium">Awards & Recognitions</p>
+                        <p className="text-xs text-muted-foreground">{doctor.awardsAndRecognitions.join(', ')}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {doctor.verificationDate && (
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <Calendar className="h-5 w-5 text-primary" />
+                      <div>
+                        <p className="font-medium">Verification Date</p>
+                        <p className="text-xs text-muted-foreground">{formatDate(new Date(doctor.verificationDate))}</p>
+                        {doctor.verificationNotes && (
+                          <p className="text-xs text-muted-foreground mt-1">{doctor.verificationNotes}</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -289,20 +341,41 @@ export default function DoctorDetails() {
               <CardTitle>Performance Metrics</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <span className="text-sm">Patient Satisfaction</span>
-                  <span className="text-sm font-medium">{mockDoctor.performance.satisfaction}%</span>
+              {isStatsLoading ? (
+                <div className="flex items-center justify-center py-6">
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
                 </div>
-                <Progress value={mockDoctor.performance.satisfaction} />
-              </div>
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <span className="text-sm">Treatment Success Rate</span>
-                  <span className="text-sm font-medium">{mockDoctor.performance.treatmentSuccess}%</span>
-                </div>
-                <Progress value={mockDoctor.performance.treatmentSuccess} />
-              </div>
+              ) : stats ? (
+                <>
+                  {stats.totalPatients !== undefined && (
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-sm">Total Patients</span>
+                        <span className="text-sm font-medium">{stats.totalPatients}</span>
+                      </div>
+                    </div>
+                  )}
+                  {stats.appointmentCount !== undefined && (
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-sm">Total Appointments</span>
+                        <span className="text-sm font-medium">{stats.appointmentCount}</span>
+                      </div>
+                    </div>
+                  )}
+                  {stats.completedAppointments !== undefined && stats.appointmentCount > 0 && (
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-sm">Appointment Completion Rate</span>
+                        <span className="text-sm font-medium">{Math.round((stats.completedAppointments / stats.appointmentCount) * 100)}%</span>
+                      </div>
+                      <Progress value={(stats.completedAppointments / stats.appointmentCount) * 100} />
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="text-muted-foreground text-center py-6">No performance data available</p>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

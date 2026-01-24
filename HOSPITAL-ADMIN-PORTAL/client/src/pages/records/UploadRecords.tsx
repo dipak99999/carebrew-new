@@ -9,6 +9,7 @@ import {
   X,
   CheckCircle,
   AlertCircle,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -24,36 +25,43 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-
-const patients = [
-  { id: 'PAT-001', name: 'John Smith' },
-  { id: 'PAT-002', name: 'Maria Garcia' },
-  { id: 'PAT-003', name: 'Ahmed Hassan' },
-  { id: 'PAT-004', name: 'Sophie Mueller' },
-  { id: 'PAT-005', name: 'Raj Patel' },
-]
+import { useUploadDocument } from '@/hooks/useRecords'
+import { toast } from 'sonner'
 
 const recordTypes = [
-  'Medical History',
-  'Lab Results',
-  'Imaging Records',
-  'Surgical Records',
-  'Prescription History',
-  'Discharge Summary',
-  'Progress Notes',
-  'Consultation Notes',
+  'medical_records',
+  'lab_results',
+  'imaging',
+  'prescriptions',
+  'discharge_summary',
+  'progress_notes',
+  'consultation_notes',
+  'insurance_documents',
+  'consent_forms',
+  'other',
 ]
 
-const mockUploadedFiles = [
-  { name: 'medical_history.pdf', size: '2.4 MB', type: 'application/pdf', status: 'completed' },
-  { name: 'lab_results_2024.pdf', size: '1.2 MB', type: 'application/pdf', status: 'uploading', progress: 65 },
-  { name: 'xray_chest.dcm', size: '15.8 MB', type: 'image/dicom', status: 'pending' },
-]
+interface UploadedFile {
+  file: File
+  name: string
+  size: string
+  type: string
+  status: 'pending' | 'uploading' | 'completed' | 'error'
+  progress?: number
+  error?: string
+}
 
 export default function UploadRecords() {
   const navigate = useNavigate()
-  const [files, setFiles] = useState(mockUploadedFiles)
+  const [files, setFiles] = useState<UploadedFile[]>([])
   const [dragActive, setDragActive] = useState(false)
+  const [category, setCategory] = useState('')
+  const [description, setDescription] = useState('')
+  const [entityType, setEntityType] = useState('')
+  const [entityId, setEntityId] = useState('')
+  const [accessLevel, setAccessLevel] = useState<'public' | 'internal' | 'restricted' | 'confidential'>('internal')
+
+  const uploadMutation = useUploadDocument()
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault()
@@ -69,7 +77,35 @@ export default function UploadRecords() {
     e.preventDefault()
     e.stopPropagation()
     setDragActive(false)
-    // Handle file drop
+
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      handleFiles(e.dataTransfer.files)
+    }
+  }
+
+  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      handleFiles(e.target.files)
+    }
+  }
+
+  const handleFiles = (fileList: FileList) => {
+    const newFiles: UploadedFile[] = Array.from(fileList).map((file) => ({
+      file,
+      name: file.name,
+      size: formatBytes(file.size),
+      type: file.type,
+      status: 'pending' as const,
+    }))
+    setFiles((prev) => [...prev, ...newFiles])
+  }
+
+  const formatBytes = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes'
+    const k = 1024
+    const sizes = ['Bytes', 'KB', 'MB', 'GB']
+    const i = Math.floor(Math.log(bytes) / Math.log(k))
+    return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i]
   }
 
   const removeFile = (fileName: string) => {
@@ -80,6 +116,71 @@ export default function UploadRecords() {
     if (type.includes('image')) return <Image className="h-5 w-5 text-info" />
     if (type.includes('pdf')) return <FileText className="h-5 w-5 text-destructive" />
     return <File className="h-5 w-5 text-muted-foreground" />
+  }
+
+  const handleUpload = async () => {
+    if (files.length === 0) {
+      toast.error('Please select at least one file to upload')
+      return
+    }
+
+    if (!category) {
+      toast.error('Please select a record type')
+      return
+    }
+
+    // Upload each file
+    for (const fileItem of files) {
+      if (fileItem.status === 'completed') continue
+
+      try {
+        // Update status to uploading
+        setFiles((prev) =>
+          prev.map((f) =>
+            f.name === fileItem.name ? { ...f, status: 'uploading' as const, progress: 0 } : f
+          )
+        )
+
+        const formData = new FormData()
+        formData.append('file', fileItem.file)
+        formData.append('category', category)
+        if (description) formData.append('description', description)
+        if (entityType) formData.append('entityType', entityType)
+        if (entityId) formData.append('entityId', entityId)
+        formData.append('accessLevel', accessLevel)
+        formData.append('isPublic', accessLevel === 'public' ? 'true' : 'false')
+
+        await uploadMutation.mutateAsync(formData)
+
+        // Update status to completed
+        setFiles((prev) =>
+          prev.map((f) =>
+            f.name === fileItem.name ? { ...f, status: 'completed' as const, progress: 100 } : f
+          )
+        )
+      } catch (error: any) {
+        // Update status to error
+        setFiles((prev) =>
+          prev.map((f) =>
+            f.name === fileItem.name
+              ? { ...f, status: 'error' as const, error: error.message }
+              : f
+          )
+        )
+      }
+    }
+
+    // Check if all uploads completed
+    const allCompleted = files.every((f) => f.status === 'completed')
+    if (allCompleted) {
+      toast.success('All files uploaded successfully')
+      // Reset form
+      setFiles([])
+      setCategory('')
+      setDescription('')
+      setEntityType('')
+      setEntityId('')
+    }
   }
 
   return (
@@ -98,43 +199,60 @@ export default function UploadRecords() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Upload Area */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Patient Selection */}
+          {/* Document Information */}
           <Card>
             <CardHeader>
-              <CardTitle>Patient Information</CardTitle>
-              <CardDescription>Select the patient for these records</CardDescription>
+              <CardTitle>Document Information</CardTitle>
+              <CardDescription>Provide details about the documents</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Patient</Label>
-                  <Select>
+                  <Label>Category *</Label>
+                  <Select value={category} onValueChange={setCategory}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select patient" />
+                      <SelectValue placeholder="Select category" />
                     </SelectTrigger>
                     <SelectContent>
-                      {patients.map((patient) => (
-                        <SelectItem key={patient.id} value={patient.id}>
-                          {patient.name} ({patient.id})
+                      {recordTypes.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {type.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase())}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Record Type</Label>
-                  <Select>
+                  <Label>Access Level *</Label>
+                  <Select value={accessLevel} onValueChange={(v: any) => setAccessLevel(v)}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select record type" />
+                      <SelectValue placeholder="Select access level" />
                     </SelectTrigger>
                     <SelectContent>
-                      {recordTypes.map((type) => (
-                        <SelectItem key={type} value={type.toLowerCase().replace(' ', '_')}>
-                          {type}
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="public">Public</SelectItem>
+                      <SelectItem value="internal">Internal</SelectItem>
+                      <SelectItem value="restricted">Restricted</SelectItem>
+                      <SelectItem value="confidential">Confidential</SelectItem>
                     </SelectContent>
                   </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Entity Type (Optional)</Label>
+                  <Input
+                    placeholder="e.g., patient, treatment, appointment"
+                    value={entityType}
+                    onChange={(e) => setEntityType(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Entity ID (Optional)</Label>
+                  <Input
+                    placeholder="e.g., PAT-001, TREAT-123"
+                    value={entityId}
+                    onChange={(e) => setEntityId(e.target.value)}
+                  />
                 </div>
               </div>
             </CardContent>
@@ -168,7 +286,18 @@ export default function UploadRecords() {
                 <p className="text-sm text-muted-foreground mb-4">
                   or click to browse from your computer
                 </p>
-                <Button variant="outline">
+                <Input
+                  id="file-upload"
+                  type="file"
+                  multiple
+                  className="hidden"
+                  onChange={handleFileInput}
+                  accept=".pdf,.jpg,.jpeg,.png,.dcm,.tiff"
+                />
+                <Button
+                  variant="outline"
+                  onClick={() => document.getElementById('file-upload')?.click()}
+                >
                   <Upload className="h-4 w-4 mr-2" />
                   Choose Files
                 </Button>
@@ -177,35 +306,42 @@ export default function UploadRecords() {
               {/* Uploaded Files List */}
               {files.length > 0 && (
                 <div className="space-y-3">
-                  <p className="font-medium">Uploaded Files</p>
-                  {files.map((file) => (
+                  <p className="font-medium">Selected Files ({files.length})</p>
+                  {files.map((fileItem) => (
                     <div
-                      key={file.name}
+                      key={fileItem.name}
                       className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg"
                     >
-                      {getFileIcon(file.type)}
+                      {getFileIcon(fileItem.type)}
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium truncate">{file.name}</p>
-                        <p className="text-xs text-muted-foreground">{file.size}</p>
-                        {file.status === 'uploading' && file.progress && (
-                          <Progress value={file.progress} className="h-1 mt-2" />
+                        <p className="font-medium truncate">{fileItem.name}</p>
+                        <p className="text-xs text-muted-foreground">{fileItem.size}</p>
+                        {fileItem.status === 'uploading' && fileItem.progress !== undefined && (
+                          <Progress value={fileItem.progress} className="h-1 mt-2" />
+                        )}
+                        {fileItem.status === 'error' && fileItem.error && (
+                          <p className="text-xs text-destructive mt-1">{fileItem.error}</p>
                         )}
                       </div>
                       <div className="flex items-center gap-2">
-                        {file.status === 'completed' && (
+                        {fileItem.status === 'completed' && (
                           <CheckCircle className="h-5 w-5 text-success" />
                         )}
-                        {file.status === 'uploading' && (
-                          <Badge variant="secondary">{file.progress}%</Badge>
+                        {fileItem.status === 'uploading' && (
+                          <Loader2 className="h-5 w-5 animate-spin text-primary" />
                         )}
-                        {file.status === 'pending' && (
+                        {fileItem.status === 'error' && (
+                          <AlertCircle className="h-5 w-5 text-destructive" />
+                        )}
+                        {fileItem.status === 'pending' && (
                           <Badge variant="outline">Pending</Badge>
                         )}
                         <Button
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8"
-                          onClick={() => removeFile(file.name)}
+                          onClick={() => removeFile(fileItem.name)}
+                          disabled={fileItem.status === 'uploading'}
                         >
                           <X className="h-4 w-4" />
                         </Button>
@@ -234,10 +370,12 @@ export default function UploadRecords() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>Notes</Label>
+                <Label>Description</Label>
                 <Textarea
                   placeholder="Add any relevant notes about these records..."
                   rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
                 />
               </div>
             </CardContent>
@@ -304,12 +442,36 @@ export default function UploadRecords() {
 
           {/* Actions */}
           <div className="flex flex-col gap-2">
-            <Button className="w-full">
-              <Upload className="h-4 w-4 mr-2" />
-              Upload Records
+            <Button
+              className="w-full"
+              onClick={handleUpload}
+              disabled={uploadMutation.isPending || files.length === 0 || !category}
+            >
+              {uploadMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Uploading...
+                </>
+              ) : (
+                <>
+                  <Upload className="h-4 w-4 mr-2" />
+                  Upload Records
+                </>
+              )}
             </Button>
-            <Button variant="outline" className="w-full">
-              Save as Draft
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => {
+                setFiles([])
+                setCategory('')
+                setDescription('')
+                setEntityType('')
+                setEntityId('')
+              }}
+              disabled={uploadMutation.isPending}
+            >
+              Clear Form
             </Button>
           </div>
         </div>

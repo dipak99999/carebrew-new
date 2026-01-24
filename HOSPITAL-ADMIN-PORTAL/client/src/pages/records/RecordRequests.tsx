@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Search,
@@ -11,6 +11,7 @@ import {
   XCircle,
   FileText,
   Send,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -39,65 +40,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn, formatDate, getInitials } from '@/lib/utils'
-
-// Mock record requests data
-const mockRequests = [
-  {
-    id: 'REQ-001',
-    patient: { id: 'PAT-001', name: 'John Smith' },
-    requestType: 'Medical History',
-    requestedBy: 'Dr. Sarah Chen',
-    source: 'Memorial Hospital',
-    status: 'pending',
-    priority: 'high',
-    createdAt: '2024-01-20',
-    dueDate: '2024-01-25',
-  },
-  {
-    id: 'REQ-002',
-    patient: { id: 'PAT-002', name: 'Maria Garcia' },
-    requestType: 'Lab Results',
-    requestedBy: 'Dr. Michael Patel',
-    source: 'City Medical Center',
-    status: 'completed',
-    priority: 'medium',
-    createdAt: '2024-01-18',
-    dueDate: '2024-01-23',
-  },
-  {
-    id: 'REQ-003',
-    patient: { id: 'PAT-003', name: 'Ahmed Hassan' },
-    requestType: 'Imaging Records',
-    requestedBy: 'Dr. Emily Watson',
-    source: 'Dubai Hospital',
-    status: 'in_progress',
-    priority: 'high',
-    createdAt: '2024-01-19',
-    dueDate: '2024-01-24',
-  },
-  {
-    id: 'REQ-004',
-    patient: { id: 'PAT-004', name: 'Sophie Mueller' },
-    requestType: 'Surgical Records',
-    requestedBy: 'Dr. James Wilson',
-    source: 'Berlin Clinic',
-    status: 'failed',
-    priority: 'low',
-    createdAt: '2024-01-15',
-    dueDate: '2024-01-20',
-  },
-  {
-    id: 'REQ-005',
-    patient: { id: 'PAT-005', name: 'Raj Patel' },
-    requestType: 'Prescription History',
-    requestedBy: 'Dr. Sarah Chen',
-    source: 'Apollo Hospital',
-    status: 'pending',
-    priority: 'medium',
-    createdAt: '2024-01-21',
-    dueDate: '2024-01-26',
-  },
-]
+import { useDocuments } from '@/hooks/useRecords'
 
 const statusConfig = {
   pending: { label: 'Pending', className: 'bg-warning/15 text-warning', icon: Clock },
@@ -116,22 +59,41 @@ export default function RecordRequests() {
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [categoryFilter, setCategoryFilter] = useState('all')
 
-  const filteredRequests = mockRequests.filter((request) => {
-    const matchesSearch =
-      request.patient.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      request.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      request.requestType.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesStatus = statusFilter === 'all' || request.status === statusFilter
-    return matchesSearch && matchesStatus
+  // Fetch documents with filters
+  const { data: documents, isLoading, error } = useDocuments({
+    category: categoryFilter !== 'all' ? categoryFilter : undefined,
   })
 
-  const counts = {
-    all: mockRequests.length,
-    pending: mockRequests.filter((r) => r.status === 'pending').length,
-    inProgress: mockRequests.filter((r) => r.status === 'in_progress').length,
-    completed: mockRequests.filter((r) => r.status === 'completed').length,
-  }
+  // Filter documents based on search and status
+  const filteredRequests = useMemo(() => {
+    if (!documents) return []
+
+    return documents.filter((doc) => {
+      const matchesSearch =
+        doc.fileName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        doc.originalName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        doc.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        doc.description?.toLowerCase().includes(searchQuery.toLowerCase())
+
+      // Since documents don't have status, we'll use this as a placeholder
+      const matchesStatus = statusFilter === 'all' || true
+
+      return matchesSearch && matchesStatus
+    })
+  }, [documents, searchQuery, statusFilter])
+
+  const counts = useMemo(() => {
+    if (!documents) return { all: 0, pending: 0, inProgress: 0, completed: 0 }
+
+    return {
+      all: documents.length,
+      pending: 0, // Documents don't have status - using placeholder
+      inProgress: 0,
+      completed: documents.length,
+    }
+  }, [documents])
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -245,75 +207,109 @@ export default function RecordRequests() {
       {/* Requests Table */}
       <Card>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Request ID</TableHead>
-                <TableHead>Patient</TableHead>
-                <TableHead>Record Type</TableHead>
-                <TableHead>Source</TableHead>
-                <TableHead>Requested By</TableHead>
-                <TableHead>Priority</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Due Date</TableHead>
-                <TableHead className="w-[50px]"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredRequests.map((request) => {
-                const StatusIcon = statusConfig[request.status as keyof typeof statusConfig].icon
-                return (
-                  <TableRow key={request.id} className="cursor-pointer hover:bg-muted/50">
-                    <TableCell className="font-medium">{request.id}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Avatar className="h-8 w-8">
-                          <AvatarFallback className="text-xs">
-                            {getInitials(request.patient.name)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span>{request.patient.name}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>{request.requestType}</TableCell>
-                    <TableCell className="text-muted-foreground">{request.source}</TableCell>
-                    <TableCell className="text-muted-foreground">{request.requestedBy}</TableCell>
-                    <TableCell>
-                      <Badge className={cn('font-medium', priorityConfig[request.priority as keyof typeof priorityConfig].className)}>
-                        {priorityConfig[request.priority as keyof typeof priorityConfig].label}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={cn('gap-1', statusConfig[request.status as keyof typeof statusConfig].className)}>
-                        <StatusIcon className="h-3 w-3" />
-                        {statusConfig[request.status as keyof typeof statusConfig].label}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{formatDate(request.dueDate)}</TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
-                            <Eye className="h-4 w-4 mr-2" />
-                            View Details
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Download className="h-4 w-4 mr-2" />
-                            Download Records
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : error ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <XCircle className="h-12 w-12 text-destructive mb-4" />
+              <p className="text-lg font-medium">Failed to load records</p>
+              <p className="text-sm text-muted-foreground">Please try again later</p>
+            </div>
+          ) : filteredRequests.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <FileText className="h-12 w-12 text-muted-foreground mb-4" />
+              <p className="text-lg font-medium">No records found</p>
+              <p className="text-sm text-muted-foreground">Try adjusting your search filters</p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Document ID</TableHead>
+                  <TableHead>File Name</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>File Size</TableHead>
+                  <TableHead>Uploaded By</TableHead>
+                  <TableHead>Access Level</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Upload Date</TableHead>
+                  <TableHead className="w-[50px]"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredRequests.map((doc) => {
+                  const StatusIcon = CheckCircle
+                  const formatBytes = (bytes: number) => {
+                    if (bytes === 0) return '0 Bytes'
+                    const k = 1024
+                    const sizes = ['Bytes', 'KB', 'MB', 'GB']
+                    const i = Math.floor(Math.log(bytes) / Math.log(k))
+                    return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i]
+                  }
+
+                  return (
+                    <TableRow key={doc.id} className="cursor-pointer hover:bg-muted/50">
+                      <TableCell className="font-medium">{doc.id.slice(0, 8)}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <FileText className="h-4 w-4 text-muted-foreground" />
+                          <div>
+                            <p className="font-medium">{doc.originalName}</p>
+                            {doc.description && (
+                              <p className="text-xs text-muted-foreground truncate max-w-[200px]">
+                                {doc.description}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="capitalize">{doc.category.replace('_', ' ')}</TableCell>
+                      <TableCell className="text-muted-foreground">{formatBytes(doc.fileSize)}</TableCell>
+                      <TableCell className="text-muted-foreground">{doc.uploadedById.slice(0, 8)}</TableCell>
+                      <TableCell>
+                        <Badge className={cn('font-medium',
+                          doc.accessLevel === 'public' ? 'bg-success/15 text-success' :
+                          doc.accessLevel === 'internal' ? 'bg-info/15 text-info' :
+                          doc.accessLevel === 'restricted' ? 'bg-warning/15 text-warning' :
+                          'bg-destructive/15 text-destructive'
+                        )}>
+                          {doc.accessLevel}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={cn('gap-1', 'bg-success/15 text-success')}>
+                          <StatusIcon className="h-3 w-3" />
+                          Completed
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{formatDate(doc.createdAt)}</TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem>
+                              <Eye className="h-4 w-4 mr-2" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Download className="h-4 w-4 mr-2" />
+                              Download
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>

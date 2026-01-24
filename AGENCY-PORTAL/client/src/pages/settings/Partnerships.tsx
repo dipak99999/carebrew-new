@@ -1,5 +1,7 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
+import { usePartnerships, useCreatePartnership, useUpdatePartnership, useDeletePartnership } from "@/hooks/useSettings";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   Plus,

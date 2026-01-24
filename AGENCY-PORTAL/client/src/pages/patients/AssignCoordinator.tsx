@@ -18,7 +18,11 @@ import {
   Briefcase,
   Award,
   MessageSquare,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react'
+import { usePatient, useAssignCoordinator } from '@/hooks/usePatients'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -215,13 +219,40 @@ export default function AssignCoordinator() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
-  const [specialtyFilter, setSpecialtyFilter] = useState('all')
-  const [statusFilter, setStatusFilter] = useState('all')
   const [selectedCoordinator, setSelectedCoordinator] = useState<Coordinator | null>(null)
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
 
-  const patient = mockPatient
+  const { data: patient, isLoading: loadingPatient, isError: patientError } = usePatient(id)
+  const assignCoordinator = useAssignCoordinator()
+
+  // For now, use mock coordinators - in a real app, you'd fetch from API
   const coordinators = mockCoordinators
+
+  if (loadingPatient) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center space-y-4">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+          <p className="text-muted-foreground">Loading patient details...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (patientError || !patient) {
+    return (
+      <Card className="p-6">
+        <div className="text-center space-y-4">
+          <AlertCircle className="h-12 w-12 mx-auto text-destructive" />
+          <h3 className="text-lg font-semibold">Patient not found</h3>
+          <p className="text-muted-foreground">Unable to load patient information.</p>
+          <Button asChild>
+            <Link to="/patients">Back to Patients</Link>
+          </Button>
+        </div>
+      </Card>
+    )
+  }
   const assignmentHistory = mockAssignmentHistory
 
   // Filter coordinators
@@ -261,10 +292,20 @@ export default function AssignCoordinator() {
     setConfirmDialogOpen(true)
   }
 
-  const confirmAssignment = () => {
-    console.log('Assigning coordinator:', selectedCoordinator?.name, 'to patient:', patient.name)
-    setConfirmDialogOpen(false)
-    navigate(`/patients/${id}`)
+  const confirmAssignment = async () => {
+    if (!selectedCoordinator || !id) return
+
+    try {
+      await assignCoordinator.mutateAsync({
+        patientId: id,
+        coordinatorId: selectedCoordinator.id,
+      })
+      setConfirmDialogOpen(false)
+      navigate(`/patients/${id}`)
+    } catch (error) {
+      // Error handled by hook
+      setConfirmDialogOpen(false)
+    }
   }
 
   const CoordinatorCard = ({ coordinator }: { coordinator: Coordinator }) => {
@@ -650,12 +691,21 @@ export default function AssignCoordinator() {
           )}
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmDialogOpen(false)}>
+            <Button variant="outline" onClick={() => setConfirmDialogOpen(false)} disabled={assignCoordinator.isPending}>
               Cancel
             </Button>
-            <Button onClick={confirmAssignment}>
-              <Check className="mr-2 h-4 w-4" />
-              Confirm Assignment
+            <Button onClick={confirmAssignment} disabled={assignCoordinator.isPending}>
+              {assignCoordinator.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Assigning...
+                </>
+              ) : (
+                <>
+                  <Check className="mr-2 h-4 w-4" />
+                  Confirm Assignment
+                </>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

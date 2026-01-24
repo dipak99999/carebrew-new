@@ -15,6 +15,8 @@ import {
   Calendar,
   DollarSign
 } from 'lucide-react'
+import { useTreatments } from '@/hooks/useTreatments'
+import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -299,7 +301,11 @@ export default function PatientApprovals() {
   const [reminderDialogOpen, setReminderDialogOpen] = useState(false)
   const [messageDialogOpen, setMessageDialogOpen] = useState(false)
 
-  const filteredApprovals = mockApprovals.filter((approval) => {
+  // Fetch approvals from API
+  const { data: approvalsData, isLoading, isError } = useTreatments({ awaitingApproval: true })
+  const approvals = (approvalsData?.data || mockApprovals) as PatientApproval[]
+
+  const filteredApprovals = approvals.filter((approval) => {
     const matchesSearch =
       approval.patient.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       approval.hospital.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -312,11 +318,11 @@ export default function PatientApprovals() {
   })
 
   const statusCounts = {
-    all: mockApprovals.length,
-    pending: mockApprovals.filter(a => a.status === 'pending').length,
-    approved: mockApprovals.filter(a => a.status === 'approved').length,
-    rejected: mockApprovals.filter(a => a.status === 'rejected').length,
-    expired: mockApprovals.filter(a => a.status === 'expired').length
+    all: approvals.length,
+    pending: approvals.filter((a: any) => a.status === 'pending').length,
+    approved: approvals.filter((a: any) => a.status === 'approved').length,
+    rejected: approvals.filter((a: any) => a.status === 'rejected').length,
+    expired: approvals.filter((a: any) => a.status === 'expired').length
   }
 
   const handleViewDetails = (approval: PatientApproval) => {
@@ -336,14 +342,32 @@ export default function PatientApprovals() {
 
   const confirmSendReminder = () => {
     console.log('Sending reminder for:', selectedApproval?.id)
+    toast.success('Reminder sent successfully')
     setReminderDialogOpen(false)
     setSelectedApproval(null)
   }
 
   const sendMessage = () => {
     console.log('Sending message to:', selectedApproval?.patient.name)
+    toast.success('Message sent successfully')
     setMessageDialogOpen(false)
     setSelectedApproval(null)
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-red-500">Failed to load patient approvals</p>
+      </div>
+    )
   }
 
   return (

@@ -7,6 +7,7 @@ import {
   Calendar,
   BarChart3,
   PieChart,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -28,6 +29,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { formatCurrency } from '@/lib/utils'
+import { useRevenueReports } from '@/hooks/useBilling'
 
 // Mock revenue data
 const revenueByMonth = [
@@ -68,11 +70,49 @@ const revenueByCountry = [
 export default function RevenueReports() {
   const [period, setPeriod] = useState('month')
 
-  const currentRevenue = revenueByMonth[0].revenue
-  const previousRevenue = revenueByMonth[1].revenue
+  // Calculate date range based on period
+  const getDateRange = () => {
+    const endDate = new Date()
+    const startDate = new Date()
+
+    switch (period) {
+      case 'week':
+        startDate.setDate(endDate.getDate() - 7)
+        break
+      case 'month':
+        startDate.setMonth(endDate.getMonth() - 1)
+        break
+      case 'quarter':
+        startDate.setMonth(endDate.getMonth() - 3)
+        break
+      case 'year':
+        startDate.setFullYear(endDate.getFullYear() - 1)
+        break
+    }
+
+    return {
+      startDate: startDate.toISOString().split('T')[0],
+      endDate: endDate.toISOString().split('T')[0],
+    }
+  }
+
+  const { startDate, endDate } = getDateRange()
+
+  // Fetch revenue reports from API
+  const { data: revenueData, isLoading } = useRevenueReports({ startDate, endDate })
+
+  // Use API data or fallback to mock data
+  const currentRevenue = revenueData?.currentPeriod?.totalRevenue || revenueByMonth[0].revenue
+  const previousRevenue = revenueData?.previousPeriod?.totalRevenue || revenueByMonth[1].revenue
   const revenueChange = ((currentRevenue - previousRevenue) / previousRevenue) * 100
-  const totalRevenue = revenueByMonth.reduce((sum, m) => sum + m.revenue, 0)
-  const totalPatients = revenueByMonth.reduce((sum, m) => sum + m.patients, 0)
+  const totalRevenue = revenueData?.totalRevenue || revenueByMonth.reduce((sum, m) => sum + m.revenue, 0)
+  const totalPatients = revenueData?.totalPatients || revenueByMonth.reduce((sum, m) => sum + m.patients, 0)
+
+  // Use API data for breakdowns or fallback to mock
+  const revenueByTreatmentData = revenueData?.byTreatment || revenueByTreatment
+  const revenueByDoctorData = revenueData?.byDoctor || revenueByDoctor
+  const revenueByCountryData = revenueData?.byCountry || revenueByCountry
+  const revenueByMonthData = revenueData?.byMonth || revenueByMonth
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -107,19 +147,21 @@ export default function RevenueReports() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Current Month Revenue</p>
-                <p className="text-2xl font-bold">{formatCurrency(currentRevenue)}</p>
-                <div className="flex items-center gap-1 mt-1">
-                  {revenueChange > 0 ? (
-                    <TrendingUp className="h-4 w-4 text-success" />
-                  ) : (
-                    <TrendingDown className="h-4 w-4 text-destructive" />
-                  )}
-                  <span className={revenueChange > 0 ? 'text-success text-sm' : 'text-destructive text-sm'}>
-                    {revenueChange > 0 ? '+' : ''}{revenueChange.toFixed(1)}%
-                  </span>
-                  <span className="text-muted-foreground text-sm">vs last month</span>
-                </div>
+                <p className="text-sm text-muted-foreground">Current Period Revenue</p>
+                <p className="text-2xl font-bold">{isLoading ? '-' : formatCurrency(currentRevenue)}</p>
+                {!isLoading && (
+                  <div className="flex items-center gap-1 mt-1">
+                    {revenueChange > 0 ? (
+                      <TrendingUp className="h-4 w-4 text-success" />
+                    ) : (
+                      <TrendingDown className="h-4 w-4 text-destructive" />
+                    )}
+                    <span className={revenueChange > 0 ? 'text-success text-sm' : 'text-destructive text-sm'}>
+                      {revenueChange > 0 ? '+' : ''}{revenueChange.toFixed(1)}%
+                    </span>
+                    <span className="text-muted-foreground text-sm">vs previous</span>
+                  </div>
+                )}
               </div>
               <div className="p-3 rounded-xl bg-primary/10">
                 <DollarSign className="h-5 w-5 text-primary" />
@@ -131,8 +173,8 @@ export default function RevenueReports() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">6 Month Total</p>
-                <p className="text-2xl font-bold">{formatCurrency(totalRevenue)}</p>
+                <p className="text-sm text-muted-foreground">Total Revenue</p>
+                <p className="text-2xl font-bold">{isLoading ? '-' : formatCurrency(totalRevenue)}</p>
               </div>
               <div className="p-3 rounded-xl bg-success/10">
                 <BarChart3 className="h-5 w-5 text-success" />
@@ -145,7 +187,9 @@ export default function RevenueReports() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Avg. Per Patient</p>
-                <p className="text-2xl font-bold">{formatCurrency(totalRevenue / totalPatients)}</p>
+                <p className="text-2xl font-bold">
+                  {isLoading ? '-' : formatCurrency(totalPatients > 0 ? totalRevenue / totalPatients : 0)}
+                </p>
               </div>
               <div className="p-3 rounded-xl bg-info/10">
                 <PieChart className="h-5 w-5 text-info" />
@@ -158,7 +202,7 @@ export default function RevenueReports() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Patients</p>
-                <p className="text-2xl font-bold">{totalPatients}</p>
+                <p className="text-2xl font-bold">{isLoading ? '-' : totalPatients}</p>
               </div>
               <div className="p-3 rounded-xl bg-warning/10">
                 <Calendar className="h-5 w-5 text-warning" />
@@ -169,40 +213,46 @@ export default function RevenueReports() {
       </div>
 
       {/* Charts Placeholder */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Monthly Revenue Trend</CardTitle>
-            <CardDescription>Revenue over the last 6 months</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {/* Chart placeholder - would use Recharts in production */}
-            <div className="h-64 bg-muted/50 rounded-lg flex items-center justify-center">
-              <div className="text-center text-muted-foreground">
-                <BarChart3 className="h-12 w-12 mx-auto mb-2" />
-                <p>Revenue Trend Chart</p>
-                <p className="text-sm">(Recharts integration)</p>
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Revenue Trend</CardTitle>
+              <CardDescription>Revenue over time</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {/* Chart placeholder - would use Recharts in production */}
+              <div className="h-64 bg-muted/50 rounded-lg flex items-center justify-center">
+                <div className="text-center text-muted-foreground">
+                  <BarChart3 className="h-12 w-12 mx-auto mb-2" />
+                  <p>Revenue Trend Chart</p>
+                  <p className="text-sm">(Recharts integration)</p>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Revenue by Treatment</CardTitle>
-            <CardDescription>Distribution across treatment types</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="h-64 bg-muted/50 rounded-lg flex items-center justify-center">
-              <div className="text-center text-muted-foreground">
-                <PieChart className="h-12 w-12 mx-auto mb-2" />
-                <p>Treatment Distribution Chart</p>
-                <p className="text-sm">(Recharts integration)</p>
+          <Card>
+            <CardHeader>
+              <CardTitle>Revenue by Treatment</CardTitle>
+              <CardDescription>Distribution across treatment types</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="h-64 bg-muted/50 rounded-lg flex items-center justify-center">
+                <div className="text-center text-muted-foreground">
+                  <PieChart className="h-12 w-12 mx-auto mb-2" />
+                  <p>Treatment Distribution Chart</p>
+                  <p className="text-sm">(Recharts integration)</p>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Detailed Tables */}
       <Tabs defaultValue="treatment" className="space-y-4">
@@ -229,7 +279,7 @@ export default function RevenueReports() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {revenueByTreatment.map((item) => (
+                  {revenueByTreatmentData.map((item: any) => (
                     <TableRow key={item.treatment}>
                       <TableCell className="font-medium">{item.treatment}</TableCell>
                       <TableCell className="text-right">{item.count}</TableCell>
@@ -262,7 +312,7 @@ export default function RevenueReports() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {revenueByDoctor.map((item) => (
+                  {revenueByDoctorData.map((item: any) => (
                     <TableRow key={item.doctor}>
                       <TableCell className="font-medium">{item.doctor}</TableCell>
                       <TableCell className="text-muted-foreground">{item.specialty}</TableCell>
@@ -293,10 +343,10 @@ export default function RevenueReports() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {revenueByCountry.map((item) => (
+                  {revenueByCountryData.map((item: any) => (
                     <TableRow key={item.country}>
                       <TableCell className="font-medium">
-                        <span className="mr-2">{item.flag}</span>
+                        {item.flag && <span className="mr-2">{item.flag}</span>}
                         {item.country}
                       </TableCell>
                       <TableCell className="text-right">{item.patients}</TableCell>
@@ -326,7 +376,7 @@ export default function RevenueReports() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {revenueByMonth.map((item) => (
+                  {revenueByMonthData.map((item: any) => (
                     <TableRow key={item.month}>
                       <TableCell className="font-medium">{item.month}</TableCell>
                       <TableCell className="text-right">{item.patients}</TableCell>
