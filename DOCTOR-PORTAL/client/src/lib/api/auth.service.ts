@@ -12,6 +12,7 @@ export interface RegisterDto {
   lastName: string;
   phone?: string;
   specialization?: string;
+  licenseNumber?: string;
 }
 
 export interface LoginOtpDto {

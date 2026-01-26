@@ -18,6 +18,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginWithOtp: (email: string, otp: string) => Promise<void>;
   sendOtp: (email: string) => Promise<{ message: string; otp?: string }>;
   verifyOtp: (email: string, otp: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -114,11 +115,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // For now, this is a placeholder
   };
 
+  const loginWithOtp = verifyOtp; // Alias for verifyOtp
+
   const value: AuthContextType = {
     doctor,
     isAuthenticated: authService.isAuthenticated(),
     isLoading,
     login,
+    loginWithOtp,
     sendOtp,
     verifyOtp,
     logout,

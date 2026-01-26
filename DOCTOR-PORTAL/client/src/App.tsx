@@ -3,11 +3,6 @@ import { AppLayout } from '@/components/layout/AppLayout'
 import { useAuth } from '@/contexts/AuthContext'
 
 // Auth Pages
-import Login from '@/pages/Login'
-import Register from '@/pages/Register'
-import { ProtectedRoute, PublicRoute } from '@/components/ProtectedRoute'
-
-// Auth Pages
 import Login from '@/pages/auth/Login'
 import Register from '@/pages/auth/Register'
 
@@ -44,15 +39,28 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+// Public Route Component (redirect to home if already authenticated)
+function PublicRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0F1D18]">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to="/" replace />;
+  }
+
+  return <>{children}</>;
+}
+
 function App() {
   return (
     <Routes>
-      {/* Public Routes */}
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-
-      {/* Protected Routes */}
-      <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
       {/* Public Auth Routes */}
       <Route
         path="/login"
