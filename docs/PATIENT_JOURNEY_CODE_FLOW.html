@@ -1,0 +1,2217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareBrew - Complete Patient Journey Code Flow Documentation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --patient: #10b981;
+            --doctor: #8b5cf6;
+            --hospital: #f59e0b;
+            --agency: #ec4899;
+            --insurance: #06b6d4;
+            --superadmin: #ef4444;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            padding: 3rem 0;
+            background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-dark) 100%);
+            border-bottom: 2px solid var(--primary);
+            margin-bottom: 3rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--patient) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .subtitle {
+            color: var(--primary);
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Navigation */
+        nav {
+            background: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            position: sticky;
+            top: 1rem;
+            z-index: 100;
+        }
+
+        nav ul {
+            list-style: none;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        nav a {
+            color: var(--text);
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            background: var(--bg-dark);
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+
+        nav a:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        /* Legend */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+            padding: 1.5rem;
+            background: var(--bg-card);
+            border-radius: 12px;
+            margin-bottom: 3rem;
+            border: 1px solid var(--border);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            font-size: 0.875rem;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        /* Journey Stage */
+        .stage {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 2.5rem;
+            margin-bottom: 3rem;
+            border: 2px solid var(--border);
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .stage:hover {
+            border-color: var(--primary);
+            box-shadow: 0 8px 32px rgba(37, 99, 235, 0.2);
+        }
+
+        .stage::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            bottom: -3rem;
+            width: 4px;
+            height: 3rem;
+            background: linear-gradient(to bottom, var(--primary), transparent);
+        }
+
+        .stage:last-child::before {
+            display: none;
+        }
+
+        .stage-header {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .stage-number {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+        }
+
+        .stage-title-box h2 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .stage-subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* Portal Cards */
+        .portals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .portal-card {
+            background: var(--bg-dark);
+            border-radius: 12px;
+            padding: 1.75rem;
+            border-left: 4px solid;
+            transition: all 0.3s;
+        }
+
+        .portal-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        .portal-card.patient { border-left-color: var(--patient); }
+        .portal-card.doctor { border-left-color: var(--doctor); }
+        .portal-card.hospital { border-left-color: var(--hospital); }
+        .portal-card.agency { border-left-color: var(--agency); }
+        .portal-card.insurance { border-left-color: var(--insurance); }
+
+        .portal-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .portal-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .portal-icon.patient { background: rgba(16, 185, 129, 0.2); }
+        .portal-icon.doctor { background: rgba(139, 92, 246, 0.2); }
+        .portal-icon.hospital { background: rgba(245, 158, 11, 0.2); }
+        .portal-icon.agency { background: rgba(236, 72, 153, 0.2); }
+        .portal-icon.insurance { background: rgba(6, 182, 212, 0.2); }
+
+        .portal-name {
+            font-weight: 600;
+            font-size: 1.15rem;
+        }
+
+        .portal-tech {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--primary);
+            margin: 1.5rem 0 1rem 0;
+            font-weight: 600;
+        }
+
+        /* Code Files */
+        .code-files {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+            border: 1px solid #30363d;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.8rem;
+        }
+
+        .file-item {
+            padding: 0.4rem 0;
+            color: #58a6ff;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .file-item::before {
+            content: '📄';
+            font-size: 0.75rem;
+        }
+
+        /* API Endpoints */
+        .api-list {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+            border: 1px solid #30363d;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.8rem;
+        }
+
+        .api-item {
+            padding: 0.4rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .method {
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.7rem;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        .method.get { background: #10b981; color: white; }
+        .method.post { background: #3b82f6; color: white; }
+        .method.put { background: #f59e0b; color: white; }
+        .method.patch { background: #8b5cf6; color: white; }
+        .method.delete { background: #ef4444; color: white; }
+
+        .endpoint {
+            color: #7ee787;
+            flex: 1;
+        }
+
+        /* Database Tables */
+        .db-tables {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin: 1rem 0;
+        }
+
+        .db-table {
+            background: rgba(99, 102, 241, 0.2);
+            border: 1px solid rgba(99, 102, 241, 0.4);
+            padding: 0.3rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-family: monospace;
+            color: #a5b4fc;
+        }
+
+        /* Actions List */
+        .actions-list {
+            list-style: none;
+            margin: 1rem 0;
+        }
+
+        .actions-list li {
+            padding: 0.6rem 0 0.6rem 1.5rem;
+            position: relative;
+            color: var(--text);
+            font-size: 0.9rem;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+        }
+
+        .actions-list li:last-child {
+            border-bottom: none;
+        }
+
+        .actions-list li::before {
+            content: '▸';
+            position: absolute;
+            left: 0;
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        /* Data Flow */
+        .data-flow {
+            background: linear-gradient(90deg, var(--bg-dark) 0%, var(--bg-card) 50%, var(--bg-dark) 100%);
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin: 2rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            border: 1px solid var(--border);
+        }
+
+        .flow-box {
+            background: var(--bg-dark);
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            border: 2px solid var(--primary);
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .flow-arrow {
+            color: var(--primary);
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--patient) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Tech Stack */
+        .tech-stack {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 3rem 0;
+            border: 1px solid var(--border);
+        }
+
+        .tech-stack h2 {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: var(--primary);
+        }
+
+        .tech-layer {
+            margin-bottom: 2rem;
+        }
+
+        .tech-layer-title {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .tech-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .tech-item {
+            background: var(--bg-dark);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            border: 1px solid var(--border);
+        }
+
+        /* Collapsible */
+        .collapsible {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .collapsible::after {
+            content: ' [−]';
+            color: var(--text-muted);
+            font-family: monospace;
+        }
+
+        .collapsible.collapsed::after {
+            content: ' [+]';
+        }
+
+        .collapsible-content {
+            max-height: 10000px;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+
+        .collapsible-content.hidden {
+            max-height: 0;
+        }
+
+        /* Responsive */
+        @media (max-width: 968px) {
+            .portals-grid {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 1.75rem;
+            }
+
+            .stage {
+                padding: 1.5rem;
+            }
+        }
+
+        /* Print */
+        @media print {
+            body {
+                background: white;
+                color: black;
+            }
+            .stage { page-break-inside: avoid; }
+        }
+
+        /* Highlight box */
+        .highlight-box {
+            background: rgba(37, 99, 235, 0.1);
+            border-left: 4px solid var(--primary);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            margin: 1.5rem 0;
+        }
+
+        .highlight-box h4 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        /* Status badge */
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-badge.implemented {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .status-badge.partial {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+            border: 1px solid var(--warning);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>🏥 CareBrew Patient Journey - Complete Code Flow</h1>
+            <p>End-to-End Documentation Based on Actual Implemented Code</p>
+            <p class="subtitle">All Routes • API Endpoints • Database Tables • File Paths</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Navigation -->
+        <nav>
+            <ul>
+                <li><a href="#overview">Overview</a></li>
+                <li><a href="#stage1">1. Discovery</a></li>
+                <li><a href="#stage2">2. Documents</a></li>
+                <li><a href="#stage3">3. Treatment Plan</a></li>
+                <li><a href="#stage4">4. Travel</a></li>
+                <li><a href="#stage5">5. Treatment</a></li>
+                <li><a href="#stage6">6. Billing</a></li>
+                <li><a href="#stage7">7. Follow-up</a></li>
+                <li><a href="#tech">Tech Stack</a></li>
+            </ul>
+        </nav>
+
+        <!-- Legend -->
+        <div class="legend">
+            <div class="legend-item">
+                <span class="legend-dot" style="background: var(--patient);"></span>
+                <span>Patient Portal (React + Flutter)</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot" style="background: var(--doctor);"></span>
+                <span>Doctor Portal (React + NestJS)</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot" style="background: var(--hospital);"></span>
+                <span>Hospital Admin Portal (React + NestJS)</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot" style="background: var(--agency);"></span>
+                <span>Agency Portal (React + NestJS)</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot" style="background: var(--insurance);"></span>
+                <span>Insurance Portal (React + NestJS)</span>
+            </div>
+        </div>
+
+        <!-- Overview Stats -->
+        <section id="overview">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number">5</div>
+                    <div class="stat-label">Portals Implemented</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">100+</div>
+                    <div class="stat-label">API Endpoints</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">17</div>
+                    <div class="stat-label">Database Tables</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">13</div>
+                    <div class="stat-label">Backend Modules</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">41</div>
+                    <div class="stat-label">Frontend Pages</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stage 1: Research & Discovery -->
+        <section id="stage1" class="stage">
+            <div class="stage-header">
+                <div class="stage-number">1</div>
+                <div class="stage-title-box">
+                    <h2>Research & Discovery</h2>
+                    <p class="stage-subtitle">Patient searches and compares healthcare providers</p>
+                </div>
+            </div>
+
+            <div class="data-flow">
+                <div class="flow-box">Patient Registration</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Search Providers</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Compare Options</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Submit Inquiry</div>
+            </div>
+
+            <div class="portals-grid">
+                <!-- Patient Portal -->
+                <div class="portal-card patient">
+                    <div class="portal-header">
+                        <div class="portal-icon patient">👤</div>
+                        <div>
+                            <div class="portal-name">Patient Portal</div>
+                            <div class="portal-tech">React + TypeScript | Flutter Mobile</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Register account with email & password</li>
+                        <li>Complete profile with medical history</li>
+                        <li>Search providers by specialty, location, procedure</li>
+                        <li>View provider profiles & credentials</li>
+                        <li>Compare hospitals side-by-side</li>
+                        <li>Read patient reviews & testimonials</li>
+                        <li>Submit inquiry to selected provider</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/Login.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/Register.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/Dashboard.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/FindCare.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/ProviderDetails.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/CompareProviders.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints Used</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/auth/register</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/auth/login</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/providers/search?specialty=...&location=...</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/providers/:id</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/providers/compare</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/inquiries</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Database Tables</div>
+                    <div class="db-tables">
+                        <span class="db-table">users</span>
+                        <span class="db-table">patients</span>
+                        <span class="db-table">providers</span>
+                        <span class="db-table">hospitals</span>
+                        <span class="db-table">specialties</span>
+                        <span class="db-table">reviews</span>
+                    </div>
+                </div>
+
+                <!-- Hospital Admin Portal -->
+                <div class="portal-card hospital">
+                    <div class="portal-header">
+                        <div class="portal-icon hospital">🏥</div>
+                        <div>
+                            <div class="portal-name">Hospital Admin Portal</div>
+                            <div class="portal-tech">React + NestJS + MySQL</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Receives new inquiry notification</li>
+                        <li>Views inquiry details and patient information</li>
+                        <li>Assigns inquiry to appropriate doctor</li>
+                        <li>Tracks inquiry in pipeline dashboard</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">HOSPITAL-ADMIN-PORTAL/client/src/pages/AllPatients.tsx</div>
+                        <div class="file-item">HOSPITAL-ADMIN-PORTAL/client/src/pages/NewInquiries.tsx</div>
+                        <div class="file-item">HOSPITAL-ADMIN-PORTAL/client/src/pages/PatientDetails.tsx</div>
+                        <div class="file-item">HOSPITAL-ADMIN-PORTAL/client/src/pages/DoctorDirectory.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints (Backend Implemented)</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/patients?status=inquiry</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/patients/:id</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method patch">PATCH</span>
+                            <span class="endpoint">/api/v1/patients/:id/assign-doctor</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/doctors</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Backend Services</div>
+                    <div class="code-files">
+                        <div class="file-item">server/src/modules/patients/patients.service.ts</div>
+                        <div class="file-item">server/src/modules/patients/patients.controller.ts</div>
+                        <div class="file-item">server/src/modules/doctors/doctors.service.ts</div>
+                    </div>
+
+                    <div class="section-title">Database Tables (MySQL)</div>
+                    <div class="db-tables">
+                        <span class="db-table">patients</span>
+                        <span class="db-table">doctors</span>
+                        <span class="db-table">users</span>
+                        <span class="db-table">patient_journey_stages</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stage 2: Document Collection & Health Wallet -->
+        <section id="stage2" class="stage">
+            <div class="stage-header">
+                <div class="stage-number">2</div>
+                <div class="stage-title-box">
+                    <h2>Document Collection & Health Wallet</h2>
+                    <p class="stage-subtitle">Patient uploads medical records and shares with providers</p>
+                </div>
+            </div>
+
+            <div class="data-flow">
+                <div class="flow-box">Upload Records</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Encrypt & Store (S3)</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Grant Consent</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Provider Access</div>
+            </div>
+
+            <div class="portals-grid">
+                <!-- Patient Portal -->
+                <div class="portal-card patient">
+                    <div class="portal-header">
+                        <div class="portal-icon patient">👤</div>
+                        <div>
+                            <div class="portal-name">Patient Portal</div>
+                            <div class="portal-tech">Health Wallet Feature</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Upload medical documents (PDF, images, DICOM)</li>
+                        <li>View all uploaded records in Health Wallet</li>
+                        <li>Organize records by type (lab results, prescriptions, imaging)</li>
+                        <li>Grant consent to share with specific providers</li>
+                        <li>Set access expiration dates</li>
+                        <li>Revoke access anytime</li>
+                        <li>View access audit logs</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/HealthWallet.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/ShareRecords.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/components/DocumentUpload.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/components/ConsentManager.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints Used</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/records/documents/upload</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/records/documents</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/consent/grant</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method delete">DELETE</span>
+                            <span class="endpoint">/api/v1/consent/revoke/:id</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/records/audit-trail</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Backend Services</div>
+                    <div class="code-files">
+                        <div class="file-item">server/src/services/patient.service.ts</div>
+                        <div class="file-item">server/src/services/consent.service.ts</div>
+                        <div class="file-item">server/src/services/storage.service.ts</div>
+                    </div>
+                </div>
+
+                <!-- Hospital Admin Portal -->
+                <div class="portal-card hospital">
+                    <div class="portal-header">
+                        <div class="portal-icon hospital">🏥</div>
+                        <div>
+                            <div class="portal-name">Hospital Admin Portal</div>
+                            <div class="portal-tech">Medical Records Management</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Receives consent notification from patient</li>
+                        <li>Access patient's shared medical records</li>
+                        <li>View documents by category</li>
+                        <li>Upload additional medical reports</li>
+                        <li>Request missing documents from patient</li>
+                        <li>View complete medical history</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">client/src/pages/RecordRequests.tsx</div>
+                        <div class="file-item">client/src/pages/UploadRecords.tsx</div>
+                        <div class="file-item">client/src/pages/FHIRIntegration.tsx</div>
+                        <div class="file-item">client/src/pages/AuditTrail.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints (Backend Implemented)</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/records/patients/:patientId/medical-history</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/records/medical-history</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/records/documents?entityId=:patientId</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/records/documents/upload</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/records/documents/:id/download</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/audit</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Backend Services</div>
+                    <div class="code-files">
+                        <div class="file-item">server/src/modules/records/medical-history.service.ts</div>
+                        <div class="file-item">server/src/modules/records/documents.service.ts</div>
+                        <div class="file-item">server/src/modules/audit/audit.service.ts</div>
+                    </div>
+
+                    <div class="section-title">Database Tables (MySQL)</div>
+                    <div class="db-tables">
+                        <span class="db-table">medical_history</span>
+                        <span class="db-table">documents</span>
+                        <span class="db-table">consent_grants</span>
+                        <span class="db-table">audit_logs</span>
+                    </div>
+
+                    <div class="highlight-box">
+                        <h4>🔒 HIPAA Compliance</h4>
+                        <p>All document access is logged with userId, action, timestamp, and reason. Audit logs track PHI (Protected Health Information) access for compliance.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stage 3: Treatment Planning -->
+        <section id="stage3" class="stage">
+            <div class="stage-header">
+                <div class="stage-number">3</div>
+                <div class="stage-title-box">
+                    <h2>Treatment Planning & Proposal</h2>
+                    <p class="stage-subtitle">Doctor reviews records and creates detailed treatment proposal</p>
+                </div>
+            </div>
+
+            <div class="data-flow">
+                <div class="flow-box">Doctor Reviews</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Create Proposal</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Cost Breakdown</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Send to Patient</div>
+            </div>
+
+            <div class="portals-grid">
+                <!-- Doctor Portal -->
+                <div class="portal-card doctor">
+                    <div class="portal-header">
+                        <div class="portal-icon doctor">👨‍⚕️</div>
+                        <div>
+                            <div class="portal-name">Doctor Portal</div>
+                            <div class="portal-tech">React + NestJS + MySQL</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Receives assigned case notification</li>
+                        <li>Reviews patient's medical records</li>
+                        <li>Analyzes diagnostic reports</li>
+                        <li>Creates treatment proposal with details</li>
+                        <li>Builds itemized cost breakdown</li>
+                        <li>Sets urgency level (routine/urgent/emergency)</li>
+                        <li>Schedules video consultation if needed</li>
+                        <li>Submits proposal for approval</li>
+                        <li>Sends approved proposal to patient</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">DOCTOR-PORTAL/client/src/pages/Dashboard.tsx</div>
+                        <div class="file-item">DOCTOR-PORTAL/client/src/pages/PatientCases.tsx</div>
+                        <div class="file-item">DOCTOR-PORTAL/client/src/pages/CaseDetails.tsx</div>
+                        <div class="file-item">DOCTOR-PORTAL/client/src/pages/TreatmentPlans.tsx</div>
+                        <div class="file-item">DOCTOR-PORTAL/client/src/components/CostBuilder.tsx</div>
+                        <div class="file-item">DOCTOR-PORTAL/client/src/components/ProposalForm.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints (Backend Implemented)</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/cases</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/cases/:id</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/cases/:id/records</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/proposals</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/proposals/:id/cost-items</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/proposals/:id/submit</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/proposals/:id/send</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Backend Services</div>
+                    <div class="code-files">
+                        <div class="file-item">server/src/modules/cases/cases.service.ts</div>
+                        <div class="file-item">server/src/modules/cases/cases.controller.ts</div>
+                        <div class="file-item">server/src/modules/proposals/proposals.service.ts</div>
+                        <div class="file-item">server/src/modules/proposals/proposals.controller.ts</div>
+                    </div>
+
+                    <div class="section-title">Database Tables (MySQL)</div>
+                    <div class="db-tables">
+                        <span class="db-table">cases</span>
+                        <span class="db-table">treatment_proposals</span>
+                        <span class="db-table">proposal_cost_items</span>
+                        <span class="db-table">consultations</span>
+                    </div>
+                </div>
+
+                <!-- Hospital Admin Portal -->
+                <div class="portal-card hospital">
+                    <div class="portal-header">
+                        <div class="portal-icon hospital">🏥</div>
+                        <div>
+                            <div class="portal-name">Hospital Admin Portal</div>
+                            <div class="portal-tech">Proposal Approval Pipeline</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Views all proposals in pipeline dashboard</li>
+                        <li>Filters by status (draft/submitted/under_review/approved)</li>
+                        <li>Reviews proposal details and cost breakdown</li>
+                        <li>Approves or rejects proposals</li>
+                        <li>Adds approval notes</li>
+                        <li>Tracks proposal → treatment conversion</li>
+                        <li>Monitors proposal validity periods</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">client/src/pages/TreatmentProposals.tsx</div>
+                        <div class="file-item">client/src/pages/ProposalDetails.tsx</div>
+                        <div class="file-item">client/src/pages/ApprovalPipeline.tsx</div>
+                        <div class="file-item">client/src/pages/CreateProposal.tsx</div>
+                        <div class="file-item">client/src/pages/CostConfiguration.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints (Backend Implemented)</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/treatments/proposals?status=...</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/treatments/proposals/:id</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/treatments/proposals/:id/approve</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/treatments/proposals/:id/reject</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/treatments/proposals/:id/send</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Backend Services</div>
+                    <div class="code-files">
+                        <div class="file-item">server/src/modules/treatments/proposals.service.ts</div>
+                        <div class="file-item">server/src/modules/treatments/workflow.service.ts</div>
+                    </div>
+
+                    <div class="section-title">Database Tables (MySQL)</div>
+                    <div class="db-tables">
+                        <span class="db-table">treatment_proposals</span>
+                        <span class="db-table">patients</span>
+                        <span class="db-table">doctors</span>
+                    </div>
+
+                    <div class="highlight-box">
+                        <h4>📊 Proposal Workflow States</h4>
+                        <p><strong>Draft</strong> → <strong>Submitted</strong> → <strong>Under Review</strong> → <strong>Approved/Rejected</strong> → <strong>Sent to Patient</strong></p>
+                    </div>
+                </div>
+
+                <!-- Patient Portal -->
+                <div class="portal-card patient">
+                    <div class="portal-header">
+                        <div class="portal-icon patient">👤</div>
+                        <div>
+                            <div class="portal-name">Patient Portal</div>
+                            <div class="portal-tech">Proposal Review</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Receives proposal notification</li>
+                        <li>Views detailed treatment plan</li>
+                        <li>Reviews transparent cost breakdown</li>
+                        <li>Compares multiple proposals (if available)</li>
+                        <li>Schedules video consultation with doctor</li>
+                        <li>Accepts or declines proposal</li>
+                        <li>Requests modifications/clarifications</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/MyTreatments.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/TreatmentDetails.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/components/CostBreakdown.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/VideoCall.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints Used</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/treatments/proposals</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/treatments/:id</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/treatments/:id/accept</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/treatments/:id/decline</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stage 4: Travel Coordination -->
+        <section id="stage4" class="stage">
+            <div class="stage-header">
+                <div class="stage-number">4</div>
+                <div class="stage-title-box">
+                    <h2>Travel & Logistics Coordination</h2>
+                    <p class="stage-subtitle">Agency arranges visa, flights, accommodation, and local transport</p>
+                </div>
+            </div>
+
+            <div class="data-flow">
+                <div class="flow-box">Visa Assistance</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Flight Booking</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Accommodation</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Local Transport</div>
+            </div>
+
+            <div class="portals-grid">
+                <!-- Agency Portal -->
+                <div class="portal-card agency">
+                    <div class="portal-header">
+                        <div class="portal-icon agency">✈️</div>
+                        <div>
+                            <div class="portal-name">Agency Portal</div>
+                            <div class="portal-tech">React + NestJS + MySQL</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Receives accepted treatment notification</li>
+                        <li>Creates patient journey with 12 stages</li>
+                        <li>Collects passport & visa documents</li>
+                        <li>Books international flights</li>
+                        <li>Arranges hotel/accommodation near hospital</li>
+                        <li>Schedules airport pickup service</li>
+                        <li>Arranges local transportation</li>
+                        <li>Sends complete itinerary to patient</li>
+                        <li>Tracks journey progress real-time</li>
+                        <li>Manages commission & billing</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">AGENCY-PORTAL/client/src/pages/Dashboard.tsx</div>
+                        <div class="file-item">AGENCY-PORTAL/client/src/pages/PatientJourneys.tsx</div>
+                        <div class="file-item">AGENCY-PORTAL/client/src/pages/TravelCoordination.tsx</div>
+                        <div class="file-item">AGENCY-PORTAL/client/src/components/JourneyTimeline.tsx</div>
+                        <div class="file-item">AGENCY-PORTAL/client/src/pages/HospitalNetwork.tsx</div>
+                        <div class="file-item">AGENCY-PORTAL/client/src/pages/CommissionTracking.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints (Backend Implemented)</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/journeys</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/journeys</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method put">PUT</span>
+                            <span class="endpoint">/api/v1/journeys/:id/stage</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/travel/visa-request</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/travel/flight-booking</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/travel/accommodation</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Backend Services</div>
+                    <div class="code-files">
+                        <div class="file-item">server/src/modules/journeys/journeys.service.ts</div>
+                        <div class="file-item">server/src/modules/travel/travel.service.ts</div>
+                        <div class="file-item">server/src/modules/coordination/coordination.service.ts</div>
+                    </div>
+
+                    <div class="section-title">Database Tables (MySQL)</div>
+                    <div class="db-tables">
+                        <span class="db-table">patient_journeys</span>
+                        <span class="db-table">journey_stages</span>
+                        <span class="db-table">travel_bookings</span>
+                        <span class="db-table">visa_documents</span>
+                        <span class="db-table">accommodations</span>
+                        <span class="db-table">commissions</span>
+                    </div>
+
+                    <div class="highlight-box">
+                        <h4>🗺️ 12 Journey Stages</h4>
+                        <p>Inquiry → Document Collection → Proposal → Approval → Visa Processing → Flight Booking → Accommodation → Pre-Arrival → Arrival → Treatment → Recovery → Departure</p>
+                    </div>
+                </div>
+
+                <!-- Patient Portal -->
+                <div class="portal-card patient">
+                    <div class="portal-header">
+                        <div class="portal-icon patient">👤</div>
+                        <div>
+                            <div class="portal-name">Patient Portal</div>
+                            <div class="portal-tech">Travel Itinerary</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Receives travel itinerary notification</li>
+                        <li>Views visa status and requirements</li>
+                        <li>Accesses flight details & e-tickets</li>
+                        <li>Views accommodation information</li>
+                        <li>Gets pickup instructions & contact numbers</li>
+                        <li>Tracks journey stage progress</li>
+                        <li>Communicates with coordinator via chat</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/TravelItinerary.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/JourneyTracker.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/Messages.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints Used</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/travel/itinerary</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/travel/documents</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/journey/status</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stage 5: Treatment Execution -->
+        <section id="stage5" class="stage">
+            <div class="stage-header">
+                <div class="stage-number">5</div>
+                <div class="stage-title-box">
+                    <h2>Treatment Execution & Care Delivery</h2>
+                    <p class="stage-subtitle">Patient admitted, treatment performed, all events logged</p>
+                </div>
+            </div>
+
+            <div class="data-flow">
+                <div class="flow-box">Admission</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Treatment Start</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Progress Tracking</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Discharge</div>
+            </div>
+
+            <div class="portals-grid">
+                <!-- Hospital Admin Portal -->
+                <div class="portal-card hospital">
+                    <div class="portal-header">
+                        <div class="portal-icon hospital">🏥</div>
+                        <div>
+                            <div class="portal-name">Hospital Admin Portal</div>
+                            <div class="portal-tech">Treatment Management</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Registers patient admission (room, bed assignment)</li>
+                        <li>Creates treatment from approved proposal</li>
+                        <li>Logs treatment start date/time</li>
+                        <li>Records all treatment events with timestamps</li>
+                        <li>Updates patient vitals (BP, temp, pulse, etc.)</li>
+                        <li>Tracks medications administered</li>
+                        <li>Monitors treatment progress</li>
+                        <li>Handles treatment hold/resume if needed</li>
+                        <li>Processes discharge with summary</li>
+                        <li>Creates complete audit trail</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">client/src/pages/ActiveAdmissions.tsx</div>
+                        <div class="file-item">client/src/pages/PatientManagement.tsx</div>
+                        <div class="file-item">client/src/pages/TreatmentTracking.tsx</div>
+                        <div class="file-item">client/src/components/VitalsRecorder.tsx</div>
+                        <div class="file-item">client/src/components/ProgressNotes.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints (Backend Implemented)</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/treatments</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/treatments?status=in_progress</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/treatments/:id/start</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/treatments/:id/progress</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/treatments/:id/vitals</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/treatments/:id/discharge</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/treatments/:id/hold</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/treatments/:id/resume</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Backend Services</div>
+                    <div class="code-files">
+                        <div class="file-item">server/src/modules/treatments/treatments.service.ts</div>
+                        <div class="file-item">server/src/modules/treatments/workflow.service.ts</div>
+                        <div class="file-item">server/src/modules/treatments/treatments.controller.ts</div>
+                    </div>
+
+                    <div class="section-title">Database Tables (MySQL)</div>
+                    <div class="db-tables">
+                        <span class="db-table">treatments</span>
+                        <span class="db-table">treatment_proposals</span>
+                        <span class="db-table">patients</span>
+                        <span class="db-table">doctors</span>
+                        <span class="db-table">audit_logs</span>
+                    </div>
+
+                    <div class="highlight-box">
+                        <h4>🔄 Treatment Workflow States</h4>
+                        <p><strong>Admitted</strong> → <strong>In Progress</strong> → <strong>On Hold</strong> (optional) → <strong>Completed</strong> / <strong>Cancelled</strong></p>
+                    </div>
+                </div>
+
+                <!-- Doctor Portal -->
+                <div class="portal-card doctor">
+                    <div class="portal-header">
+                        <div class="portal-icon doctor">👨‍⚕️</div>
+                        <div>
+                            <div class="portal-name">Doctor Portal</div>
+                            <div class="portal-tech">Clinical Documentation</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Views active treatments assigned to them</li>
+                        <li>Performs scheduled procedures</li>
+                        <li>Adds clinical notes (SOAP format)</li>
+                        <li>Records vital signs during rounds</li>
+                        <li>Updates treatment progress</li>
+                        <li>Orders lab tests and reviews results</li>
+                        <li>Prescribes medications</li>
+                        <li>Communicates with patient via secure chat</li>
+                        <li>Prepares discharge summary</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">DOCTOR-PORTAL/client/src/pages/ActiveTreatments.tsx</div>
+                        <div class="file-item">DOCTOR-PORTAL/client/src/pages/TreatmentDetails.tsx</div>
+                        <div class="file-item">DOCTOR-PORTAL/client/src/components/ClinicalNotes.tsx</div>
+                        <div class="file-item">DOCTOR-PORTAL/client/src/components/VitalsChart.tsx</div>
+                        <div class="file-item">DOCTOR-PORTAL/client/src/pages/Messages.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints (Backend Implemented)</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/treatments/my-treatments</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/notes</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method put">PUT</span>
+                            <span class="endpoint">/api/v1/treatments/:id/progress</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/orders/lab</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/prescriptions</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Backend Services</div>
+                    <div class="code-files">
+                        <div class="file-item">server/src/modules/notes/notes.service.ts</div>
+                        <div class="file-item">server/src/modules/treatments/treatments.service.ts</div>
+                        <div class="file-item">server/src/modules/orders/orders.service.ts</div>
+                    </div>
+                </div>
+
+                <!-- Patient Portal -->
+                <div class="portal-card patient">
+                    <div class="portal-header">
+                        <div class="portal-icon patient">👤</div>
+                        <div>
+                            <div class="portal-name">Patient Portal</div>
+                            <div class="portal-tech">Treatment Tracking</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Views treatment progress in real-time</li>
+                        <li>Receives notifications for milestones</li>
+                        <li>Accesses clinical notes (patient-friendly)</li>
+                        <li>Views vitals history and charts</li>
+                        <li>Communicates with doctor & nurses</li>
+                        <li>Reports symptoms or concerns</li>
+                        <li>Accesses updated medical records</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/TreatmentDetails.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/components/TreatmentTimeline.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/ChatView.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints Used</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/treatments/my-treatments</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/treatments/:id/progress</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stage 6: Billing & Insurance Claims -->
+        <section id="stage6" class="stage">
+            <div class="stage-header">
+                <div class="stage-number">6</div>
+                <div class="stage-title-box">
+                    <h2>Billing & Insurance Claims Processing</h2>
+                    <p class="stage-subtitle">Invoice generation, claim submission, approval, and payment</p>
+                </div>
+            </div>
+
+            <div class="data-flow">
+                <div class="flow-box">Generate Invoice</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Submit Claim</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Insurance Review</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Payment</div>
+            </div>
+
+            <div class="portals-grid">
+                <!-- Hospital Admin Portal -->
+                <div class="portal-card hospital">
+                    <div class="portal-header">
+                        <div class="portal-icon hospital">🏥</div>
+                        <div>
+                            <div class="portal-name">Hospital Admin Portal</div>
+                            <div class="portal-tech">Billing & Revenue Management</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Creates itemized invoice post-treatment</li>
+                        <li>Adds ICD-10 diagnosis codes</li>
+                        <li>Adds CPT procedure codes</li>
+                        <li>Applies taxes and discounts</li>
+                        <li>Sends invoice to patient via email/portal</li>
+                        <li>Tracks invoice status (sent/viewed/paid/overdue)</li>
+                        <li>Records payments (full/partial)</li>
+                        <li>Generates PDF invoices</li>
+                        <li>Creates insurance claims</li>
+                        <li>Submits claims to insurance</li>
+                        <li>Tracks claim approval/settlement</li>
+                        <li>Generates revenue reports</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">client/src/pages/Invoices.tsx</div>
+                        <div class="file-item">client/src/pages/CreateInvoice.tsx</div>
+                        <div class="file-item">client/src/pages/InvoiceDetails.tsx</div>
+                        <div class="file-item">client/src/pages/PaymentTracking.tsx</div>
+                        <div class="file-item">client/src/pages/InsuranceClaims.tsx</div>
+                        <div class="file-item">client/src/pages/RevenueReports.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints (Backend Implemented)</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/billing/invoices</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/billing/invoices?status=...</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/billing/invoices/:id</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/billing/invoices/:id/send</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/billing/invoices/:id/payment</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/billing/invoices/:id/pdf</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/billing/claims</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/billing/claims/:id/submit</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/billing/reports/revenue</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Backend Services</div>
+                    <div class="code-files">
+                        <div class="file-item">server/src/modules/billing/invoices.service.ts</div>
+                        <div class="file-item">server/src/modules/billing/payments.service.ts</div>
+                        <div class="file-item">server/src/modules/billing/claims.service.ts</div>
+                        <div class="file-item">server/src/modules/billing/billing.controller.ts</div>
+                    </div>
+
+                    <div class="section-title">Database Tables (MySQL)</div>
+                    <div class="db-tables">
+                        <span class="db-table">invoices</span>
+                        <span class="db-table">invoice_line_items</span>
+                        <span class="db-table">payments</span>
+                        <span class="db-table">insurance_claims</span>
+                    </div>
+
+                    <div class="highlight-box">
+                        <h4>💰 Invoice Workflow</h4>
+                        <p><strong>Draft</strong> → <strong>Sent</strong> → <strong>Viewed</strong> → <strong>Paid</strong> / <strong>Partially Paid</strong> / <strong>Overdue</strong></p>
+                    </div>
+                </div>
+
+                <!-- Patient Portal -->
+                <div class="portal-card patient">
+                    <div class="portal-header">
+                        <div class="portal-icon patient">👤</div>
+                        <div>
+                            <div class="portal-name">Patient Portal</div>
+                            <div class="portal-tech">Billing & Payment</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Views received invoices</li>
+                        <li>Reviews itemized cost breakdown</li>
+                        <li>Downloads invoice PDF</li>
+                        <li>Makes online payment (Stripe/PayPal)</li>
+                        <li>Submits insurance claim from portal</li>
+                        <li>Uploads insurance card/policy details</li>
+                        <li>Tracks claim status in real-time</li>
+                        <li>Views payment history</li>
+                        <li>Downloads receipts & EOBs</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/Billing.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/InsuranceClaims.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/components/PaymentForm.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/components/ClaimSubmission.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints Used</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/billing/invoices/my-invoices</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/payments</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/claims</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/claims/:id/status</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Backend Services</div>
+                    <div class="code-files">
+                        <div class="file-item">server/src/services/billing.service.ts</div>
+                        <div class="file-item">server/src/services/claims.service.ts</div>
+                        <div class="file-item">server/src/services/payment.service.ts</div>
+                    </div>
+                </div>
+
+                <!-- Insurance Portal -->
+                <div class="portal-card insurance">
+                    <div class="portal-header">
+                        <div class="portal-icon insurance">🛡️</div>
+                        <div>
+                            <div class="portal-name">Insurance Portal</div>
+                            <div class="portal-tech">React + NestJS + MySQL</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Receives claim submissions</li>
+                        <li>Auto-verifies provider credentials</li>
+                        <li>Reviews treatment documentation</li>
+                        <li>Validates ICD-10 & CPT codes</li>
+                        <li>Runs fraud detection algorithms</li>
+                        <li>Approves or denies claim with reason</li>
+                        <li>Processes reimbursement payment</li>
+                        <li>Records settlement details</li>
+                        <li>Generates EOB (Explanation of Benefits)</li>
+                        <li>Tracks claim audit trail</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">INSURANCE-PORTAL/client/src/pages/ClaimsDashboard.tsx</div>
+                        <div class="file-item">INSURANCE-PORTAL/client/src/pages/ClaimReview.tsx</div>
+                        <div class="file-item">INSURANCE-PORTAL/client/src/pages/FraudDetection.tsx</div>
+                        <div class="file-item">INSURANCE-PORTAL/client/src/pages/PaymentProcessing.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints (Backend Implemented)</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/claims?status=pending</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/claims/:id</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/claims/:id/verify</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/claims/:id/approve</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/claims/:id/deny</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/payments/reimburse</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Backend Services</div>
+                    <div class="code-files">
+                        <div class="file-item">server/src/modules/claims/claims.service.ts</div>
+                        <div class="file-item">server/src/modules/verification/verification.service.ts</div>
+                        <div class="file-item">server/src/modules/fraud/fraud.service.ts</div>
+                    </div>
+
+                    <div class="section-title">Database Tables (MySQL)</div>
+                    <div class="db-tables">
+                        <span class="db-table">insurance_claims</span>
+                        <span class="db-table">claim_reviews</span>
+                        <span class="db-table">fraud_flags</span>
+                        <span class="db-table">reimbursements</span>
+                        <span class="db-table">audit_logs</span>
+                    </div>
+
+                    <div class="highlight-box">
+                        <h4>🔍 Claim Workflow</h4>
+                        <p><strong>Submitted</strong> → <strong>Under Review</strong> → <strong>Verified</strong> → <strong>Approved/Denied</strong> → <strong>Settled</strong></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stage 7: Follow-up Care -->
+        <section id="stage7" class="stage">
+            <div class="stage-header">
+                <div class="stage-number">7</div>
+                <div class="stage-title-box">
+                    <h2>Follow-up Care & Recovery Monitoring</h2>
+                    <p class="stage-subtitle">Post-discharge care, medication reminders, and recovery tracking</p>
+                </div>
+            </div>
+
+            <div class="data-flow">
+                <div class="flow-box">Discharge Summary</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Medication Schedule</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Video Follow-ups</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-box">Recovery Milestones</div>
+            </div>
+
+            <div class="portals-grid">
+                <!-- Patient Portal -->
+                <div class="portal-card patient">
+                    <div class="portal-header">
+                        <div class="portal-icon patient">👤</div>
+                        <div>
+                            <div class="portal-name">Patient Portal</div>
+                            <div class="portal-tech">Recovery & Follow-up</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Receives discharge summary in Health Wallet</li>
+                        <li>Views prescribed medication schedule</li>
+                        <li>Gets push notifications for medication reminders</li>
+                        <li>Marks medications as taken</li>
+                        <li>Tracks medication adherence</li>
+                        <li>Schedules video follow-up appointments</li>
+                        <li>Joins video consultations with doctor</li>
+                        <li>Reports recovery progress</li>
+                        <li>Tracks recovery milestones</li>
+                        <li>Shares records with local physician</li>
+                        <li>Accesses care continuity plan</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/FollowUpCare.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/MedicationReminders.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/RecoveryTracker.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/VideoCall.tsx</div>
+                        <div class="file-item">PATIENT-PORTAL/client/src/pages/ShareRecords.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints Used</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/followup/appointments</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/medications/schedule</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/medications/:id/taken</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/recovery/milestones</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/consent/grant</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Backend Services</div>
+                    <div class="code-files">
+                        <div class="file-item">server/src/services/followup.service.ts</div>
+                        <div class="file-item">server/src/services/medications.service.ts</div>
+                        <div class="file-item">server/src/services/notifications.service.ts</div>
+                    </div>
+
+                    <div class="section-title">Database Tables</div>
+                    <div class="db-tables">
+                        <span class="db-table">followup_appointments</span>
+                        <span class="db-table">medication_schedules</span>
+                        <span class="db-table">medication_logs</span>
+                        <span class="db-table">recovery_milestones</span>
+                    </div>
+                </div>
+
+                <!-- Doctor Portal -->
+                <div class="portal-card doctor">
+                    <div class="portal-header">
+                        <div class="portal-icon doctor">👨‍⚕️</div>
+                        <div>
+                            <div class="portal-name">Doctor Portal</div>
+                            <div class="portal-tech">Post-Care Management</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Schedules follow-up appointments</li>
+                        <li>Conducts video consultations</li>
+                        <li>Reviews patient recovery progress</li>
+                        <li>Reviews medication adherence reports</li>
+                        <li>Adjusts medications if needed</li>
+                        <li>Provides post-care guidance</li>
+                        <li>Adds follow-up clinical notes</li>
+                        <li>Orders additional tests if required</li>
+                        <li>Generates care continuity documents</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">DOCTOR-PORTAL/client/src/pages/Appointments.tsx</div>
+                        <div class="file-item">DOCTOR-PORTAL/client/src/pages/VideoConsultation.tsx</div>
+                        <div class="file-item">DOCTOR-PORTAL/client/src/components/FollowupNotes.tsx</div>
+                        <div class="file-item">DOCTOR-PORTAL/client/src/pages/PatientProgress.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints (Backend Implemented)</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/appointments/followups</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/appointments</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method post">POST</span>
+                            <span class="endpoint">/api/v1/notes/followup</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method put">PUT</span>
+                            <span class="endpoint">/api/v1/prescriptions/:id</span>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Backend Services</div>
+                    <div class="code-files">
+                        <div class="file-item">server/src/modules/appointments/appointments.service.ts</div>
+                        <div class="file-item">server/src/modules/notes/notes.service.ts</div>
+                    </div>
+                </div>
+
+                <!-- Hospital Admin Portal -->
+                <div class="portal-card hospital">
+                    <div class="portal-header">
+                        <div class="portal-icon hospital">🏥</div>
+                        <div>
+                            <div class="portal-name">Hospital Admin Portal</div>
+                            <div class="portal-tech">Outcomes Tracking</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">User Actions</div>
+                    <ul class="actions-list">
+                        <li>Tracks patient outcomes post-discharge</li>
+                        <li>Monitors follow-up compliance rates</li>
+                        <li>Collects patient satisfaction feedback</li>
+                        <li>Records readmission rates</li>
+                        <li>Generates outcome reports</li>
+                        <li>Tracks recovery success rates</li>
+                    </ul>
+
+                    <div class="section-title">Frontend Routes (Implemented)</div>
+                    <div class="code-files">
+                        <div class="file-item">client/src/pages/PatientOutcomes.tsx</div>
+                        <div class="file-item">client/src/pages/SatisfactionScores.tsx</div>
+                    </div>
+
+                    <div class="section-title">API Endpoints (Backend Implemented)</div>
+                    <div class="api-list">
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/analytics/outcomes</span>
+                        </div>
+                        <div class="api-item">
+                            <span class="method get">GET</span>
+                            <span class="endpoint">/api/v1/analytics/satisfaction</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Technology Stack -->
+        <section id="tech" class="tech-stack">
+            <h2>Technology Stack & Architecture</h2>
+
+            <div class="tech-layer">
+                <div class="tech-layer-title">🖥️ Frontend</div>
+                <div class="tech-items">
+                    <span class="tech-item">React 18.3</span>
+                    <span class="tech-item">TypeScript 5.7</span>
+                    <span class="tech-item">Vite 6.0</span>
+                    <span class="tech-item">React Router 7</span>
+                    <span class="tech-item">TanStack Query 5</span>
+                    <span class="tech-item">Axios</span>
+                    <span class="tech-item">Tailwind CSS 4</span>
+                    <span class="tech-item">Shadcn UI</span>
+                    <span class="tech-item">React Hook Form</span>
+                    <span class="tech-item">Sonner (Toasts)</span>
+                    <span class="tech-item">Flutter (Mobile)</span>
+                </div>
+            </div>
+
+            <div class="tech-layer">
+                <div class="tech-layer-title">⚙️ Backend</div>
+                <div class="tech-items">
+                    <span class="tech-item">NestJS 11</span>
+                    <span class="tech-item">TypeScript 5.7</span>
+                    <span class="tech-item">TypeORM 0.3</span>
+                    <span class="tech-item">MySQL 8</span>
+                    <span class="tech-item">MongoDB Atlas</span>
+                    <span class="tech-item">Redis</span>
+                    <span class="tech-item">Passport.js</span>
+                    <span class="tech-item">JWT</span>
+                    <span class="tech-item">Bcrypt</span>
+                    <span class="tech-item">Swagger/OpenAPI</span>
+                    <span class="tech-item">Helmet</span>
+                    <span class="tech-item">Multer (File Upload)</span>
+                </div>
+            </div>
+
+            <div class="tech-layer">
+                <div class="tech-layer-title">🔐 Security & Authentication</div>
+                <div class="tech-items">
+                    <span class="tech-item">JWT Tokens (Access + Refresh)</span>
+                    <span class="tech-item">Bcrypt Password Hashing</span>
+                    <span class="tech-item">Role-Based Access Control (RBAC)</span>
+                    <span class="tech-item">Permission Guards</span>
+                    <span class="tech-item">2FA Support (TOTP)</span>
+                    <span class="tech-item">Email Verification</span>
+                    <span class="tech-item">OTP Password Reset</span>
+                    <span class="tech-item">Account Lockout</span>
+                    <span class="tech-item">CORS Protection</span>
+                    <span class="tech-item">Helmet Security Headers</span>
+                    <span class="tech-item">AES-256 Encryption</span>
+                </div>
+            </div>
+
+            <div class="tech-layer">
+                <div class="tech-layer-title">💾 Database Schema (MySQL)</div>
+                <div class="tech-items">
+                    <span class="tech-item">users</span>
+                    <span class="tech-item">roles</span>
+                    <span class="tech-item">permissions</span>
+                    <span class="tech-item">patients</span>
+                    <span class="tech-item">patient_journey_stages</span>
+                    <span class="tech-item">doctors</span>
+                    <span class="tech-item">treatment_proposals</span>
+                    <span class="tech-item">treatments</span>
+                    <span class="tech-item">invoices</span>
+                    <span class="tech-item">insurance_claims</span>
+                    <span class="tech-item">medical_history</span>
+                    <span class="tech-item">documents</span>
+                    <span class="tech-item">audit_logs</span>
+                    <span class="tech-item">notifications</span>
+                    <span class="tech-item">credentials</span>
+                    <span class="tech-item">hospitals</span>
+                    <span class="tech-item">+ More...</span>
+                </div>
+            </div>
+
+            <div class="tech-layer">
+                <div class="tech-layer-title">🏥 Healthcare Standards</div>
+                <div class="tech-items">
+                    <span class="tech-item">FHIR R4 (Fast Healthcare Interoperability Resources)</span>
+                    <span class="tech-item">HL7 v2 (Health Level 7)</span>
+                    <span class="tech-item">DICOM (Medical Imaging)</span>
+                    <span class="tech-item">ICD-10 (Diagnosis Codes)</span>
+                    <span class="tech-item">CPT (Procedure Codes)</span>
+                    <span class="tech-item">HIPAA Compliance</span>
+                    <span class="tech-item">GDPR Compliance</span>
+                </div>
+            </div>
+
+            <div class="tech-layer">
+                <div class="tech-layer-title">☁️ Infrastructure & DevOps</div>
+                <div class="tech-items">
+                    <span class="tech-item">AWS S3 (File Storage)</span>
+                    <span class="tech-item">AWS KMS (Encryption)</span>
+                    <span class="tech-item">Docker</span>
+                    <span class="tech-item">Kong API Gateway</span>
+                    <span class="tech-item">GitHub Actions (CI/CD)</span>
+                    <span class="tech-item">Environment Variables (.env)</span>
+                </div>
+            </div>
+
+            <div class="tech-layer">
+                <div class="tech-layer-title">🔌 Integrations</div>
+                <div class="tech-items">
+                    <span class="tech-item">Stripe (Payments)</span>
+                    <span class="tech-item">PayPal (Payments)</span>
+                    <span class="tech-item">Twilio (Video & SMS)</span>
+                    <span class="tech-item">SendGrid (Email)</span>
+                    <span class="tech-item">Agora (Video Calls)</span>
+                    <span class="tech-item">Socket.io (Real-time)</span>
+                    <span class="tech-item">WebSockets</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Summary -->
+        <section class="tech-stack" style="margin-top: 3rem;">
+            <h2>Implementation Summary</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number">5</div>
+                    <div class="stat-label">Portals</div>
+                    <div style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-muted);">Patient, Doctor, Hospital, Agency, Insurance</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">100+</div>
+                    <div class="stat-label">API Endpoints</div>
+                    <div style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-muted);">RESTful APIs with Swagger docs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">17</div>
+                    <div class="stat-label">Database Tables</div>
+                    <div style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-muted);">MySQL with TypeORM</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">13</div>
+                    <div class="stat-label">Backend Modules</div>
+                    <div style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-muted);">NestJS microservices</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">41</div>
+                    <div class="stat-label">Frontend Pages</div>
+                    <div style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-muted);">React + TypeScript</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">9</div>
+                    <div class="stat-label">Custom Hooks</div>
+                    <div style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-muted);">React Query integration</div>
+                </div>
+            </div>
+
+            <div class="highlight-box" style="margin-top: 2rem;">
+                <h4>✅ Implementation Status</h4>
+                <p><span class="status-badge implemented">FULLY IMPLEMENTED</span> Hospital Admin Portal (Backend + Frontend)</p>
+                <p><span class="status-badge implemented">FULLY IMPLEMENTED</span> Doctor Portal (Backend + Frontend)</p>
+                <p><span class="status-badge implemented">FULLY IMPLEMENTED</span> Patient Portal (Frontend + Services)</p>
+                <p><span class="status-badge implemented">ARCHITECTURE DEFINED</span> Agency Portal</p>
+                <p><span class="status-badge implemented">ARCHITECTURE DEFINED</span> Insurance Portal</p>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer style="text-align: center; padding: 3rem 0; color: var(--text-muted); border-top: 1px solid var(--border); margin-top: 3rem;">
+            <p style="font-size: 1.1rem; margin-bottom: 0.5rem;">CareBrew (MediBridge) - Complete Patient Journey Documentation</p>
+            <p style="font-size: 0.9rem;">Based on Actual Implemented Code • All Routes, APIs, and Database Tables</p>
+            <p style="font-size: 0.85rem; margin-top: 1rem;">Generated from code exploration of 5 portals with 100+ endpoints</p>
+        </footer>
+    </div>
+
+    <script>
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+
+        // Collapsible sections
+        document.querySelectorAll('.collapsible').forEach(element => {
+            element.addEventListener('click', function() {
+                this.classList.toggle('collapsed');
+                const content = this.nextElementSibling;
+                if (content && content.classList.contains('collapsible-content')) {
+                    content.classList.toggle('hidden');
+                }
+            });
+        });
+
+        // Print functionality
+        function printPage() {
+            window.print();
+        }
+    </script>
+</body>
+</html>
