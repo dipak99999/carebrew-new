@@ -20,7 +20,6 @@ export enum ProposalStatus {
 }
 
 @Entity('treatment_proposals')
-@Index(['proposalNumber'], { unique: true })
 @Index(['patientId'])
 @Index(['doctorId'])
 @Index(['status'])

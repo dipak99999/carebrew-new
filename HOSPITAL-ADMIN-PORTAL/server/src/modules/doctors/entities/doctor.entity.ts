@@ -19,8 +19,6 @@ export enum DoctorStatus {
 }
 
 @Entity('doctors')
-@Index(['userId'], { unique: true })
-@Index(['licenseNumber'], { unique: true })
 @Index(['hospitalId'])
 @Index(['verificationStatus'])
 @Index(['status'])

@@ -1,10 +1,8 @@
-import { Entity, Column, Index, OneToMany } from 'typeorm';
+import { Entity, Column, OneToMany } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
-import { Exclude } from 'class-transformer';
 import { RolePermission } from './role-permission.entity';
 
 @Entity('roles')
-@Index(['name'], { unique: true })
 export class Role extends BaseEntity {
   @Column({ type: 'varchar', length: 50, unique: true })
   name: string;

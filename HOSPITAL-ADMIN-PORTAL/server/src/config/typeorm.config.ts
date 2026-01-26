@@ -35,7 +35,7 @@ export const typeOrmConfig = (
     // For now, use autoLoadEntities
   ],
   autoLoadEntities: true, // Automatically load entities from modules
-  synchronize: configService.get('DB_SYNCHRONIZE') === 'true',
+  synchronize: true,
   logging: configService.get('DB_LOGGING') === 'true',
   timezone: 'Z',
   charset: 'utf8mb4',

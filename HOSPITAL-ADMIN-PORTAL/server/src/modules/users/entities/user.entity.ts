@@ -1,4 +1,4 @@
-import { Entity, Column, ManyToOne, JoinColumn, Index } from 'typeorm';
+import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { Exclude } from 'class-transformer';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { Role } from '../../roles/entities/role.entity';
@@ -11,8 +11,6 @@ export enum UserStatus {
 }
 
 @Entity('users')
-@Index(['email'], { unique: true })
-@Index(['employeeId'], { unique: true })
 export class User extends BaseEntity {
   // Personal Information
   @Column({ name: 'first_name', type: 'varchar', length: 100 })

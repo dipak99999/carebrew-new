@@ -125,8 +125,8 @@ export class Document extends BaseEntity {
   isVerified: boolean;
 
   // Upload Information
-  @Column({ name: 'uploaded_by_id', type: 'uuid' })
-  uploadedById: string;
+  @Column({ name: 'uploaded_by_id', type: 'uuid', nullable: true })
+  uploadedById: string | null;
 
   @ManyToOne(() => User, { onDelete: 'SET NULL' })
   @JoinColumn({ name: 'uploaded_by_id' })

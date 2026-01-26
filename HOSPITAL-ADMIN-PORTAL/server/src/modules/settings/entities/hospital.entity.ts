@@ -1,4 +1,4 @@
-import { Entity, Column, Index } from 'typeorm';
+import { Entity, Column } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 
 export enum HospitalType {
@@ -14,8 +14,6 @@ export enum HospitalType {
 }
 
 @Entity('hospitals')
-@Index(['registrationNumber'], { unique: true })
-@Index(['email'], { unique: true })
 export class Hospital extends BaseEntity {
   // Basic Information
   @Column({ type: 'varchar', length: 255 })

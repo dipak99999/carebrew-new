@@ -1,4 +1,4 @@
-import { Entity, Column, ManyToOne, JoinColumn, Index, Generated } from 'typeorm';
+import { Entity, Column, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { User } from '../../users/entities/user.entity';
 
@@ -51,8 +51,6 @@ export enum PatientJourneyStage {
 }
 
 @Entity('patients')
-@Index(['patientNumber'], { unique: true })
-@Index(['email'], { unique: true })
 @Index(['phone'])
 @Index(['currentStage'])
 @Index(['status'])

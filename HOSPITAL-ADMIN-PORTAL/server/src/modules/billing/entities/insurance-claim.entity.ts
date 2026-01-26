@@ -38,7 +38,6 @@ export enum SubmissionMethod {
 }
 
 @Entity('insurance_claims')
-@Index(['claimNumber'], { unique: true })
 @Index(['patientId'])
 @Index(['invoiceId'])
 @Index(['treatmentId'])

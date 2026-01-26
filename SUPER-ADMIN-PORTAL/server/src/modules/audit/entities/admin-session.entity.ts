@@ -3,7 +3,6 @@ import { BaseEntity } from '../../../common/entities/base.entity';
 import { AdminUser } from '../../auth/entities/admin-user.entity';
 
 @Entity('admin_sessions')
-@Index(['sessionToken'], { unique: true })
 @Index(['adminUserId', 'isActive'])
 export class AdminSession extends BaseEntity {
   @Column({ type: 'uuid' })

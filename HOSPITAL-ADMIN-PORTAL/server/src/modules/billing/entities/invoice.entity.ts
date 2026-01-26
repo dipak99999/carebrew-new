@@ -29,7 +29,6 @@ export enum PaymentMethod {
 }
 
 @Entity('invoices')
-@Index(['invoiceNumber'], { unique: true })
 @Index(['patientId'])
 @Index(['treatmentId'])
 @Index(['status'])

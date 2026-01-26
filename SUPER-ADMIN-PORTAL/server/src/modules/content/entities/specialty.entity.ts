@@ -1,14 +1,12 @@
-import { Entity, Column, Index } from 'typeorm';
+import { Entity, Column } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 
 @Entity('specialties')
 export class Specialty extends BaseEntity {
   @Column({ length: 100, unique: true })
-  @Index()
   name: string;
 
   @Column({ length: 100, unique: true })
-  @Index()
   slug: string;
 
   @Column('text', { nullable: true })

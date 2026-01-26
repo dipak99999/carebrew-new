@@ -5,7 +5,6 @@ import { AdminRole, AdminStatus } from '../../../common/types/admin-role.enum';
 import { AuditLog } from '../../audit/entities/audit-log.entity';
 
 @Entity('admin_users')
-@Index(['email'], { unique: true })
 @Index(['role', 'status'])
 export class AdminUser extends BaseEntity {
   @Column({ length: 100 })

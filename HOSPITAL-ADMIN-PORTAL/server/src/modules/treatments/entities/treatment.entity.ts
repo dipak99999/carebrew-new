@@ -24,7 +24,6 @@ export enum TreatmentOutcome {
 }
 
 @Entity('treatments')
-@Index(['treatmentNumber'], { unique: true })
 @Index(['patientId'])
 @Index(['doctorId'])
 @Index(['status'])
