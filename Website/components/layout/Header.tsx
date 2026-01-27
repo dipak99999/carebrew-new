@@ -18,36 +18,42 @@ const portals = [
     description: "Health records & treatment",
     href: "/portals/patient-portal",
     icon: User,
+    registerUrl: "http://localhost:3000/register",
   },
   {
     name: "Doctor Portal",
     description: "Cases & consultations",
     href: "/portals/doctor-portal",
     icon: Stethoscope,
+    registerUrl: "http://localhost:8002/register",
   },
   {
     name: "Hospital Admin",
     description: "Operations & compliance",
     href: "/portals/hospital-admin-portal",
     icon: Building2,
+    registerUrl: "http://localhost:8003/register",
   },
   {
     name: "Agency Portal",
     description: "Medical tourism",
     href: "/portals/agency-portal",
     icon: Globe,
+    registerUrl: "#",
   },
   {
     name: "Insurance Portal",
     description: "Claims & processing",
     href: "/portals/insurance-portal",
     icon: Shield,
+    registerUrl: "#",
   },
   {
     name: "Super Admin",
     description: "Platform control",
     href: "/portals/super-admin-portal",
     icon: Settings,
+    registerUrl: "#",
   },
 ];
 
@@ -76,6 +82,20 @@ export function Header() {
 
   // Check if any portal is active
   const isPortalActive = portals.some(portal => pathname.startsWith(portal.href));
+
+  // Get current portal's register URL
+  const getCurrentPortalRegisterUrl = () => {
+    const currentPortal = portals.find(portal => pathname.startsWith(portal.href));
+    return currentPortal?.registerUrl || "#";
+  };
+
+  // Get current portal's name for button text
+  const getCurrentPortalName = () => {
+    const currentPortal = portals.find(portal => pathname.startsWith(portal.href));
+    if (!currentPortal) return "";
+    // Extract short name (e.g., "Patient Portal" -> "Patient", "Hospital Admin" -> "Hospital")
+    return currentPortal.name.split(" ")[0];
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -235,13 +255,14 @@ export function Header() {
           {/* Right Actions */}
           <div className="hidden lg:flex lg:items-center lg:gap-2">
             <ThemeToggle />
-            <Button variant="ghost" size="sm" className="text-foreground/70 hover:text-foreground">
-              Sign In
-            </Button>
-            <Button variant="hero" size="sm" className="shadow-md shadow-primary/20">
-              Get Started
-              <ArrowRight className="w-4 h-4 ml-1" />
-            </Button>
+            {isPortalActive && (
+              <Link href={getCurrentPortalRegisterUrl()} target="_blank">
+                <Button variant="hero" size="sm" className="shadow-md shadow-primary/20">
+                  Get Started with {getCurrentPortalName()}
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </Button>
+              </Link>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
@@ -341,14 +362,17 @@ export function Header() {
                 );
               })}
 
-              {/* CTA Buttons */}
-              <div className="pt-3 mt-3 border-t border-border space-y-2">
-                <Button variant="outline" className="w-full">Sign In</Button>
-                <Button variant="hero" className="w-full">
-                  Get Started
-                  <ArrowRight className="w-4 h-4 ml-1" />
-                </Button>
-              </div>
+              {/* CTA Button - Only show on portal pages */}
+              {isPortalActive && (
+                <div className="pt-3 mt-3 border-t border-border">
+                  <Link href={getCurrentPortalRegisterUrl()} target="_blank" onClick={() => setMobileMenuOpen(false)}>
+                    <Button variant="hero" className="w-full">
+                      Get Started with {getCurrentPortalName()}
+                      <ArrowRight className="w-4 h-4 ml-1" />
+                    </Button>
+                  </Link>
+                </div>
+              )}
             </div>
           </motion.div>
         )}

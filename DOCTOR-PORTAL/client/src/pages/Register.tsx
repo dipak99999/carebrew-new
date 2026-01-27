@@ -27,31 +27,19 @@ import {
   Building2,
   Briefcase,
   Sparkles,
+  Hash,
+  MapPin,
+  Languages,
+  Video,
+  CreditCard,
+  Clock,
+  IdCard,
+  FileCheck,
+  BookOpen,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-type Step = 1 | 2 | 3;
-
-const specializations = [
-  'Cardiology',
-  'Dermatology',
-  'Endocrinology',
-  'Gastroenterology',
-  'General Surgery',
-  'Internal Medicine',
-  'Nephrology',
-  'Neurology',
-  'Oncology',
-  'Ophthalmology',
-  'Orthopedics',
-  'Pediatrics',
-  'Psychiatry',
-  'Pulmonology',
-  'Radiology',
-  'Rheumatology',
-  'Urology',
-  'Other',
-];
+type Step = 1 | 2 | 3 | 4;
 
 export default function Register() {
   const navigate = useNavigate();
@@ -67,21 +55,42 @@ export default function Register() {
     lastName: '',
     email: '',
     phone: '',
+    dateOfBirth: '',
+    gender: '',
+    address: '',
+    city: '',
+    state: '',
+    country: '',
+    pincode: '',
 
-    // Step 2: Professional Details
+    // Step 2: Professional Credentials
     medicalLicenseNumber: '',
-    specialization: '',
+    licenseExpiryDate: '',
+    medicalCouncilRegistration: '',
+    npiNumber: '',
+    deaNumber: '',
+    primarySpecialization: '',
+    subSpecialization: '',
     yearsOfExperience: '',
-    hospitalAffiliation: '',
-    medicalSchool: '',
-    graduationYear: '',
 
-    // Step 3: Security
+    // Step 3: Education & Practice
+    highestDegree: '',
+    university: '',
+    graduationYear: '',
+    additionalCertifications: '',
+    currentHospital: '',
+    consultationFee: '',
+    availableForTeleconsultation: false,
+    languagesSpoken: '',
+    consultationHours: '',
+    professionalBio: '',
+
+    // Step 4: Security
     password: '',
     confirmPassword: '',
   });
 
-  const updateFormData = (field: string, value: string) => {
+  const updateFormData = (field: string, value: string | boolean) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
@@ -98,14 +107,22 @@ export default function Register() {
   };
 
   const validateStep2 = () => {
-    if (!formData.medicalLicenseNumber || !formData.specialization) {
-      toast.error('Please fill in your medical license number and specialization');
+    if (!formData.medicalLicenseNumber || !formData.primarySpecialization) {
+      toast.error('Please fill in medical license number and primary specialization');
       return false;
     }
     return true;
   };
 
   const validateStep3 = () => {
+    if (!formData.highestDegree) {
+      toast.error('Please fill in your highest degree');
+      return false;
+    }
+    return true;
+  };
+
+  const validateStep4 = () => {
     if (!formData.password || !formData.confirmPassword) {
       toast.error('Please enter and confirm your password');
       return false;
@@ -135,6 +152,8 @@ export default function Register() {
       setCurrentStep(2);
     } else if (currentStep === 2 && validateStep2()) {
       setCurrentStep(3);
+    } else if (currentStep === 3 && validateStep3()) {
+      setCurrentStep(4);
     }
   };
 
@@ -147,7 +166,7 @@ export default function Register() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!validateStep3()) return;
+    if (!validateStep4()) return;
 
     setLoading(true);
 
@@ -171,8 +190,9 @@ export default function Register() {
 
   const steps = [
     { number: 1, title: 'Personal Info', icon: User },
-    { number: 2, title: 'Professional Details', icon: Stethoscope },
-    { number: 3, title: 'Security', icon: Lock },
+    { number: 2, title: 'Credentials', icon: Award },
+    { number: 3, title: 'Education & Practice', icon: GraduationCap },
+    { number: 4, title: 'Security', icon: Lock },
   ];
 
   const stats = [
@@ -190,7 +210,7 @@ export default function Register() {
   ];
 
   return (
-    <div className="min-h-screen flex dark">
+    <div className="min-h-screen flex dark bg-[#0F1D18]">
       {/* Left side - Enhanced Branding */}
       <div className="hidden lg:flex lg:w-[40%] bg-gradient-to-br from-[#0F1D18] via-[#1a2f26] to-[#0F1D18] relative overflow-hidden">
         {/* Decorative elements */}
@@ -214,33 +234,33 @@ export default function Register() {
         <div className="relative z-10 flex flex-col justify-center px-8 xl:px-12 py-12">
           {/* Logo */}
           <div className="flex items-center gap-4 mb-6">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary via-secondary to-accent shadow-lg shadow-primary/20">
-              <Stethoscope className="h-7 w-7 text-white" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary via-secondary to-accent shadow-lg shadow-primary/20">
+              <Stethoscope className="h-6 w-6 text-white" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-white">CareBrew+</h1>
-              <p className="text-sm text-primary/80 font-medium">Doctor Portal</p>
+              <h1 className="text-2xl font-bold text-white">CareBrew</h1>
+              <p className="text-xs text-primary/80 font-medium">Doctor Portal</p>
             </div>
           </div>
 
           {/* Tagline */}
-          <h2 className="text-3xl xl:text-4xl font-bold text-white leading-tight mb-4">
+          <h2 className="text-2xl xl:text-3xl font-bold text-white leading-tight mb-3">
             Join Our Network of
             <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-secondary to-accent">
-              Medical Excellence
+              Healthcare Experts
             </span>
           </h2>
 
-          <p className="text-base text-gray-400 mb-6 max-w-md">
-            Register to access our comprehensive physician platform and connect with patients worldwide.
+          <p className="text-sm text-gray-400 mb-5 max-w-md">
+            Register to access comprehensive patient management tools, treatment planning, and collaborate with healthcare teams.
           </p>
 
           {/* Stats */}
-          <div className="grid grid-cols-2 gap-3 mb-6">
+          <div className="grid grid-cols-2 gap-2 mb-5">
             {stats.map((stat, index) => (
-              <div key={index} className="text-center p-3 rounded-xl bg-[#192A23]/50 border border-[#2a3f35]">
-                <div className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">
+              <div key={index} className="text-center p-2 rounded-xl bg-[#192A23]/50 border border-[#2a3f35]">
+                <div className="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">
                   {stat.value}
                 </div>
                 <div className="text-xs text-gray-400">{stat.label}</div>
@@ -249,7 +269,7 @@ export default function Register() {
           </div>
 
           {/* Progress Steps */}
-          <div className="space-y-3 mb-6">
+          <div className="space-y-2 mb-5">
             {steps.map((step) => {
               const StepIcon = step.icon;
               const isActive = currentStep === step.number;
@@ -259,28 +279,28 @@ export default function Register() {
                 <div
                   key={step.number}
                   className={cn(
-                    'flex items-center gap-4 p-3 rounded-xl transition-all',
+                    'flex items-center gap-3 p-2 rounded-xl transition-all',
                     isActive && 'bg-primary/10 border border-primary/20',
                     isCompleted && 'opacity-60'
                   )}
                 >
                   <div
                     className={cn(
-                      'flex h-10 w-10 items-center justify-center rounded-full transition-all',
+                      'flex h-8 w-8 items-center justify-center rounded-full transition-all',
                       isActive && 'bg-primary text-white',
                       isCompleted && 'bg-primary/20 text-primary',
                       !isActive && !isCompleted && 'bg-[#192A23] text-gray-500'
                     )}
                   >
                     {isCompleted ? (
-                      <CheckCircle2 className="h-5 w-5" />
+                      <CheckCircle2 className="h-4 w-4" />
                     ) : (
-                      <StepIcon className="h-5 w-5" />
+                      <StepIcon className="h-4 w-4" />
                     )}
                   </div>
                   <div>
                     <p className={cn(
-                      'font-medium text-sm',
+                      'font-medium text-xs',
                       isActive ? 'text-white' : 'text-gray-400'
                     )}>
                       Step {step.number}
@@ -298,14 +318,14 @@ export default function Register() {
           </div>
 
           {/* Features */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2">
             {features.map((feature, index) => (
               <div
                 key={index}
                 className="flex items-start gap-2 p-2 rounded-lg bg-[#192A23]/30 border border-[#2a3f35]/50"
               >
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                  <feature.icon className="h-4 w-4 text-primary" />
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                  <feature.icon className="h-3.5 w-3.5 text-primary" />
                 </div>
                 <div>
                   <div className="font-medium text-white text-xs">{feature.title}</div>
@@ -316,7 +336,7 @@ export default function Register() {
           </div>
 
           {/* Trust badges */}
-          <div className="flex items-center gap-4 mt-6 pt-4 border-t border-[#2a3f35]">
+          <div className="flex items-center gap-4 mt-5 pt-4 border-t border-[#2a3f35]">
             <div className="flex items-center gap-1 text-gray-400 text-xs">
               <Award className="h-4 w-4 text-primary" />
               <span>Verified</span>
@@ -334,21 +354,21 @@ export default function Register() {
       </div>
 
       {/* Right side - Registration Form */}
-      <div className="w-full lg:w-[60%] flex items-center justify-center bg-[#0F1D18] p-6 lg:p-8 overflow-y-auto">
-        <div className="w-full max-w-2xl">
+      <div className="w-full lg:w-[60%] flex items-start justify-center bg-[#0F1D18] p-4 lg:p-6 overflow-y-auto max-h-screen">
+        <div className="w-full max-w-3xl py-4">
           {/* Mobile Logo */}
-          <div className="lg:hidden flex items-center justify-center gap-3 mb-6">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-primary via-secondary to-accent">
-              <Stethoscope className="h-6 w-6 text-white" />
+          <div className="lg:hidden flex items-center justify-center gap-3 mb-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary via-secondary to-accent">
+              <Stethoscope className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-white">CareBrew+</h1>
+              <h1 className="text-xl font-bold text-white">CareBrew</h1>
               <p className="text-xs text-primary/80 font-medium">Doctor Portal</p>
             </div>
           </div>
 
           {/* Mobile Progress */}
-          <div className="lg:hidden flex items-center justify-center gap-2 mb-6">
+          <div className="lg:hidden flex items-center justify-center gap-2 mb-4">
             {steps.map((step) => (
               <div
                 key={step.number}
@@ -363,199 +383,341 @@ export default function Register() {
           </div>
 
           {/* Form Header */}
-          <div className="text-center mb-6">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-4">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <span className="text-sm text-primary font-medium">Step {currentStep} of 3</span>
+          <div className="text-center mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-3">
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              <span className="text-xs text-primary font-medium">Step {currentStep} of 4</span>
             </div>
-            <h2 className="text-2xl font-bold text-white mb-2">
+            <h2 className="text-xl font-bold text-white mb-1">
               {currentStep === 1 && 'Personal Information'}
-              {currentStep === 2 && 'Professional Details'}
-              {currentStep === 3 && 'Create Your Password'}
+              {currentStep === 2 && 'Professional Credentials'}
+              {currentStep === 3 && 'Education & Practice Details'}
+              {currentStep === 4 && 'Create Your Password'}
             </h2>
             <p className="text-gray-400 text-sm">
               {currentStep === 1 && 'Tell us about yourself'}
-              {currentStep === 2 && 'Share your medical credentials'}
-              {currentStep === 3 && 'Secure your account'}
+              {currentStep === 2 && 'Share your medical credentials and license details'}
+              {currentStep === 3 && 'Provide your education and practice information'}
+              {currentStep === 4 && 'Secure your account with a strong password'}
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
             {/* Step 1: Personal Information */}
             {currentStep === 1 && (
-              <div className="space-y-5 animate-fade-in">
-                {/* Name Row */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-300">First Name *</label>
-                    <div className="relative">
-                      <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
-                      <Input
-                        type="text"
-                        placeholder="John"
-                        className="h-12 pl-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
-                        value={formData.firstName}
-                        onChange={(e) => updateFormData('firstName', e.target.value)}
-                        required
-                      />
+              <div className="space-y-4 animate-fade-in">
+                {/* Basic Info Section */}
+                <div className="p-4 rounded-xl bg-[#192A23]/50 border border-[#2a3f35]">
+                  <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+                    <User className="h-4 w-4 text-primary" />
+                    Basic Information
+                  </h3>
+
+                  {/* Name Row */}
+                  <div className="grid grid-cols-2 gap-3 mb-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">First Name *</label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="text"
+                          placeholder="John"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.firstName}
+                          onChange={(e) => updateFormData('firstName', e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Last Name *</label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="text"
+                          placeholder="Doe"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.lastName}
+                          onChange={(e) => updateFormData('lastName', e.target.value)}
+                          required
+                        />
+                      </div>
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-300">Last Name *</label>
-                    <div className="relative">
-                      <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
-                      <Input
-                        type="text"
-                        placeholder="Smith"
-                        className="h-12 pl-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
-                        value={formData.lastName}
-                        onChange={(e) => updateFormData('lastName', e.target.value)}
-                        required
-                      />
+
+                  {/* Email & Phone */}
+                  <div className="grid grid-cols-2 gap-3 mb-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Email Address *</label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="email"
+                          placeholder="doctor@example.com"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.email}
+                          onChange={(e) => updateFormData('email', e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Phone Number</label>
+                      <div className="relative">
+                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="tel"
+                          placeholder="+1 (555) 000-0000"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.phone}
+                          onChange={(e) => updateFormData('phone', e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* DOB & Gender */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Date of Birth</label>
+                      <div className="relative">
+                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="date"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.dateOfBirth}
+                          onChange={(e) => updateFormData('dateOfBirth', e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Gender</label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="text"
+                          placeholder="e.g., Male, Female, Other"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.gender}
+                          onChange={(e) => updateFormData('gender', e.target.value)}
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Email */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-300">Email Address *</label>
-                  <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
-                    <Input
-                      type="email"
-                      placeholder="doctor@hospital.com"
-                      className="h-12 pl-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
-                      value={formData.email}
-                      onChange={(e) => updateFormData('email', e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
+                {/* Address Section */}
+                <div className="p-4 rounded-xl bg-[#192A23]/50 border border-[#2a3f35]">
+                  <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-primary" />
+                    Address Information
+                  </h3>
 
-                {/* Phone */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-300">Phone Number</label>
-                  <div className="relative">
-                    <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
-                    <Input
-                      type="tel"
-                      placeholder="+1234567890"
-                      className="h-12 pl-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
-                      value={formData.phone}
-                      onChange={(e) => updateFormData('phone', e.target.value)}
-                    />
+                  <div className="space-y-1.5 mb-3">
+                    <label className="text-xs font-medium text-gray-300">Address</label>
+                    <div className="relative">
+                      <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                      <Input
+                        type="text"
+                        placeholder="123 Medical Center Drive"
+                        className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                        value={formData.address}
+                        onChange={(e) => updateFormData('address', e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">City</label>
+                      <Input
+                        type="text"
+                        placeholder="New York"
+                        className="h-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                        value={formData.city}
+                        onChange={(e) => updateFormData('city', e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">State</label>
+                      <Input
+                        type="text"
+                        placeholder="NY"
+                        className="h-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                        value={formData.state}
+                        onChange={(e) => updateFormData('state', e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Country</label>
+                      <Input
+                        type="text"
+                        placeholder="USA"
+                        className="h-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                        value={formData.country}
+                        onChange={(e) => updateFormData('country', e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Pincode</label>
+                      <Input
+                        type="text"
+                        placeholder="10001"
+                        className="h-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                        value={formData.pincode}
+                        onChange={(e) => updateFormData('pincode', e.target.value)}
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Step 2: Professional Details */}
+            {/* Step 2: Professional Credentials */}
             {currentStep === 2 && (
-              <div className="space-y-5 animate-fade-in">
-                {/* Medical License */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-300">Medical License Number *</label>
-                  <div className="relative">
-                    <Award className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
-                    <Input
-                      type="text"
-                      placeholder="MD-123456789"
-                      className="h-12 pl-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
-                      value={formData.medicalLicenseNumber}
-                      onChange={(e) => updateFormData('medicalLicenseNumber', e.target.value)}
-                      required
-                    />
+              <div className="space-y-4 animate-fade-in">
+                {/* Medical License Section */}
+                <div className="p-4 rounded-xl bg-[#192A23]/50 border border-[#2a3f35]">
+                  <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+                    <IdCard className="h-4 w-4 text-primary" />
+                    Medical License & Registration
+                  </h3>
+
+                  <div className="grid grid-cols-2 gap-3 mb-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Medical License Number *</label>
+                      <div className="relative">
+                        <Hash className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="text"
+                          placeholder="e.g., MD-123456789"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.medicalLicenseNumber}
+                          onChange={(e) => updateFormData('medicalLicenseNumber', e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">License Expiry Date</label>
+                      <div className="relative">
+                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="date"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.licenseExpiryDate}
+                          onChange={(e) => updateFormData('licenseExpiryDate', e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 mb-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Medical Council Registration</label>
+                      <div className="relative">
+                        <FileCheck className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="text"
+                          placeholder="e.g., MCI/NMC, GMC, AMC"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.medicalCouncilRegistration}
+                          onChange={(e) => updateFormData('medicalCouncilRegistration', e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">NPI Number (US)</label>
+                      <div className="relative">
+                        <Hash className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="text"
+                          placeholder="e.g., 1234567890"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.npiNumber}
+                          onChange={(e) => updateFormData('npiNumber', e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-gray-300">DEA Number (US - for prescriptions)</label>
+                    <div className="relative">
+                      <Hash className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                      <Input
+                        type="text"
+                        placeholder="e.g., AB1234567"
+                        className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                        value={formData.deaNumber}
+                        onChange={(e) => updateFormData('deaNumber', e.target.value)}
+                      />
+                    </div>
                   </div>
                 </div>
 
-                {/* Specialization */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-300">Specialization *</label>
-                  <select
-                    className="h-12 w-full px-4 bg-[#192A23] border border-[#2a3f35] rounded-lg text-white focus:border-primary focus:outline-none"
-                    value={formData.specialization}
-                    onChange={(e) => updateFormData('specialization', e.target.value)}
-                    required
-                  >
-                    <option value="" className="bg-[#192A23]">Select specialization</option>
-                    {specializations.map((spec) => (
-                      <option key={spec} value={spec} className="bg-[#192A23]">{spec}</option>
-                    ))}
-                  </select>
-                </div>
+                {/* Specialization Section */}
+                <div className="p-4 rounded-xl bg-[#192A23]/50 border border-[#2a3f35]">
+                  <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+                    <Stethoscope className="h-4 w-4 text-primary" />
+                    Specialization
+                  </h3>
 
-                {/* Experience & Hospital */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-300">Years of Experience</label>
+                  <div className="grid grid-cols-2 gap-3 mb-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Primary Specialization *</label>
+                      <div className="relative">
+                        <Stethoscope className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="text"
+                          placeholder="e.g., Cardiology, Neurology, Pediatrics"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.primarySpecialization}
+                          onChange={(e) => updateFormData('primarySpecialization', e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Sub-Specialization</label>
+                      <div className="relative">
+                        <Stethoscope className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="text"
+                          placeholder="e.g., Interventional Cardiology"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.subSpecialization}
+                          onChange={(e) => updateFormData('subSpecialization', e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-gray-300">Years of Experience</label>
                     <div className="relative">
-                      <Briefcase className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
+                      <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
                       <Input
                         type="number"
-                        placeholder="10"
+                        placeholder="e.g., 10"
                         min="0"
-                        className="h-12 pl-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                        className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
                         value={formData.yearsOfExperience}
                         onChange={(e) => updateFormData('yearsOfExperience', e.target.value)}
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-300">Hospital Affiliation</label>
-                    <div className="relative">
-                      <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
-                      <Input
-                        type="text"
-                        placeholder="City General Hospital"
-                        className="h-12 pl-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
-                        value={formData.hospitalAffiliation}
-                        onChange={(e) => updateFormData('hospitalAffiliation', e.target.value)}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Education */}
-                <div className="p-4 rounded-xl bg-[#192A23]/50 border border-[#2a3f35]">
-                  <h3 className="text-sm font-semibold text-white mb-4 flex items-center gap-2">
-                    <GraduationCap className="h-4 w-4 text-primary" />
-                    Education
-                  </h3>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <label className="text-xs font-medium text-gray-400">Medical School</label>
-                      <Input
-                        type="text"
-                        placeholder="Harvard Medical School"
-                        className="h-10 bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
-                        value={formData.medicalSchool}
-                        onChange={(e) => updateFormData('medicalSchool', e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-xs font-medium text-gray-400">Graduation Year</label>
-                      <Input
-                        type="number"
-                        placeholder="2015"
-                        min="1950"
-                        max={new Date().getFullYear()}
-                        className="h-10 bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
-                        value={formData.graduationYear}
-                        onChange={(e) => updateFormData('graduationYear', e.target.value)}
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* Verification Notice */}
-                <div className="p-4 rounded-xl bg-primary/5 border border-primary/20">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/20">
-                      <Shield className="h-4 w-4 text-primary" />
+                <div className="p-3 rounded-xl bg-primary/5 border border-primary/20">
+                  <div className="flex items-start gap-2">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/20">
+                      <Shield className="h-3.5 w-3.5 text-primary" />
                     </div>
                     <div>
-                      <p className="text-sm text-gray-300 font-medium">Credential Verification</p>
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p className="text-xs text-gray-300 font-medium">Credential Verification</p>
+                      <p className="text-xs text-gray-500 mt-0.5">
                         Your medical credentials will be verified with the relevant medical board before account activation.
                       </p>
                     </div>
@@ -564,18 +726,197 @@ export default function Register() {
               </div>
             )}
 
-            {/* Step 3: Security */}
+            {/* Step 3: Education & Practice */}
             {currentStep === 3 && (
-              <div className="space-y-5 animate-fade-in">
+              <div className="space-y-4 animate-fade-in">
+                {/* Education Section */}
+                <div className="p-4 rounded-xl bg-[#192A23]/50 border border-[#2a3f35]">
+                  <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+                    <GraduationCap className="h-4 w-4 text-primary" />
+                    Education & Qualifications
+                  </h3>
+
+                  <div className="grid grid-cols-2 gap-3 mb-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Highest Degree *</label>
+                      <div className="relative">
+                        <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="text"
+                          placeholder="e.g., MBBS, MD, MS, DM, MCh"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.highestDegree}
+                          onChange={(e) => updateFormData('highestDegree', e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Graduation Year</label>
+                      <div className="relative">
+                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="text"
+                          placeholder="e.g., 2015"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.graduationYear}
+                          onChange={(e) => updateFormData('graduationYear', e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5 mb-3">
+                    <label className="text-xs font-medium text-gray-300">University / Medical College</label>
+                    <div className="relative">
+                      <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                      <Input
+                        type="text"
+                        placeholder="e.g., Harvard Medical School, AIIMS"
+                        className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                        value={formData.university}
+                        onChange={(e) => updateFormData('university', e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-gray-300">Additional Certifications / Fellowships</label>
+                    <div className="relative">
+                      <Award className="absolute left-3 top-3 h-4 w-4 text-gray-500" />
+                      <textarea
+                        placeholder="e.g., FACC, FRCP, Board Certifications..."
+                        className="w-full min-h-[60px] pl-10 pr-3 py-2.5 text-sm bg-[#0F1D18] border border-[#2a3f35] rounded-md text-white placeholder:text-gray-500 focus:border-primary focus:outline-none resize-none"
+                        value={formData.additionalCertifications}
+                        onChange={(e) => updateFormData('additionalCertifications', e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Practice Details Section */}
+                <div className="p-4 rounded-xl bg-[#192A23]/50 border border-[#2a3f35]">
+                  <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+                    <Briefcase className="h-4 w-4 text-primary" />
+                    Practice Details
+                  </h3>
+
+                  <div className="grid grid-cols-2 gap-3 mb-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Current Hospital / Clinic</label>
+                      <div className="relative">
+                        <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="text"
+                          placeholder="e.g., City General Hospital"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.currentHospital}
+                          onChange={(e) => updateFormData('currentHospital', e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Consultation Fee Range</label>
+                      <div className="relative">
+                        <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="text"
+                          placeholder="e.g., $100-$200 or ₹500-₹1000"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.consultationFee}
+                          onChange={(e) => updateFormData('consultationFee', e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 mb-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Languages Spoken</label>
+                      <div className="relative">
+                        <Languages className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="text"
+                          placeholder="e.g., English, Hindi, Spanish"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.languagesSpoken}
+                          onChange={(e) => updateFormData('languagesSpoken', e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-gray-300">Consultation Hours</label>
+                      <div className="relative">
+                        <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                        <Input
+                          type="text"
+                          placeholder="e.g., Mon-Fri 9AM-5PM"
+                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.consultationHours}
+                          onChange={(e) => updateFormData('consultationHours', e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Teleconsultation Toggle */}
+                  <label
+                    className={cn(
+                      'flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all mb-3',
+                      formData.availableForTeleconsultation
+                        ? 'bg-primary/10 border-primary/30'
+                        : 'bg-[#0F1D18] border-[#2a3f35] hover:border-[#3a4f45]'
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={formData.availableForTeleconsultation}
+                      onChange={(e) => updateFormData('availableForTeleconsultation', e.target.checked)}
+                      className="sr-only"
+                    />
+                    <Video className={cn(
+                      'h-5 w-5',
+                      formData.availableForTeleconsultation ? 'text-primary' : 'text-gray-500'
+                    )} />
+                    <div>
+                      <span className={cn(
+                        'text-sm font-medium',
+                        formData.availableForTeleconsultation ? 'text-white' : 'text-gray-400'
+                      )}>
+                        Available for Teleconsultation
+                      </span>
+                      <p className="text-xs text-gray-500">Enable online video consultations with patients</p>
+                    </div>
+                  </label>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-gray-300">Professional Bio / About</label>
+                    <div className="relative">
+                      <BookOpen className="absolute left-3 top-3 h-4 w-4 text-gray-500" />
+                      <textarea
+                        placeholder="Brief description about your expertise, approach to patient care, and notable achievements..."
+                        className="w-full min-h-[80px] pl-10 pr-3 py-2.5 text-sm bg-[#0F1D18] border border-[#2a3f35] rounded-md text-white placeholder:text-gray-500 focus:border-primary focus:outline-none resize-none"
+                        value={formData.professionalBio}
+                        onChange={(e) => updateFormData('professionalBio', e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Step 4: Security */}
+            {currentStep === 4 && (
+              <div className="space-y-4 animate-fade-in">
                 {/* Password */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-300">Password *</label>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-gray-300">Password *</label>
                   <div className="relative">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
                     <Input
                       type={showPassword ? 'text' : 'password'}
                       placeholder="Create a strong password"
-                      className="h-12 pl-12 pr-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                      className="h-10 pl-10 pr-10 text-sm bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
                       value={formData.password}
                       onChange={(e) => updateFormData('password', e.target.value)}
                       required
@@ -584,26 +925,26 @@ export default function Register() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
                     >
-                      {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 mt-2">
+                  <div className="grid grid-cols-3 gap-2 mt-2">
                     {[
                       { label: '8+ characters', valid: formData.password.length >= 8 },
-                      { label: 'Uppercase letter', valid: /[A-Z]/.test(formData.password) },
-                      { label: 'Lowercase letter', valid: /[a-z]/.test(formData.password) },
+                      { label: 'Uppercase', valid: /[A-Z]/.test(formData.password) },
+                      { label: 'Lowercase', valid: /[a-z]/.test(formData.password) },
                       { label: 'Number', valid: /\d/.test(formData.password) },
-                      { label: 'Special character', valid: /[@$!%*?&]/.test(formData.password) },
+                      { label: 'Special char', valid: /[@$!%*?&]/.test(formData.password) },
                     ].map((rule) => (
-                      <div key={rule.label} className="flex items-center gap-2 text-xs">
+                      <div key={rule.label} className="flex items-center gap-1.5 text-xs">
                         <div className={cn(
-                          'h-4 w-4 rounded-full flex items-center justify-center',
+                          'h-3.5 w-3.5 rounded-full flex items-center justify-center',
                           rule.valid ? 'bg-primary/20' : 'bg-[#2a3f35]'
                         )}>
                           <CheckCircle2 className={cn(
-                            'h-3 w-3',
+                            'h-2.5 w-2.5',
                             rule.valid ? 'text-primary' : 'text-gray-600'
                           )} />
                         </div>
@@ -616,14 +957,14 @@ export default function Register() {
                 </div>
 
                 {/* Confirm Password */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-300">Confirm Password *</label>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-gray-300">Confirm Password *</label>
                   <div className="relative">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
                     <Input
                       type={showConfirmPassword ? 'text' : 'password'}
                       placeholder="Confirm your password"
-                      className="h-12 pl-12 pr-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                      className="h-10 pl-10 pr-10 text-sm bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
                       value={formData.confirmPassword}
                       onChange={(e) => updateFormData('confirmPassword', e.target.value)}
                       required
@@ -632,19 +973,19 @@ export default function Register() {
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
                     >
-                      {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
                   {formData.confirmPassword && (
-                    <div className="flex items-center gap-2 text-xs">
+                    <div className="flex items-center gap-1.5 text-xs">
                       <div className={cn(
-                        'h-4 w-4 rounded-full flex items-center justify-center',
+                        'h-3.5 w-3.5 rounded-full flex items-center justify-center',
                         formData.password === formData.confirmPassword ? 'bg-primary/20' : 'bg-destructive/20'
                       )}>
                         <CheckCircle2 className={cn(
-                          'h-3 w-3',
+                          'h-2.5 w-2.5',
                           formData.password === formData.confirmPassword ? 'text-primary' : 'text-destructive'
                         )} />
                       </div>
@@ -656,15 +997,15 @@ export default function Register() {
                 </div>
 
                 {/* Terms & Conditions */}
-                <div className="p-4 rounded-xl bg-[#192A23] border border-[#2a3f35]">
+                <div className="p-3 rounded-xl bg-[#192A23] border border-[#2a3f35]">
                   <label className="flex items-start gap-3 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={agreedToTerms}
                       onChange={(e) => setAgreedToTerms(e.target.checked)}
-                      className="mt-1 h-4 w-4 rounded border-[#2a3f35] bg-[#0F1D18] text-primary focus:ring-primary/20"
+                      className="mt-0.5 h-4 w-4 rounded border-[#2a3f35] bg-[#0F1D18] text-primary focus:ring-primary/20"
                     />
-                    <span className="text-sm text-gray-400">
+                    <span className="text-xs text-gray-400">
                       I agree to the{' '}
                       <a href="#" className="text-primary hover:underline">Terms of Service</a>,{' '}
                       <a href="#" className="text-primary hover:underline">Privacy Policy</a>, and{' '}
@@ -673,32 +1014,43 @@ export default function Register() {
                     </span>
                   </label>
                 </div>
+
+                {/* Review Notice */}
+                <div className="p-3 rounded-xl bg-primary/5 border border-primary/20">
+                  <div className="flex items-start gap-2">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/20">
+                      <Shield className="h-3.5 w-3.5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-300 font-medium">Verification Required</p>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        After registration, your credentials will be verified with the relevant medical board. This typically takes 24-48 hours.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 
             {/* Navigation Buttons */}
-            <div className="flex gap-4 pt-4">
+            <div className="flex gap-3 pt-2">
               {currentStep > 1 && (
                 <Button
                   type="button"
                   variant="outline"
                   onClick={handleBack}
-                  className="flex-1 h-12 border-[#2a3f35] text-white hover:bg-[#192A23]"
+                  className="flex-1 h-10 border-[#2a3f35] text-white hover:bg-[#192A23]"
                 >
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Back
                 </Button>
               )}
 
-              {currentStep < 3 ? (
+              {currentStep < 4 ? (
                 <Button
                   type="button"
                   onClick={handleNext}
-                  className={cn(
-                    'h-12 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25',
-                    currentStep === 1 && 'flex-1'
-                  )}
-                  style={{ flex: currentStep > 1 ? 1 : undefined }}
+                  className="flex-1 h-10 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
                 >
                   Continue
                   <ArrowRight className="h-4 w-4 ml-2" />
@@ -706,11 +1058,11 @@ export default function Register() {
               ) : (
                 <Button
                   type="submit"
-                  className="flex-1 h-12 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
+                  className="flex-1 h-10 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
                   disabled={loading}
                 >
                   {loading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
                     <>
                       Submit Registration
@@ -723,8 +1075,8 @@ export default function Register() {
           </form>
 
           {/* Sign In Link */}
-          <div className="text-center mt-6">
-            <p className="text-sm text-gray-500">
+          <div className="text-center mt-4">
+            <p className="text-xs text-gray-500">
               Already have an account?{' '}
               <Link to="/login" className="text-primary font-medium hover:underline">
                 Sign in
