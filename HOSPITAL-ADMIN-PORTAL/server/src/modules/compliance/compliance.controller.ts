@@ -47,6 +47,26 @@ export class ComplianceController {
     return this.complianceService.findAll(page, limit);
   }
 
+  @Get('credentials/expiring')
+  @RequirePermissions('compliance.read')
+  @ApiOperation({ summary: 'Get credentials expiring soon' })
+  @ApiQuery({
+    name: 'days',
+    required: false,
+    type: Number,
+    example: 30,
+    description: 'Number of days to look ahead',
+  })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
+  async getExpiringCredentials(
+    @Query('days', new DefaultValuePipe(30), ParseIntPipe) days: number,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
+  ) {
+    return this.complianceService.getExpiringCredentials(days, page, limit);
+  }
+
   @Get('credentials/:id')
   @RequirePermissions('compliance.read')
   @ApiOperation({ summary: 'Get a credential by ID' })
@@ -92,26 +112,6 @@ export class ComplianceController {
     @CurrentUser() user: any,
   ) {
     return this.complianceService.verifyCredential(id, verifyDto, user.id);
-  }
-
-  @Get('credentials/expiring')
-  @RequirePermissions('compliance.read')
-  @ApiOperation({ summary: 'Get credentials expiring soon' })
-  @ApiQuery({
-    name: 'days',
-    required: false,
-    type: Number,
-    example: 30,
-    description: 'Number of days to look ahead',
-  })
-  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
-  @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
-  async getExpiringCredentials(
-    @Query('days', new DefaultValuePipe(30), ParseIntPipe) days: number,
-    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
-    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
-  ) {
-    return this.complianceService.getExpiringCredentials(days, page, limit);
   }
 
   @Get('credentials/entity/:entityType/:entityId')

@@ -115,8 +115,29 @@ export class AuthController {
     status: 401,
     description: 'Unauthorized',
   })
-  async getProfile(@CurrentUser('id') userId: string) {
-    return this.authService.getMe(userId);
+  async getProfile(@CurrentUser() user: any) {
+    // If this is a hospital admin user, return the user data from JWT validation
+    if (user.isHospitalAdmin) {
+      return {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        hospitalId: user.hospitalId,
+        hospitalName: user.hospitalName,
+        hospitalEmail: user.hospitalEmail,
+        roleId: user.roleId,
+        roleName: user.roleName,
+        department: user.department,
+        designation: user.designation,
+        permissions: user.permissions,
+        status: user.status,
+        type: user.type,
+        isHospitalAdmin: true,
+      };
+    }
+    // Regular staff user - fetch from database
+    return this.authService.getMe(user.id);
   }
 
   @ApiBearerAuth()
@@ -140,6 +161,40 @@ export class AuthController {
     @Body() changePasswordDto: ChangePasswordDto,
   ) {
     return this.authService.changePassword(userId, changePasswordDto);
+  }
+
+  @Public()
+  @Post('send-otp')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Send login OTP',
+    description: 'Request OTP for OTP-based login via email',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'OTP sent to email',
+  })
+  async sendLoginOtp(@Body('email') email: string) {
+    return this.authService.sendLoginOtp(email);
+  }
+
+  @Public()
+  @Post('verify-otp')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Verify login OTP',
+    description: 'Verify OTP and login',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Login successful, returns access token and user data',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Invalid OTP or account locked',
+  })
+  async verifyLoginOtp(@Body('email') email: string, @Body('otp') otp: string) {
+    return this.authService.verifyLoginOtp(email, otp);
   }
 
   @Public()

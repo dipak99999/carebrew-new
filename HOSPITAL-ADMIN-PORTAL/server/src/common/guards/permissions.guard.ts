@@ -27,6 +27,11 @@ export class PermissionsGuard implements CanActivate {
       return false;
     }
 
+    // Hospital admin users with 'all' permission have full access
+    if (user.permissions.includes('all') || user.isHospitalAdmin) {
+      return true;
+    }
+
     return requiredPermissions.every((permission) =>
       user.permissions.includes(permission),
     );

@@ -34,6 +34,8 @@ import { RecordVitalsDto } from './dto/record-vitals.dto';
 import { TreatmentProposal, ProposalStatus } from './entities/treatment-proposal.entity';
 import { Treatment, TreatmentStatus } from './entities/treatment.entity';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
 
 /**
  * Treatments Controller
@@ -42,6 +44,7 @@ import { RequirePermissions } from '../../common/decorators/permissions.decorato
 @ApiTags('Treatments')
 @ApiBearerAuth()
 @Controller('treatments')
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 export class TreatmentsController {
   constructor(
     private readonly proposalsService: ProposalsService,

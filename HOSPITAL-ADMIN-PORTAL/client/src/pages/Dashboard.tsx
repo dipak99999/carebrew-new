@@ -42,25 +42,36 @@ const quickActions = [
 ]
 
 export default function Dashboard() {
-  // Fetch dashboard data from API
-  const { data: dashboardStats, isLoading: isLoadingStats } = useDashboardStats()
-  const { data: expiringCredentials } = useExpiringCredentials(30)
-  const { data: pendingProposalsData } = useTreatmentProposals({ status: 'pending_review', limit: 5 })
-  const { data: notifications } = useNotifications({ isRead: false, limit: 4 })
+  // Fetch dashboard data from API with error handling
+  const { data: dashboardStats, isLoading: isLoadingStats, error: statsError } = useDashboardStats()
+  const { data: expiringCredentials, error: credentialsError } = useExpiringCredentials(30)
+  const { data: pendingProposalsData, error: proposalsError } = useTreatmentProposals({ status: 'pending_review', limit: 5 })
+  const { data: notifications, error: notificationsError } = useNotifications({ isRead: false, limit: 4 })
 
-  // Generate KPI data from real stats
+  // Log errors for debugging (can be removed in production)
+  if (statsError) console.error('Dashboard stats error:', statsError)
+  if (credentialsError) console.error('Credentials error:', credentialsError)
+  if (proposalsError) console.error('Proposals error:', proposalsError)
+  if (notificationsError) console.error('Notifications error:', notificationsError)
+
+  // Get pending proposals count from the proposals query
+  const pendingProposalsCount = pendingProposalsData?.meta?.total || 0
+
+  // Generate KPI data from real stats (with safe fallbacks for different API structures)
   const kpiData = dashboardStats ? [
     {
       title: 'Total Patients',
-      value: dashboardStats.totalPatients.toString(),
-      change: '+12.5%', // TODO: Calculate from historical data
-      trend: 'up' as const,
+      value: (dashboardStats.totalPatients || 0).toString(),
+      change: dashboardStats.patientGrowth !== undefined
+        ? `${dashboardStats.patientGrowth >= 0 ? '+' : ''}${dashboardStats.patientGrowth}%`
+        : '+0%',
+      trend: (dashboardStats.patientGrowth || 0) >= 0 ? 'up' as const : 'down' as const,
       icon: Users,
       description: 'vs last month',
     },
     {
       title: 'Active Cases',
-      value: dashboardStats.activeAdmissions.toString(),
+      value: (dashboardStats.activeAdmissions || dashboardStats.activePatients || 0).toString(),
       change: '+5.2%',
       trend: 'up' as const,
       icon: UserCheck,
@@ -68,15 +79,17 @@ export default function Dashboard() {
     },
     {
       title: 'Monthly Revenue',
-      value: formatCurrency(dashboardStats.revenue.total),
-      change: '+18.3%',
-      trend: 'up' as const,
+      value: formatCurrency(dashboardStats.revenue?.total || dashboardStats.monthlyRevenue || 0),
+      change: dashboardStats.revenueGrowth !== undefined
+        ? `${dashboardStats.revenueGrowth >= 0 ? '+' : ''}${dashboardStats.revenueGrowth}%`
+        : '+0%',
+      trend: (dashboardStats.revenueGrowth || 0) >= 0 ? 'up' as const : 'down' as const,
       icon: DollarSign,
       description: 'vs last month',
     },
     {
       title: 'Pending Proposals',
-      value: dashboardStats.pendingProposals.toString(),
+      value: (dashboardStats.pendingProposals || pendingProposalsCount).toString(),
       change: '-8.1%',
       trend: 'down' as const,
       icon: ClipboardCheck,
@@ -112,8 +125,12 @@ export default function Dashboard() {
   }
 
   // Add notification alerts
-  if (notifications?.data) {
-    notifications.data.slice(0, 2).forEach((notif: any) => {
+  // notifications.data is { data: [...], total, unreadCount }
+  const notificationsList = Array.isArray(notifications?.data)
+    ? notifications.data
+    : (notifications?.data?.data || [])
+  if (notificationsList.length > 0) {
+    notificationsList.slice(0, 2).forEach((notif: any) => {
       alerts.push({
         id: `notif-${notif.id}`,
         type: notif.type as const,
@@ -128,11 +145,12 @@ export default function Dashboard() {
   const recentActivities = dashboardStats?.recentActivities || []
 
   // Generate upcoming tasks
+  const unreadNotificationsCount = notifications?.data?.unreadCount || notifications?.data?.total || 0
   const upcomingTasks = [
     {
       id: 1,
       title: 'Review treatment proposals',
-      count: dashboardStats?.pendingProposals || 0,
+      count: dashboardStats?.pendingProposals || pendingProposalsCount,
       priority: 'high' as const
     },
     {
@@ -144,7 +162,7 @@ export default function Dashboard() {
     {
       id: 3,
       title: 'Unread notifications',
-      count: notifications?.meta?.total || 0,
+      count: unreadNotificationsCount,
       priority: 'medium' as const
     },
   ].filter(task => task.count > 0)

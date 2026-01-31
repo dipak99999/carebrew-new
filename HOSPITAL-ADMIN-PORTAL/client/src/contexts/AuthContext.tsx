@@ -5,17 +5,22 @@ import { apiClient, tokenManager, handleApiError, ApiResponse } from '@/lib/api-
 export interface User {
   id: string;
   email: string;
-  firstName: string;
-  lastName: string;
-  roleId: string;
-  roleName: string;
-  permissions: string[];
+  firstName?: string;
+  lastName?: string;
+  roleId?: string;
+  roleName?: string;
+  permissions?: string[];
   phone?: string;
   avatar?: string;
   department?: string;
   designation?: string;
-  status: 'active' | 'inactive' | 'suspended';
-  hospitalId: string;
+  status?: 'active' | 'inactive' | 'suspended';
+  hospitalId?: string;
+  // Hospital admin specific fields
+  hospitalName?: string;
+  hospitalEmail?: string;
+  isHospitalAdmin?: boolean;
+  type?: string;
 }
 
 // Auth context type
@@ -54,7 +59,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     try {
       const response = await apiClient.get<ApiResponse<User>>('/auth/me');
-      setUser(response.data.data);
+      const userData = response.data.data;
+      // Ensure permissions is always an array
+      if (userData) {
+        userData.permissions = userData.permissions || [];
+      }
+      setUser(userData);
     } catch (error) {
       console.error('Failed to fetch user:', error);
       tokenManager.clearTokens();
@@ -106,13 +116,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         refreshToken: string;
       }>>('/auth/verify-otp', { email, otp });
 
-      const { user, accessToken, refreshToken } = response.data.data;
+      const { user: userData, accessToken, refreshToken } = response.data.data;
+
+      // Ensure permissions is always an array
+      if (userData) {
+        userData.permissions = userData.permissions || [];
+      }
 
       // Store tokens
       tokenManager.setTokens(accessToken, refreshToken);
 
       // Set user
-      setUser(user);
+      setUser(userData);
     } catch (error) {
       const errorMessage = handleApiError(error);
       throw new Error(errorMessage);

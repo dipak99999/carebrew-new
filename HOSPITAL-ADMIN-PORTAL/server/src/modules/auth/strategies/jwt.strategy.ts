@@ -6,6 +6,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User, UserStatus } from '../../users/entities/user.entity';
 import { JwtPayload } from '../../../common/interfaces/jwt-payload.interface';
+import * as mysql from 'mysql2/promise';
 
 /**
  * JWT Strategy for validating JWT tokens
@@ -26,7 +27,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtPayload) {
-    // Fetch user with role and permissions
+    // Check if this is a hospital admin user (has hospitalId in payload)
+    if (payload.hospitalId) {
+      return await this.validateHospitalUser(payload);
+    }
+
+    // Fetch regular staff user with role and permissions
     const user = await this.userRepository.findOne({
       where: { id: payload.sub },
       relations: ['role', 'role.rolePermissions', 'role.rolePermissions.permission'],
@@ -54,5 +60,63 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       permissions: user.role?.rolePermissions?.map(rp => rp.permission.code) || [],
       status: user.status,
     };
+  }
+
+  /**
+   * Validate hospital admin user from Super Admin database
+   */
+  private async validateHospitalUser(payload: JwtPayload) {
+    const connection = await mysql.createConnection({
+      host: this.configService.get('DB_HOST') || 'localhost',
+      port: parseInt(this.configService.get('DB_PORT') || '3306'),
+      user: this.configService.get('DB_USERNAME') || 'root',
+      password: this.configService.get('DB_PASSWORD'),
+      database: 'carebrew_super_admin',
+    });
+
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM admin_users WHERE id = ? AND type = ?',
+        [payload.sub, 'hospital']
+      );
+
+      const users = rows as any[];
+      await connection.end();
+
+      if (!users || users.length === 0) {
+        throw new UnauthorizedException('Hospital user not found');
+      }
+
+      const user = users[0];
+
+      // Check if user is active
+      if (user.status !== 'active') {
+        throw new UnauthorizedException('Account is not active');
+      }
+
+      // Return hospital admin user data
+      return {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        hospitalId: payload.hospitalId,
+        hospitalName: user.hospitalName,
+        hospitalEmail: user.hospitalEmail,
+        roleId: 'hospital_admin',
+        roleName: 'Hospital Admin',
+        department: 'Administration',
+        designation: 'Hospital Administrator',
+        permissions: ['all'],
+        status: user.status,
+        type: user.type,
+        isHospitalAdmin: true,
+      };
+    } catch (error) {
+      try {
+        await connection.end();
+      } catch {}
+      throw error;
+    }
   }
 }

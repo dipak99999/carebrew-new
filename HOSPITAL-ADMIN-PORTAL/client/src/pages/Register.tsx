@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import axios from 'axios';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
+
+// Super Admin API URL for hospital registration
+const SUPER_ADMIN_API_URL = 'http://localhost:3005/api/v1/admin';
 import {
   Mail,
   Lock,
@@ -166,11 +170,56 @@ export default function Register() {
     setLoading(true);
 
     try {
-      // TODO: Implement actual registration API call
-      // const response = await authService.registerHospital(formData);
+      // Prepare the registration data for Super Admin API
+      const registrationData = {
+        // Hospital Information
+        hospitalName: formData.hospitalName,
+        hospitalEmail: formData.hospitalEmail,
+        hospitalPhone: formData.hospitalPhone,
+        hospitalAddress: formData.hospitalAddress,
+        city: formData.hospitalCity,
+        state: formData.hospitalState,
+        country: formData.hospitalCountry,
+        pincode: formData.hospitalPincode,
 
-      // Simulating API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
+        // Admin Information
+        firstName: formData.adminFirstName,
+        lastName: formData.adminLastName,
+        email: formData.adminEmail,
+        phone: formData.adminPhone,
+
+        // Hospital Profile
+        hospitalType: formData.hospitalType,
+        registrationNumber: formData.registrationNumber,
+        taxId: formData.taxId,
+        accreditation: formData.accreditation,
+        accreditationNumber: formData.accreditationNumber,
+        yearEstablished: formData.yearEstablished,
+        websiteUrl: formData.websiteUrl,
+        totalBeds: formData.totalBeds ? parseInt(formData.totalBeds) : undefined,
+        icuBeds: formData.icuBeds ? parseInt(formData.icuBeds) : undefined,
+        operationTheaters: formData.operationTheaters ? parseInt(formData.operationTheaters) : undefined,
+        specialties: formData.specialties,
+        hasEmergency: formData.hasEmergency,
+        emergencyOpen24x7: formData.emergencyOpen24x7,
+        hasAmbulance: formData.hasAmbulance,
+        hasBloodBank: formData.hasBloodBank,
+        hasPharmacy: formData.hasPharmacy,
+        hasDiagnostics: formData.hasDiagnostics,
+        numberOfDoctors: formData.numberOfDoctors ? parseInt(formData.numberOfDoctors) : undefined,
+        numberOfNurses: formData.numberOfNurses ? parseInt(formData.numberOfNurses) : undefined,
+
+        // Password
+        password: formData.password,
+      };
+
+      // Call Super Admin API to register hospital
+      const response = await axios.post(
+        `${SUPER_ADMIN_API_URL}/auth/register/hospital`,
+        registrationData
+      );
+
+      console.log('Registration response:', response.data);
 
       toast.success('Registration submitted successfully! Our team will review your application.');
       setTimeout(() => navigate('/login'), 2000);

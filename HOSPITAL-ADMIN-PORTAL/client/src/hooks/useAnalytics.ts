@@ -3,14 +3,21 @@ import { apiClient, ApiResponse } from '@/lib/api-client';
 
 export interface DashboardStats {
   totalPatients: number;
-  activeAdmissions: number;
-  pendingProposals: number;
-  revenue: {
+  activeAdmissions?: number;
+  activePatients?: number;
+  pendingProposals?: number;
+  newPatientsThisMonth?: number;
+  newPatientsLastMonth?: number;
+  patientGrowth?: number;
+  monthlyRevenue?: number;
+  lastMonthRevenue?: number;
+  revenueGrowth?: number;
+  revenue?: {
     total: number;
     pending: number;
     collected: number;
   };
-  recentActivities: any[];
+  recentActivities?: any[];
 }
 
 export interface PatientAnalytics {

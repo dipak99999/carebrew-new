@@ -98,7 +98,7 @@ export const useTreatmentProposals = (filters?: any) => {
       if (filters?.page) params.append('page', filters.page.toString());
       if (filters?.limit) params.append('limit', filters.limit.toString());
 
-      const response = await apiClient.get<ApiResponse<TreatmentProposal[]>>(`/proposals?${params.toString()}`);
+      const response = await apiClient.get<ApiResponse<TreatmentProposal[]>>(`/treatments/proposals?${params.toString()}`);
       return response.data;
     },
   });
@@ -109,7 +109,7 @@ export const useTreatmentProposal = (id: string) => {
   return useQuery({
     queryKey: ['treatment-proposal', id],
     queryFn: async () => {
-      const response = await apiClient.get<ApiResponse<TreatmentProposal>>(`/proposals/${id}`);
+      const response = await apiClient.get<ApiResponse<TreatmentProposal>>(`/treatments/proposals/${id}`);
       return response.data.data;
     },
     enabled: !!id,
@@ -122,7 +122,7 @@ export const useCreateProposal = () => {
 
   return useMutation({
     mutationFn: async (data: CreateProposalDto) => {
-      const response = await apiClient.post<ApiResponse<TreatmentProposal>>('/proposals', data);
+      const response = await apiClient.post<ApiResponse<TreatmentProposal>>('/treatments/proposals', data);
       return response.data.data;
     },
     onSuccess: () => {
@@ -141,7 +141,7 @@ export const useApproveProposal = () => {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const response = await apiClient.post<ApiResponse<TreatmentProposal>>(`/proposals/${id}/approve`);
+      const response = await apiClient.post<ApiResponse<TreatmentProposal>>(`/treatments/proposals/${id}/approve`);
       return response.data.data;
     },
     onSuccess: (_, id) => {
@@ -161,7 +161,7 @@ export const useRejectProposal = () => {
 
   return useMutation({
     mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
-      const response = await apiClient.post<ApiResponse<TreatmentProposal>>(`/proposals/${id}/reject`, { reason });
+      const response = await apiClient.post<ApiResponse<TreatmentProposal>>(`/treatments/proposals/${id}/reject`, { reason });
       return response.data.data;
     },
     onSuccess: (_, variables) => {

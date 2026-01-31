@@ -30,8 +30,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   // Check permissions if required
   if (requiredPermissions.length > 0 && user) {
-    const hasPermission = requiredPermissions.every(permission =>
-      user.permissions.includes(permission)
+    const userPermissions = user.permissions || [];
+    // Hospital admins have 'all' permission which grants full access
+    const hasAllPermission = userPermissions.includes('all');
+    const hasPermission = hasAllPermission || requiredPermissions.every(permission =>
+      userPermissions.includes(permission)
     );
 
     if (!hasPermission) {
