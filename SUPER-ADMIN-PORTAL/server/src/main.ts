@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, VersioningType } from '@nestjs/common';
+import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
@@ -12,22 +12,24 @@ async function bootstrap() {
 
   const configService = app.get(ConfigService);
 
-  // Security middleware
-  app.use(helmet());
-
-  // CORS
+  // CORS - Enable for all origins during development (must be before helmet)
   app.enableCors({
-    origin: configService.get('CORS_ORIGIN')?.split(',') || '*',
+    origin: true, // Allow all origins in development
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Origin', 'X-Requested-With'],
+    preflightContinue: false,
+    optionsSuccessStatus: 204,
   });
 
-  // Global prefix & versioning
+  // Security middleware (after CORS)
+  app.use(helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  }));
+
+  // Global prefix
   const apiPrefix = configService.get('API_PREFIX') || 'api/v1/admin';
   app.setGlobalPrefix(apiPrefix);
-
-  app.enableVersioning({
-    type: VersioningType.URI,
-  });
 
   // Global validation pipe
   app.useGlobalPipes(

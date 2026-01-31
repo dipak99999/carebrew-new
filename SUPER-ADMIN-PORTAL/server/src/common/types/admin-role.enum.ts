@@ -5,6 +5,15 @@ export enum AdminRole {
   VIEWER = 'viewer',
 }
 
+export enum PortalType {
+  SUPER_ADMIN = 'super_admin',
+  HOSPITAL = 'hospital',
+  DOCTOR = 'doctor',
+  PATIENT = 'patient',
+  AGENCY = 'agency',
+  INSURANCE = 'insurance',
+}
+
 export enum AdminStatus {
   ACTIVE = 'active',
   INACTIVE = 'inactive',

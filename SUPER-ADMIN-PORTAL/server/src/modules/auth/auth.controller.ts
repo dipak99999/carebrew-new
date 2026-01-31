@@ -18,6 +18,7 @@ import { Public } from '../../common/decorators/public.decorator';
 import { CurrentAdmin } from '../../common/decorators/current-admin.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RegisterAdminDto } from './dto/register-admin.dto';
+import { RegisterHospitalDto } from './dto/register-hospital.dto';
 import { LoginDto } from './dto/login.dto';
 import { SendOtpDto } from './dto/send-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
@@ -37,6 +38,15 @@ export class AuthController {
   @ApiResponse({ status: 409, description: 'Email already exists' })
   async register(@Body() registerDto: RegisterAdminDto) {
     return this.authService.register(registerDto);
+  }
+
+  @Public()
+  @Post('register/hospital')
+  @ApiOperation({ summary: 'Register new hospital' })
+  @ApiResponse({ status: 201, description: 'Hospital registered successfully' })
+  @ApiResponse({ status: 409, description: 'Email already exists' })
+  async registerHospital(@Body() registerDto: RegisterHospitalDto) {
+    return this.authService.registerHospital(registerDto);
   }
 
   @Public()

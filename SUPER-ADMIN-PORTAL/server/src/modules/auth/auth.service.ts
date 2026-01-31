@@ -15,9 +15,10 @@ import * as QRCode from 'qrcode';
 import { AdminUser } from './entities/admin-user.entity';
 import { EmailService } from '../../common/services/email.service';
 import { RegisterAdminDto } from './dto/register-admin.dto';
+import { RegisterHospitalDto } from './dto/register-hospital.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
-import { AdminStatus } from '../../common/types/admin-role.enum';
+import { AdminStatus, PortalType, AdminRole } from '../../common/types/admin-role.enum';
 
 @Injectable()
 export class AuthService {
@@ -53,6 +54,92 @@ export class AuthService {
     return {
       message: 'Admin user registered successfully',
       adminId: admin.id,
+    };
+  }
+
+  // Register new hospital
+  async registerHospital(registerDto: RegisterHospitalDto): Promise<any> {
+    // Check if admin email already exists
+    const existingAdmin = await this.adminUserRepository.findOne({
+      where: { email: registerDto.email },
+    });
+
+    if (existingAdmin) {
+      throw new ConflictException('Admin email already registered');
+    }
+
+    // Check if hospital email already exists
+    const existingHospital = await this.adminUserRepository.findOne({
+      where: { hospitalEmail: registerDto.hospitalEmail },
+    });
+
+    if (existingHospital) {
+      throw new ConflictException('Hospital email already registered');
+    }
+
+    const hashedPassword = await this.hashPassword(registerDto.password);
+
+    const hospital = this.adminUserRepository.create({
+      // Portal type
+      type: PortalType.HOSPITAL,
+      role: AdminRole.ADMIN,
+
+      // Admin info
+      firstName: registerDto.firstName,
+      lastName: registerDto.lastName,
+      email: registerDto.email,
+      phone: registerDto.phone,
+      password: hashedPassword,
+
+      // Hospital info
+      hospitalName: registerDto.hospitalName,
+      hospitalEmail: registerDto.hospitalEmail,
+      hospitalPhone: registerDto.hospitalPhone,
+      hospitalAddress: registerDto.hospitalAddress,
+      city: registerDto.city,
+      state: registerDto.state,
+      country: registerDto.country,
+      pincode: registerDto.pincode,
+
+      // Hospital profile
+      hospitalType: registerDto.hospitalType,
+      registrationNumber: registerDto.registrationNumber,
+      taxId: registerDto.taxId,
+      accreditation: registerDto.accreditation,
+      accreditationNumber: registerDto.accreditationNumber,
+      yearEstablished: registerDto.yearEstablished,
+      websiteUrl: registerDto.websiteUrl,
+      totalBeds: registerDto.totalBeds,
+      icuBeds: registerDto.icuBeds,
+      operationTheaters: registerDto.operationTheaters,
+      specialties: registerDto.specialties,
+      hasEmergency: registerDto.hasEmergency || false,
+      emergencyOpen24x7: registerDto.emergencyOpen24x7 || false,
+      hasAmbulance: registerDto.hasAmbulance || false,
+      hasBloodBank: registerDto.hasBloodBank || false,
+      hasPharmacy: registerDto.hasPharmacy || false,
+      hasDiagnostics: registerDto.hasDiagnostics || false,
+      numberOfDoctors: registerDto.numberOfDoctors,
+      numberOfNurses: registerDto.numberOfNurses,
+
+      // Status
+      status: AdminStatus.ACTIVE,
+      mustChangePassword: false,
+    });
+
+    await this.adminUserRepository.save(hospital);
+
+    return {
+      message: 'Hospital registered successfully',
+      hospitalId: hospital.id,
+      hospital: {
+        id: hospital.id,
+        hospitalName: hospital.hospitalName,
+        hospitalEmail: hospital.hospitalEmail,
+        adminEmail: hospital.email,
+        type: hospital.type,
+        status: hospital.status,
+      },
     };
   }
 

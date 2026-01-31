@@ -1,12 +1,21 @@
 import { Entity, Column, Index, OneToMany } from 'typeorm';
 import { Exclude } from 'class-transformer';
 import { BaseEntity } from '../../../common/entities/base.entity';
-import { AdminRole, AdminStatus } from '../../../common/types/admin-role.enum';
+import { AdminRole, AdminStatus, PortalType } from '../../../common/types/admin-role.enum';
 import { AuditLog } from '../../audit/entities/audit-log.entity';
 
 @Entity('admin_users')
 @Index(['role', 'status'])
+@Index(['type'])
 export class AdminUser extends BaseEntity {
+  // Portal Type - differentiates between hospital, doctor, patient, etc.
+  @Column({
+    type: 'enum',
+    enum: PortalType,
+    default: PortalType.SUPER_ADMIN,
+  })
+  type: PortalType;
+
   @Column({ length: 100 })
   firstName: string;
 
@@ -39,6 +48,88 @@ export class AdminUser extends BaseEntity {
     default: AdminStatus.ACTIVE,
   })
   status: AdminStatus;
+
+  // Hospital-specific fields (nullable for non-hospital types)
+  @Column({ length: 255, nullable: true })
+  hospitalName: string;
+
+  @Column({ length: 255, nullable: true })
+  hospitalEmail: string;
+
+  @Column({ length: 20, nullable: true })
+  hospitalPhone: string;
+
+  @Column({ type: 'text', nullable: true })
+  hospitalAddress: string;
+
+  @Column({ length: 100, nullable: true })
+  city: string;
+
+  @Column({ length: 100, nullable: true })
+  state: string;
+
+  @Column({ length: 100, nullable: true })
+  country: string;
+
+  @Column({ length: 20, nullable: true })
+  pincode: string;
+
+  @Column({ length: 100, nullable: true })
+  hospitalType: string;
+
+  @Column({ length: 100, nullable: true })
+  registrationNumber: string;
+
+  @Column({ length: 100, nullable: true })
+  taxId: string;
+
+  @Column({ length: 100, nullable: true })
+  accreditation: string;
+
+  @Column({ length: 100, nullable: true })
+  accreditationNumber: string;
+
+  @Column({ length: 10, nullable: true })
+  yearEstablished: string;
+
+  @Column({ length: 255, nullable: true })
+  websiteUrl: string;
+
+  @Column({ type: 'int', nullable: true })
+  totalBeds: number;
+
+  @Column({ type: 'int', nullable: true })
+  icuBeds: number;
+
+  @Column({ type: 'int', nullable: true })
+  operationTheaters: number;
+
+  @Column({ type: 'text', nullable: true })
+  specialties: string;
+
+  @Column({ default: false })
+  hasEmergency: boolean;
+
+  @Column({ default: false })
+  emergencyOpen24x7: boolean;
+
+  @Column({ default: false })
+  hasAmbulance: boolean;
+
+  @Column({ default: false })
+  hasBloodBank: boolean;
+
+  @Column({ default: false })
+  hasPharmacy: boolean;
+
+  @Column({ default: false })
+  hasDiagnostics: boolean;
+
+  @Column({ type: 'int', nullable: true })
+  numberOfDoctors: number;
+
+  @Column({ type: 'int', nullable: true })
+  numberOfNurses: number;
 
   // Authentication fields
   @Column({ default: false })
