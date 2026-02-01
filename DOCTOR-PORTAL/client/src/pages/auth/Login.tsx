@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { authService } from '@/lib/api'
@@ -28,7 +28,7 @@ type LoginMethod = 'password' | 'otp'
 
 export default function Login() {
   const navigate = useNavigate()
-  const { login, loginWithOtp, isLoading } = useAuth()
+  const { login, loginWithOtp, isLoading, isAuthenticated } = useAuth()
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loginMethod, setLoginMethod] = useState<LoginMethod>('password')
@@ -39,6 +39,25 @@ export default function Login() {
     password: '',
     otp: '',
   })
+
+  // Navigate to dashboard when authenticated
+  useEffect(() => {
+    console.log('Auth state changed - isAuthenticated:', isAuthenticated)
+    console.log('isLoading:', isLoading)
+
+    // Check localStorage directly as a backup
+    const hasToken = localStorage.getItem('doctor_access_token')
+    console.log('Has token in localStorage:', !!hasToken)
+
+    if (isAuthenticated) {
+      console.log('User is authenticated, navigating to dashboard...')
+      navigate('/', { replace: true })
+    } else if (hasToken && !isLoading) {
+      // If we have a token but isAuthenticated is false, something is wrong
+      // This could happen if doctor state wasn't set properly
+      console.log('WARNING: Token exists but isAuthenticated is false!')
+    }
+  }, [isAuthenticated, isLoading, navigate])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
@@ -67,19 +86,44 @@ export default function Login() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    console.log('=== LOGIN FORM SUBMITTED ===')
+    console.log('Login method:', loginMethod)
+    console.log('Email:', formData.email)
+    console.log('Password length:', formData.password?.length || 0)
     setError('')
 
     if (loginMethod === 'password') {
       if (!formData.email || !formData.password) {
+        console.log('Validation failed: missing email or password')
         setError('Please fill in all fields')
         return
       }
 
       try {
+        console.log('Calling login function with email:', formData.email)
         await login(formData.email, formData.password)
-        navigate('/')
+        console.log('Login function completed successfully')
+
+        // Force check localStorage for token
+        const token = localStorage.getItem('doctor_access_token')
+        console.log('Token in localStorage after login:', token ? 'YES' : 'NO')
+
+        // Navigate directly after successful login
+        if (token) {
+          console.log('Navigating to dashboard...')
+          navigate('/', { replace: true })
+        }
       } catch (err: any) {
-        setError(err.response?.data?.message || 'Invalid email or password')
+        console.error('=== LOGIN ERROR CAUGHT ===')
+        console.error('Error object:', err)
+        console.error('Error response:', err.response)
+        console.error('Error response data:', err.response?.data)
+
+        // Handle both wrapped and unwrapped error responses
+        const errorMessage = err.response?.data?.data?.message || err.response?.data?.message || err.message || 'Invalid email or password'
+        console.log('Setting error message:', errorMessage)
+        setError(errorMessage)
+        toast.error(errorMessage)
       }
     } else {
       if (!formData.email || !formData.otp) {
@@ -89,9 +133,16 @@ export default function Login() {
 
       try {
         await loginWithOtp(formData.email, formData.otp)
-        navigate('/')
+        // Navigate directly after successful login
+        const token = localStorage.getItem('doctor_access_token')
+        if (token) {
+          navigate('/', { replace: true })
+        }
       } catch (err: any) {
-        setError(err.response?.data?.message || 'Invalid OTP')
+        console.error('OTP Login error:', err)
+        // Handle both wrapped and unwrapped error responses
+        const errorMessage = err.response?.data?.data?.message || err.response?.data?.message || err.message || 'Invalid OTP'
+        setError(errorMessage)
       }
     }
   }

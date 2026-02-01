@@ -7,10 +7,26 @@ interface Doctor {
   email: string;
   firstName: string;
   lastName: string;
-  specialization: string;
-  avatarUrl?: string;
   phone?: string;
-  hospitalAffiliation?: string;
+  avatar?: string;
+  type?: string;
+  status?: string;
+  primarySpecialization?: string;
+  subSpecialization?: string;
+  medicalLicenseNumber?: string;
+  licenseExpiryDate?: string;
+  yearsOfExperience?: number;
+  highestDegree?: string;
+  university?: string;
+  currentHospital?: string;
+  consultationFee?: string;
+  availableForTeleconsultation?: boolean;
+  professionalBio?: string;
+  doctorId?: string;
+  roleId?: string;
+  roleName?: string;
+  permissions?: string[];
+  isDoctor?: boolean;
 }
 
 interface AuthContextType {
@@ -31,13 +47,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [doctor, setDoctor] = useState<Doctor | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Log when doctor state changes
+  useEffect(() => {
+    console.log('=== DOCTOR STATE CHANGED ===');
+    console.log('Doctor:', doctor);
+    console.log('Has token:', authService.isAuthenticated());
+    console.log('Computed isAuthenticated:', !!doctor && authService.isAuthenticated());
+  }, [doctor]);
+
   // Check if user is authenticated on mount
   useEffect(() => {
     const checkAuth = async () => {
       if (authService.isAuthenticated()) {
         try {
-          // In a real app, you'd fetch the current doctor profile here
-          // For now, we'll just mark as authenticated
+          // Fetch current user profile
+          const profile = await authService.getProfile();
+          setDoctor(profile as Doctor);
           setIsLoading(false);
 
           // Connect WebSockets if authenticated
@@ -62,15 +87,40 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const login = async (email: string, password: string) => {
+    console.log('=== AuthContext.login() called ===');
+    console.log('Email:', email);
     setIsLoading(true);
     try {
+      console.log('Calling authService.login()...');
       const response = await authService.login({ email, password });
-      setDoctor(response.doctor as Doctor);
+      console.log('=== Login Response ===', response);
+      console.log('Response keys:', Object.keys(response));
+
+      // Check if tokens were saved
+      const savedToken = localStorage.getItem('doctor_access_token');
+      console.log('Token saved to localStorage:', savedToken ? 'YES (length: ' + savedToken.length + ')' : 'NO');
+      console.log('isAuthenticated after login:', authService.isAuthenticated());
+
+      // The response now has 'user' instead of 'doctor'
+      const userData = (response as any).user || response.doctor;
+      console.log('User data extracted:', userData);
+
+      if (!userData) {
+        console.error('No user data found in response!');
+        throw new Error('No user data in response');
+      }
+
+      console.log('Setting doctor state with:', userData);
+      setDoctor(userData as Doctor);
+      setIsLoading(false);
 
       // Connect WebSockets after successful login
       connectAllSockets();
-    } finally {
+      console.log('=== Login process completed successfully ===');
+    } catch (error) {
+      console.error('=== Login failed ===', error);
       setIsLoading(false);
+      throw error; // Re-throw to let the calling component handle it
     }
   };
 
@@ -88,12 +138,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(true);
     try {
       const response = await authService.verifyOtp(email, otp);
-      setDoctor(response.doctor as Doctor);
+      console.log('OTP Login response:', response);
+      // The response now has 'user' instead of 'doctor'
+      const userData = (response as any).user || response.doctor;
+      if (!userData) {
+        throw new Error('No user data in response');
+      }
+      setDoctor(userData as Doctor);
+      setIsLoading(false);
 
       // Connect WebSockets after successful login
       connectAllSockets();
-    } finally {
+    } catch (error) {
+      console.error('OTP Login failed:', error);
       setIsLoading(false);
+      throw error; // Re-throw to let the calling component handle it
     }
   };
 
@@ -111,15 +170,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const refreshProfile = async () => {
-    // In a real app, fetch the latest profile
-    // For now, this is a placeholder
+    try {
+      const profile = await authService.getProfile();
+      setDoctor(profile as Doctor);
+    } catch (error) {
+      console.error('Failed to refresh profile:', error);
+    }
   };
 
   const loginWithOtp = verifyOtp; // Alias for verifyOtp
 
+  // Compute isAuthenticated based on doctor state AND token presence
+  const isAuthenticated = !!doctor && authService.isAuthenticated();
+
   const value: AuthContextType = {
     doctor,
-    isAuthenticated: authService.isAuthenticated(),
+    isAuthenticated,
     isLoading,
     login,
     loginWithOtp,

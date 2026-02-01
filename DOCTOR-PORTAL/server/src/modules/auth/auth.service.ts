@@ -2,462 +2,520 @@ import {
   Injectable,
   UnauthorizedException,
   BadRequestException,
-  ConflictException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
-import * as speakeasy from 'speakeasy';
-import * as qrcode from 'qrcode';
-import { Doctor, DoctorStatus } from '../doctors/entities/doctor.entity';
-import { RegisterDto } from './dto/register.dto';
+import * as mysql from 'mysql2/promise';
 import { LoginDto } from './dto/login.dto';
 import { SendOtpDto } from './dto/send-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { EmailService } from '../../common/services/email.service';
 
+interface JwtPayload {
+  sub: string;
+  email: string;
+  roleId: string;
+  roleName: string;
+  permissions: string[];
+  doctorId?: string;
+}
+
 @Injectable()
 export class AuthService {
   constructor(
-    @InjectRepository(Doctor)
-    private readonly doctorRepository: Repository<Doctor>,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
     private readonly emailService: EmailService,
   ) {}
 
-  async register(registerDto: RegisterDto): Promise<any> {
-    const {
-      email,
-      password,
-      firstName,
-      lastName,
-      specialization,
-      licenseNumber,
-      phone,
-    } = registerDto;
-
-    // Check if doctor exists by email
-    const existingEmail = await this.doctorRepository.findOne({
-      where: { email },
-    });
-
-    if (existingEmail) {
-      throw new ConflictException('Email already registered');
-    }
-
-    // Check if license number exists
-    const existingLicense = await this.doctorRepository.findOne({
-      where: { licenseNumber },
-    });
-
-    if (existingLicense) {
-      throw new ConflictException('License number already registered');
-    }
-
-    // Check if phone exists (only if phone is provided)
-    if (phone) {
-      const existingPhone = await this.doctorRepository.findOne({
-        where: { phone },
-      });
-      if (existingPhone) {
-        throw new ConflictException('Phone number already registered');
-      }
-    }
-
-    // Hash password
-    const hashedPassword = await this.hashPassword(password);
-
-    // Create doctor with basic registration fields
-    const doctor = this.doctorRepository.create({
-      email,
-      password: hashedPassword,
-      firstName,
-      lastName,
-      specialization,
-      licenseNumber,
-      phone: phone || null,
-      status: DoctorStatus.PENDING_VERIFICATION,
-    });
-
-    await this.doctorRepository.save(doctor);
-
-    // Send welcome email
-    try {
-      await this.emailService.sendWelcomeEmail(
-        email,
-        `${firstName} ${lastName}`,
-        specialization,
-      );
-    } catch (error) {
-      // Don't fail registration if email fails
-      console.error('Failed to send welcome email:', error);
-    }
-
-    // Generate tokens for immediate login after registration
-    const tokens = await this.generateTokens(doctor);
-
-    return {
-      message: 'Registration successful! Your account is pending verification.',
-      doctorId: doctor.id,
-      ...tokens,
-      doctor: {
-        id: doctor.id,
-        email: doctor.email,
-        firstName: doctor.firstName,
-        lastName: doctor.lastName,
-        specialization: doctor.specialization,
-        licenseNumber: doctor.licenseNumber,
-        status: doctor.status,
-        avatar: doctor.avatar,
-      },
-    };
-  }
-
+  // Login with email and password - checks Super Admin DB for doctor users
   async login(loginDto: LoginDto): Promise<any> {
     const { email, password } = loginDto;
+    return this.loginDoctor(email, password);
+  }
 
-    const doctor = await this.doctorRepository.findOne({ where: { email } });
+  // Login doctor from Super Admin database
+  private async loginDoctor(email: string, password: string): Promise<any> {
+    console.log(`[Doctor Login] Attempting login for email: ${email}`);
 
-    if (!doctor) {
-      throw new UnauthorizedException('Invalid credentials');
+    let connection;
+    try {
+      connection = await this.getSuperAdminConnection();
+      console.log('[Doctor Login] Connected to Super Admin database');
+    } catch (dbError) {
+      console.error('[Doctor Login] Database connection failed:', dbError);
+      throw new UnauthorizedException('Unable to connect to authentication service');
     }
 
-    // Check if account is locked
-    if (doctor.lockedUntil && doctor.lockedUntil > new Date()) {
-      const remainingTime = Math.ceil(
-        (doctor.lockedUntil.getTime() - Date.now()) / 1000 / 60,
+    try {
+      // Query Super Admin database for doctor user
+      console.log('[Doctor Login] Querying for doctor user...');
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE email = ? AND type = ?',
+        [email, 'doctor'],
       );
-      throw new UnauthorizedException(
-        `Account is temporarily locked. Please try again in ${remainingTime} minutes.`,
-      );
-    }
 
-    // Verify password
-    const isPasswordValid = await bcrypt.compare(password, doctor.password);
+      const users = rows as any[];
+      console.log(`[Doctor Login] Found ${users?.length || 0} matching users`);
 
-    if (!isPasswordValid) {
-      // Increment login attempts
-      doctor.loginAttempts += 1;
+      if (!users || users.length === 0) {
+        console.log('[Doctor Login] No doctor found with this email');
+        throw new UnauthorizedException('Invalid credentials - doctor not found');
+      }
 
-      // Lock account after max attempts
-      const maxAttempts =
-        parseInt(this.configService.get('MAX_LOGIN_ATTEMPTS')) || 5;
-      if (doctor.loginAttempts >= maxAttempts) {
-        const lockoutDuration =
-          parseInt(this.configService.get('LOCKOUT_DURATION')) || 900; // 15 minutes in seconds
-        doctor.lockedUntil = new Date(Date.now() + lockoutDuration * 1000);
-        await this.doctorRepository.save(doctor);
+      const user = users[0];
+
+      // Check if account is locked
+      if (user.lockedUntil && new Date(user.lockedUntil) > new Date()) {
+        const remainingTime = Math.ceil(
+          (new Date(user.lockedUntil).getTime() - Date.now()) / 60000,
+        );
         throw new UnauthorizedException(
-          'Account locked due to too many failed login attempts. Please try again in 15 minutes.',
+          `Account is temporarily locked. Try again in ${remainingTime} minute(s)`,
         );
       }
 
-      await this.doctorRepository.save(doctor);
-      const attemptsLeft = maxAttempts - doctor.loginAttempts;
-      throw new UnauthorizedException(
-        `Invalid credentials. ${attemptsLeft} attempt(s) remaining.`,
+      // Check if user is active
+      if (user.status !== 'active') {
+        throw new UnauthorizedException('Account is not active. Please contact support.');
+      }
+
+      // Verify password
+      console.log('[Doctor Login] Verifying password...');
+      const isPasswordValid = await bcrypt.compare(password, user.password);
+      console.log(`[Doctor Login] Password valid: ${isPasswordValid}`);
+
+      if (!isPasswordValid) {
+        // Increment login attempts
+        const newAttempts = (user.loginAttempts || 0) + 1;
+        const maxAttempts = parseInt(
+          this.configService.get('MAX_LOGIN_ATTEMPTS') || '5',
+        );
+
+        let lockedUntil: Date | null = null;
+        if (newAttempts >= maxAttempts) {
+          const lockoutDuration = parseInt(
+            this.configService.get('LOCKOUT_DURATION') || '900',
+          );
+          lockedUntil = new Date(Date.now() + lockoutDuration * 1000);
+        }
+
+        await connection.execute(
+          'UPDATE master_user SET loginAttempts = ?, lockedUntil = ? WHERE id = ?',
+          [newAttempts, lockedUntil, user.id],
+        );
+
+        throw new UnauthorizedException('Invalid credentials');
+      }
+
+      // Password valid - reset login attempts and update last login
+      await connection.execute(
+        'UPDATE master_user SET loginAttempts = 0, lockedUntil = NULL, lastLoginAt = ? WHERE id = ?',
+        [new Date(), user.id],
       );
-    }
 
-    // Reset login attempts on successful login
-    doctor.loginAttempts = 0;
-    doctor.lockedUntil = null;
-    doctor.lastLoginAt = new Date();
-    await this.doctorRepository.save(doctor);
-
-    // Check if 2FA is enabled
-    if (doctor.twoFactorEnabled) {
-      return {
-        requiresTwoFactor: true,
-        doctorId: doctor.id,
-        message: 'Please enter your 2FA code to complete login',
+      // Generate JWT tokens
+      const payload: JwtPayload = {
+        sub: user.id,
+        email: user.email,
+        roleId: user.role || 'doctor',
+        roleName: 'Doctor',
+        permissions: ['all'],
+        doctorId: user.id,
       };
+
+      const accessToken = this.jwtService.sign(payload);
+      const refreshToken = this.jwtService.sign(payload, {
+        secret: this.configService.get('JWT_REFRESH_SECRET'),
+        expiresIn: this.configService.get('JWT_REFRESH_EXPIRATION') || '7d',
+      });
+
+      // Save refresh token
+      await connection.execute(
+        'UPDATE master_user SET refreshToken = ? WHERE id = ?',
+        [refreshToken, user.id],
+      );
+
+      console.log(`[Doctor Login] Login successful for: ${user.email}`);
+
+      return {
+        accessToken,
+        refreshToken,
+        expiresIn: this.configService.get('JWT_EXPIRATION') || '24h',
+        user: {
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          phone: user.phone,
+          avatar: user.avatar,
+          type: user.type,
+          status: user.status,
+          // Doctor-specific fields
+          primarySpecialization: user.primarySpecialization,
+          subSpecialization: user.subSpecialization,
+          medicalLicenseNumber: user.medicalLicenseNumber,
+          licenseExpiryDate: user.licenseExpiryDate,
+          yearsOfExperience: user.yearsOfExperience,
+          highestDegree: user.highestDegree,
+          university: user.university,
+          currentHospital: user.currentHospital,
+          consultationFee: user.consultationFee,
+          availableForTeleconsultation: user.availableForTeleconsultation,
+          professionalBio: user.professionalBio,
+          doctorId: user.id,
+          roleId: 'doctor',
+          roleName: 'Doctor',
+          permissions: ['all'],
+          isDoctor: true,
+        },
+      };
+    } finally {
+      if (connection) {
+        await connection.end();
+      }
     }
-
-    // Generate tokens
-    const tokens = await this.generateTokens(doctor);
-
-    return {
-      ...tokens,
-      doctor: {
-        id: doctor.id,
-        email: doctor.email,
-        firstName: doctor.firstName,
-        lastName: doctor.lastName,
-        specialization: doctor.specialization,
-        licenseNumber: doctor.licenseNumber,
-        status: doctor.status,
-        avatar: doctor.avatar,
-        verificationStatus: doctor.verificationStatus,
-      },
-    };
   }
 
-  async validateUser(email: string, password: string): Promise<any> {
-    const doctor = await this.doctorRepository.findOne({ where: { email } });
+  // Send OTP for login
+  async sendLoginOtp(sendOtpDto: SendOtpDto): Promise<any> {
+    const { email } = sendOtpDto;
+    const connection = await this.getSuperAdminConnection();
 
-    if (!doctor) {
-      return null;
+    try {
+      // Find doctor in Super Admin database
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE email = ? AND type = ?',
+        [email, 'doctor'],
+      );
+
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        // Don't reveal if user exists
+        return { message: 'If an account exists, OTP has been sent to your email' };
+      }
+
+      const user = users[0];
+
+      // Check if account is locked
+      if (user.lockedUntil && new Date(user.lockedUntil) > new Date()) {
+        throw new UnauthorizedException('Account is temporarily locked');
+      }
+
+      // Check if user is active
+      if (user.status !== 'active') {
+        throw new UnauthorizedException('Account is not active');
+      }
+
+      // Generate 6-digit OTP
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const otpExpiration = parseInt(
+        this.configService.get('OTP_EXPIRATION') || '600',
+      );
+      const otpExpiry = new Date(Date.now() + otpExpiration * 1000);
+
+      // Save OTP to database
+      await connection.execute(
+        'UPDATE master_user SET loginOtp = ?, loginOtpExpiresAt = ? WHERE id = ?',
+        [otp, otpExpiry, user.id],
+      );
+
+      // Send OTP via email
+      const userName = `${user.firstName} ${user.lastName}`;
+      await this.emailService.sendOtpEmail(email, otp, userName);
+
+      // In development, return OTP for testing
+      if (this.configService.get('NODE_ENV') === 'development') {
+        return {
+          message: 'OTP sent to your email',
+          otp, // Only in development
+        };
+      }
+
+      return { message: 'OTP sent to your email' };
+    } finally {
+      await connection.end();
     }
-
-    const isPasswordValid = await bcrypt.compare(password, doctor.password);
-
-    if (!isPasswordValid) {
-      return null;
-    }
-
-    const { password: _, ...result } = doctor;
-    return result;
   }
 
-  async enable2FA(doctorId: string): Promise<any> {
-    const doctor = await this.doctorRepository.findOne({
-      where: { id: doctorId },
-    });
+  // Verify OTP and login
+  async verifyLoginOtp(verifyOtpDto: VerifyOtpDto): Promise<any> {
+    const { email, otp } = verifyOtpDto;
+    const connection = await this.getSuperAdminConnection();
 
-    if (!doctor) {
-      throw new BadRequestException('Doctor not found');
+    try {
+      // Find doctor in Super Admin database
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE email = ? AND type = ?',
+        [email, 'doctor'],
+      );
+
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        throw new UnauthorizedException('Invalid credentials');
+      }
+
+      const user = users[0];
+
+      // Check if account is locked
+      if (user.lockedUntil && new Date(user.lockedUntil) > new Date()) {
+        throw new UnauthorizedException('Account is temporarily locked');
+      }
+
+      // Check if OTP exists
+      if (!user.loginOtp || !user.loginOtpExpiresAt) {
+        throw new BadRequestException('No OTP requested. Please request a new OTP.');
+      }
+
+      // Check if OTP is expired
+      if (new Date(user.loginOtpExpiresAt) < new Date()) {
+        await connection.execute(
+          'UPDATE master_user SET loginOtp = NULL, loginOtpExpiresAt = NULL WHERE id = ?',
+          [user.id],
+        );
+        throw new BadRequestException('OTP has expired. Please request a new one.');
+      }
+
+      // Verify OTP
+      if (user.loginOtp !== otp) {
+        // Increment login attempts
+        const newAttempts = (user.loginAttempts || 0) + 1;
+        const maxAttempts = parseInt(
+          this.configService.get('MAX_LOGIN_ATTEMPTS') || '5',
+        );
+
+        let lockedUntil: Date | null = null;
+        if (newAttempts >= maxAttempts) {
+          const lockoutDuration = parseInt(
+            this.configService.get('LOCKOUT_DURATION') || '900',
+          );
+          lockedUntil = new Date(Date.now() + lockoutDuration * 1000);
+        }
+
+        await connection.execute(
+          'UPDATE master_user SET loginAttempts = ?, lockedUntil = ? WHERE id = ?',
+          [newAttempts, lockedUntil, user.id],
+        );
+
+        throw new UnauthorizedException('Invalid OTP');
+      }
+
+      // OTP valid - clear OTP and reset attempts
+      await connection.execute(
+        'UPDATE master_user SET loginOtp = NULL, loginOtpExpiresAt = NULL, loginAttempts = 0, lockedUntil = NULL, lastLoginAt = ? WHERE id = ?',
+        [new Date(), user.id],
+      );
+
+      // Generate JWT tokens
+      const payload: JwtPayload = {
+        sub: user.id,
+        email: user.email,
+        roleId: user.role || 'doctor',
+        roleName: 'Doctor',
+        permissions: ['all'],
+        doctorId: user.id,
+      };
+
+      const accessToken = this.jwtService.sign(payload);
+      const refreshToken = this.jwtService.sign(payload, {
+        secret: this.configService.get('JWT_REFRESH_SECRET'),
+        expiresIn: this.configService.get('JWT_REFRESH_EXPIRATION') || '7d',
+      });
+
+      // Save refresh token
+      await connection.execute(
+        'UPDATE master_user SET refreshToken = ? WHERE id = ?',
+        [refreshToken, user.id],
+      );
+
+      return {
+        accessToken,
+        refreshToken,
+        expiresIn: this.configService.get('JWT_EXPIRATION') || '24h',
+        user: {
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          phone: user.phone,
+          avatar: user.avatar,
+          type: user.type,
+          status: user.status,
+          primarySpecialization: user.primarySpecialization,
+          subSpecialization: user.subSpecialization,
+          medicalLicenseNumber: user.medicalLicenseNumber,
+          licenseExpiryDate: user.licenseExpiryDate,
+          yearsOfExperience: user.yearsOfExperience,
+          highestDegree: user.highestDegree,
+          university: user.university,
+          currentHospital: user.currentHospital,
+          consultationFee: user.consultationFee,
+          availableForTeleconsultation: user.availableForTeleconsultation,
+          professionalBio: user.professionalBio,
+          doctorId: user.id,
+          roleId: 'doctor',
+          roleName: 'Doctor',
+          permissions: ['all'],
+          isDoctor: true,
+        },
+      };
+    } finally {
+      await connection.end();
     }
-
-    if (doctor.twoFactorEnabled) {
-      throw new BadRequestException('2FA is already enabled');
-    }
-
-    // Generate secret using speakeasy
-    const secret = speakeasy.generateSecret({
-      name: `CareBrew+ Doctor Portal (${doctor.email})`,
-      issuer: 'CareBrew+',
-      length: 32,
-    });
-
-    // Generate QR code
-    const qrCodeDataUrl = await qrcode.toDataURL(secret.otpauth_url);
-
-    // Save secret (not enabled yet until verified)
-    doctor.twoFactorSecret = secret.base32;
-    await this.doctorRepository.save(doctor);
-
-    return {
-      secret: secret.base32,
-      qrCode: qrCodeDataUrl,
-      message:
-        'Scan the QR code with your authenticator app and verify to enable 2FA',
-    };
   }
 
-  async verify2FA(doctorId: string, token: string): Promise<boolean> {
-    const doctor = await this.doctorRepository.findOne({
-      where: { id: doctorId },
-    });
-
-    if (!doctor || !doctor.twoFactorSecret) {
-      throw new BadRequestException('2FA not set up');
-    }
-
-    // Verify token using speakeasy
-    const isValid = speakeasy.totp.verify({
-      secret: doctor.twoFactorSecret,
-      encoding: 'base32',
-      token: token,
-      window: 2, // Allow 2 time steps before/after for time drift
-    });
-
-    if (!isValid) {
-      throw new BadRequestException('Invalid 2FA code');
-    }
-
-    // Enable 2FA
-    doctor.twoFactorEnabled = true;
-    await this.doctorRepository.save(doctor);
-
-    return true;
-  }
-
+  // Refresh token
   async refreshToken(refreshToken: string): Promise<any> {
     try {
       const payload = this.jwtService.verify(refreshToken, {
         secret: this.configService.get('JWT_REFRESH_SECRET'),
       });
 
-      const doctor = await this.doctorRepository.findOne({
-        where: { id: payload.sub },
-      });
+      const connection = await this.getSuperAdminConnection();
 
-      if (!doctor || doctor.refreshToken !== refreshToken) {
-        throw new UnauthorizedException('Invalid refresh token');
+      try {
+        const [rows] = await connection.execute(
+          'SELECT * FROM master_user WHERE id = ? AND refreshToken = ? AND type = ?',
+          [payload.sub, refreshToken, 'doctor'],
+        );
+
+        const users = rows as any[];
+        if (!users || users.length === 0) {
+          throw new UnauthorizedException('Invalid refresh token');
+        }
+
+        const user = users[0];
+
+        if (user.status !== 'active') {
+          throw new UnauthorizedException('Account is not active');
+        }
+
+        // Generate new tokens
+        const newPayload: JwtPayload = {
+          sub: user.id,
+          email: user.email,
+          roleId: user.role || 'doctor',
+          roleName: 'Doctor',
+          permissions: ['all'],
+          doctorId: user.id,
+        };
+
+        const accessToken = this.jwtService.sign(newPayload);
+        const newRefreshToken = this.jwtService.sign(newPayload, {
+          secret: this.configService.get('JWT_REFRESH_SECRET'),
+          expiresIn: this.configService.get('JWT_REFRESH_EXPIRATION') || '7d',
+        });
+
+        // Update refresh token in database
+        await connection.execute(
+          'UPDATE master_user SET refreshToken = ? WHERE id = ?',
+          [newRefreshToken, user.id],
+        );
+
+        return {
+          accessToken,
+          refreshToken: newRefreshToken,
+          expiresIn: this.configService.get('JWT_EXPIRATION') || '24h',
+        };
+      } finally {
+        await connection.end();
       }
-
-      return this.generateTokens(doctor);
     } catch (error) {
-      throw new UnauthorizedException('Invalid refresh token');
+      throw new UnauthorizedException('Invalid or expired refresh token');
     }
   }
 
+  // Logout
   async logout(doctorId: string): Promise<void> {
-    await this.doctorRepository.update(doctorId, { refreshToken: null });
-  }
+    const connection = await this.getSuperAdminConnection();
 
-  private async generateTokens(doctor: Doctor): Promise<any> {
-    const payload = {
-      sub: doctor.id,
-      email: doctor.email,
-      role: 'doctor',
-    };
-
-    const accessToken = this.jwtService.sign(payload);
-
-    const refreshToken = this.jwtService.sign(payload, {
-      secret: this.configService.get('JWT_REFRESH_SECRET'),
-      expiresIn:
-        this.configService.get('JWT_REFRESH_EXPIRATION') || '7d',
-    });
-
-    // Save refresh token
-    doctor.refreshToken = refreshToken;
-    await this.doctorRepository.save(doctor);
-
-    return {
-      accessToken,
-      refreshToken,
-      expiresIn: this.configService.get('JWT_EXPIRATION') || '24h',
-    };
-  }
-
-  private async hashPassword(password: string): Promise<string> {
-    const configRounds = this.configService.get('BCRYPT_ROUNDS');
-    const rounds = configRounds ? parseInt(configRounds, 10) : 10;
-    return bcrypt.hash(password, rounds);
-  }
-
-  // Generate a 6-digit OTP
-  private generateOtp(): string {
-    return Math.floor(100000 + Math.random() * 900000).toString();
-  }
-
-  async sendLoginOtp(sendOtpDto: SendOtpDto): Promise<{ message: string }> {
-    const { email } = sendOtpDto;
-
-    const doctor = await this.doctorRepository.findOne({ where: { email } });
-
-    if (!doctor) {
-      // Don't reveal that doctor doesn't exist for security
-      return {
-        message: 'If an account exists, OTP has been sent to your email',
-      };
-    }
-
-    // Check if account is locked
-    if (doctor.lockedUntil && doctor.lockedUntil > new Date()) {
-      throw new UnauthorizedException('Account is temporarily locked');
-    }
-
-    // Generate OTP
-    const otp = this.generateOtp();
-    const otpExpirationMinutes =
-      parseInt(this.configService.get('OTP_EXPIRATION')) || 10;
-    const otpExpiry = new Date(Date.now() + otpExpirationMinutes * 60 * 1000);
-
-    // Save OTP to doctor
-    doctor.loginOtp = otp;
-    doctor.loginOtpExpiresAt = otpExpiry;
-    await this.doctorRepository.save(doctor);
-
-    // Send OTP via email
-    const doctorName = `${doctor.firstName} ${doctor.lastName}` || undefined;
-    await this.emailService.sendOtpEmail(email, otp, doctorName);
-
-    // In development, also return the OTP for testing (when SMTP is not configured)
-    const smtpConfigured =
-      this.configService.get('SMTP_USER') &&
-      this.configService.get('SMTP_PASS');
-    if (
-      !smtpConfigured &&
-      this.configService.get('NODE_ENV') !== 'production'
-    ) {
-      return {
-        message:
-          'OTP sent to your email (Dev mode: check console or use the OTP shown)',
-        otp: otp, // Remove in production!
-      } as any;
-    }
-
-    return { message: 'OTP sent to your email' };
-  }
-
-  async verifyLoginOtp(verifyOtpDto: VerifyOtpDto): Promise<any> {
-    const { email, otp } = verifyOtpDto;
-
-    const doctor = await this.doctorRepository.findOne({ where: { email } });
-
-    if (!doctor) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
-    // Check if account is locked
-    if (doctor.lockedUntil && doctor.lockedUntil > new Date()) {
-      throw new UnauthorizedException('Account is temporarily locked');
-    }
-
-    // Check if OTP exists and is not expired
-    if (!doctor.loginOtp || !doctor.loginOtpExpiresAt) {
-      throw new BadRequestException(
-        'No OTP requested. Please request a new OTP.',
+    try {
+      await connection.execute(
+        'UPDATE master_user SET refreshToken = NULL WHERE id = ? AND type = ?',
+        [doctorId, 'doctor'],
       );
+    } finally {
+      await connection.end();
     }
+  }
 
-    if (doctor.loginOtpExpiresAt < new Date()) {
-      // Clear expired OTP
-      doctor.loginOtp = null;
-      doctor.loginOtpExpiresAt = null;
-      await this.doctorRepository.save(doctor);
-      throw new BadRequestException('OTP has expired. Please request a new one.');
-    }
+  // Get current user profile
+  async getMe(doctorId: string): Promise<any> {
+    const connection = await this.getSuperAdminConnection();
 
-    // Verify OTP
-    if (doctor.loginOtp !== otp) {
-      // Increment login attempts
-      doctor.loginAttempts += 1;
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE id = ? AND type = ?',
+        [doctorId, 'doctor'],
+      );
 
-      // Lock account after max attempts
-      const maxAttempts =
-        parseInt(this.configService.get('MAX_LOGIN_ATTEMPTS')) || 5;
-      if (doctor.loginAttempts >= maxAttempts) {
-        const lockoutDuration =
-          parseInt(this.configService.get('LOCKOUT_DURATION')) || 900;
-        doctor.lockedUntil = new Date(Date.now() + lockoutDuration * 1000);
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        throw new UnauthorizedException('User not found');
       }
 
-      await this.doctorRepository.save(doctor);
-      throw new UnauthorizedException('Invalid OTP');
+      const user = users[0];
+
+      return {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        phone: user.phone,
+        avatar: user.avatar,
+        type: user.type,
+        status: user.status,
+        primarySpecialization: user.primarySpecialization,
+        subSpecialization: user.subSpecialization,
+        medicalLicenseNumber: user.medicalLicenseNumber,
+        licenseExpiryDate: user.licenseExpiryDate,
+        medicalCouncilRegistration: user.medicalCouncilRegistration,
+        npiNumber: user.npiNumber,
+        deaNumber: user.deaNumber,
+        yearsOfExperience: user.yearsOfExperience,
+        highestDegree: user.highestDegree,
+        university: user.university,
+        graduationYear: user.graduationYear,
+        additionalCertifications: user.additionalCertifications,
+        currentHospital: user.currentHospital,
+        consultationFee: user.consultationFee,
+        availableForTeleconsultation: user.availableForTeleconsultation,
+        languagesSpoken: user.languagesSpoken,
+        consultationHours: user.consultationHours,
+        professionalBio: user.professionalBio,
+        dateOfBirth: user.dateOfBirth,
+        gender: user.gender,
+        address: user.address,
+        city: user.city,
+        state: user.state,
+        country: user.country,
+        pincode: user.pincode,
+        emailVerified: user.emailVerified,
+        phoneVerified: user.phoneVerified,
+        twoFactorEnabled: user.twoFactorEnabled,
+        lastLoginAt: user.lastLoginAt,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+        doctorId: user.id,
+        roleId: 'doctor',
+        roleName: 'Doctor',
+        permissions: ['all'],
+        isDoctor: true,
+      };
+    } finally {
+      await connection.end();
     }
+  }
 
-    // OTP is valid - clear it and login
-    doctor.loginOtp = null;
-    doctor.loginOtpExpiresAt = null;
-    doctor.loginAttempts = 0;
-    doctor.lockedUntil = null;
-    doctor.lastLoginAt = new Date();
-    await this.doctorRepository.save(doctor);
-
-    // Generate tokens
-    const tokens = await this.generateTokens(doctor);
-
-    return {
-      ...tokens,
-      doctor: {
-        id: doctor.id,
-        email: doctor.email,
-        firstName: doctor.firstName,
-        lastName: doctor.lastName,
-        specialization: doctor.specialization,
-        licenseNumber: doctor.licenseNumber,
-        status: doctor.status,
-        avatar: doctor.avatar,
-        verificationStatus: doctor.verificationStatus,
-      },
-    };
+  // Helper method to get Super Admin database connection
+  private async getSuperAdminConnection(): Promise<mysql.Connection> {
+    return mysql.createConnection({
+      host: this.configService.get('DB_HOST') || 'localhost',
+      port: parseInt(this.configService.get('DB_PORT') || '3306'),
+      user: this.configService.get('DB_USERNAME') || 'root',
+      password: this.configService.get('DB_PASSWORD'),
+      database: 'carebrew_super_admin',
+    });
   }
 }

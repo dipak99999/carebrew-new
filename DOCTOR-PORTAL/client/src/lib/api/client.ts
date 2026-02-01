@@ -97,7 +97,9 @@ apiClient.interceptors.response.use(
           refreshToken,
         });
 
-        const { accessToken, refreshToken: newRefreshToken } = response.data;
+        // Server wraps response in { success, data, timestamp } structure
+        const responseData = response.data.data || response.data;
+        const { accessToken, refreshToken: newRefreshToken } = responseData;
 
         tokenStorage.setToken(accessToken);
         tokenStorage.setRefreshToken(newRefreshToken);

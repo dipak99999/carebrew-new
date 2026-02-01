@@ -1,7 +1,8 @@
-import { NavLink, useLocation } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip'
+import { useAuth } from '@/contexts/AuthContext'
 import {
   Home,
   Users,
@@ -38,6 +39,13 @@ const bottomNavItems = [
 
 export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
   const location = useLocation()
+  const navigate = useNavigate()
+  const { logout } = useAuth()
+
+  const handleLogout = async () => {
+    await logout()
+    navigate('/login', { replace: true })
+  }
 
   const isActive = (path: string) => {
     if (path === '/') return location.pathname === '/'
@@ -141,6 +149,7 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
 
               {/* Logout */}
               <button
+                onClick={handleLogout}
                 className={cn(
                   'flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 w-full',
                   'text-muted-foreground hover:text-destructive hover:bg-destructive/10'

@@ -169,17 +169,67 @@ export default function Register() {
     setLoading(true);
 
     try {
-      // TODO: Implement actual registration API call
-      // const response = await authService.registerDoctor(formData);
+      // Prepare registration data for Super Admin API
+      const registrationData = {
+        // Personal Information
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        email: formData.email,
+        phone: formData.phone || undefined,
+        dateOfBirth: formData.dateOfBirth || undefined,
+        gender: formData.gender || undefined,
+        address: formData.address || undefined,
+        city: formData.city || undefined,
+        state: formData.state || undefined,
+        country: formData.country || undefined,
+        pincode: formData.pincode || undefined,
 
-      // Simulating API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
+        // Professional Credentials
+        medicalLicenseNumber: formData.medicalLicenseNumber,
+        licenseExpiryDate: formData.licenseExpiryDate || undefined,
+        medicalCouncilRegistration: formData.medicalCouncilRegistration || undefined,
+        npiNumber: formData.npiNumber || undefined,
+        deaNumber: formData.deaNumber || undefined,
+        primarySpecialization: formData.primarySpecialization,
+        subSpecialization: formData.subSpecialization || undefined,
+        yearsOfExperience: formData.yearsOfExperience ? parseInt(formData.yearsOfExperience) : undefined,
 
-      toast.success('Registration submitted! Your credentials will be verified within 24-48 hours.');
+        // Education & Practice
+        highestDegree: formData.highestDegree || undefined,
+        university: formData.university || undefined,
+        graduationYear: formData.graduationYear || undefined,
+        additionalCertifications: formData.additionalCertifications || undefined,
+        currentHospital: formData.currentHospital || undefined,
+        consultationFee: formData.consultationFee || undefined,
+        availableForTeleconsultation: formData.availableForTeleconsultation,
+        languagesSpoken: formData.languagesSpoken || undefined,
+        consultationHours: formData.consultationHours || undefined,
+        professionalBio: formData.professionalBio || undefined,
+
+        // Security
+        password: formData.password,
+      };
+
+      // Call Super Admin API to register doctor
+      const response = await fetch('http://localhost:3005/api/v1/admin/auth/register/doctor', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(registrationData),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Registration failed');
+      }
+
+      toast.success('Registration successful! You can now login with your credentials.');
       setTimeout(() => navigate('/login'), 2000);
     } catch (error: any) {
       console.error('Registration error:', error);
-      const message = error.response?.data?.message || 'Registration failed. Please try again.';
+      const message = error.message || 'Registration failed. Please try again.';
       toast.error(message);
     } finally {
       setLoading(false);

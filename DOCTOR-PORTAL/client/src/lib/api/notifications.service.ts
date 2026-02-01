@@ -23,8 +23,16 @@ class NotificationsService {
    * Get all notifications
    */
   async findAll(query: any = {}): Promise<PaginatedNotifications> {
-    const response = await apiClient.get<PaginatedNotifications>('/notifications', { params: query });
-    return response.data;
+    const response = await apiClient.get<any>('/notifications', { params: query });
+    // Server wraps response in { success, data, timestamp } structure
+    const result = response.data?.data || response.data;
+    // Ensure we return proper structure with data array
+    return {
+      data: Array.isArray(result?.data) ? result.data : Array.isArray(result) ? result : [],
+      total: result?.total || 0,
+      page: result?.page || 1,
+      limit: result?.limit || 50,
+    };
   }
 
   /**

@@ -23,13 +23,28 @@ export interface LoginOtpDto {
 export interface AuthResponse {
   accessToken: string;
   refreshToken: string;
-  doctor: {
+  user?: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    role?: string;
+    [key: string]: any;
+  };
+  doctor?: {
     id: string;
     email: string;
     firstName: string;
     lastName: string;
     role: string;
   };
+}
+
+// Server wraps all responses in this structure
+interface ApiResponse<T> {
+  success: boolean;
+  data: T;
+  timestamp: string;
 }
 
 export interface Setup2FAResponse {
@@ -51,9 +66,24 @@ class AuthService {
    * Login with email and password
    */
   async login(data: LoginDto): Promise<AuthResponse> {
-    const response = await apiClient.post<AuthResponse>('/auth/login', data);
-    this.saveTokens(response.data);
-    return response.data;
+    console.log('=== authService.login() ===');
+    console.log('Sending login request to /auth/login with:', { email: data.email, password: '***' });
+
+    const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/login', data);
+    console.log('Raw response from server:', response);
+    console.log('response.data:', response.data);
+
+    // Server wraps response in { success, data, timestamp } structure
+    const authData = (response.data as any).data || response.data;
+    console.log('Unwrapped authData:', authData);
+    console.log('authData.accessToken exists:', !!authData.accessToken);
+    console.log('authData.refreshToken exists:', !!authData.refreshToken);
+    console.log('authData.user:', authData.user);
+
+    this.saveTokens(authData);
+    console.log('Tokens saved to storage');
+
+    return authData;
   }
 
   /**
@@ -68,8 +98,9 @@ class AuthService {
    * Send OTP (alias for requestOtp with enhanced response)
    */
   async sendOtp(email: string): Promise<{ message: string; otp?: string }> {
-    const response = await apiClient.post<{ message: string; otp?: string }>('/auth/send-otp', { email });
-    return response.data;
+    const response = await apiClient.post<ApiResponse<{ message: string; otp?: string }>>('/auth/send-otp', { email });
+    // Server wraps response in { success, data, timestamp } structure
+    return (response.data as any).data || response.data;
   }
 
   /**
@@ -85,9 +116,11 @@ class AuthService {
    * Verify OTP and login
    */
   async verifyOtp(email: string, otp: string): Promise<AuthResponse> {
-    const response = await apiClient.post<AuthResponse>('/auth/verify-otp', { email, otp });
-    this.saveTokens(response.data);
-    return response.data;
+    const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/verify-otp', { email, otp });
+    // Server wraps response in { success, data, timestamp } structure
+    const authData = (response.data as any).data || response.data;
+    this.saveTokens(authData);
+    return authData;
   }
 
   /**
@@ -115,11 +148,13 @@ class AuthService {
       throw new Error('No refresh token available');
     }
 
-    const response = await apiClient.post<AuthResponse>('/auth/refresh', {
+    const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/refresh', {
       refreshToken,
     });
-    this.saveTokens(response.data);
-    return response.data;
+    // Server wraps response in { success, data, timestamp } structure
+    const authData = (response.data as any).data || response.data;
+    this.saveTokens(authData);
+    return authData;
   }
 
   /**
@@ -139,6 +174,15 @@ class AuthService {
   async requestPasswordReset(email: string): Promise<{ message: string }> {
     const response = await apiClient.post('/auth/password/reset', { email });
     return response.data;
+  }
+
+  /**
+   * Get current user profile
+   */
+  async getProfile(): Promise<any> {
+    const response = await apiClient.get('/auth/me');
+    // Server wraps response in { success, data, timestamp } structure
+    return (response.data as any).data || response.data;
   }
 
   /**

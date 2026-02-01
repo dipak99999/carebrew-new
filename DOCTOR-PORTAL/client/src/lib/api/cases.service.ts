@@ -61,8 +61,17 @@ class CasesService {
    * Get all cases
    */
   async findAll(query: QueryCasesDto = {}): Promise<PaginatedCases> {
-    const response = await apiClient.get<PaginatedCases>('/cases', { params: query });
-    return response.data;
+    const response = await apiClient.get<any>('/cases', { params: query });
+    // Server wraps response in { success, data, timestamp } structure
+    const result = response.data?.data || response.data;
+    // Ensure we return proper structure with data array
+    return {
+      data: Array.isArray(result?.data) ? result.data : Array.isArray(result) ? result : [],
+      total: result?.total || result?.meta?.total || 0,
+      page: result?.page || result?.meta?.page || 1,
+      limit: result?.limit || result?.meta?.limit || 10,
+      meta: result?.meta,
+    } as PaginatedCases;
   }
 
   /**

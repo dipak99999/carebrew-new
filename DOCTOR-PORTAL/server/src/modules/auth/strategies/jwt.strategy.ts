@@ -2,17 +2,11 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Doctor } from '../../doctors/entities/doctor.entity';
+import * as mysql from 'mysql2/promise';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(
-    @InjectRepository(Doctor)
-    private readonly doctorRepository: Repository<Doctor>,
-    private readonly configService: ConfigService,
-  ) {
+  constructor(private readonly configService: ConfigService) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
@@ -21,23 +15,47 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: any) {
-    const doctor = await this.doctorRepository.findOne({
-      where: { id: payload.sub },
+    // Connect to Super Admin database to validate doctor
+    const connection = await mysql.createConnection({
+      host: this.configService.get('DB_HOST') || 'localhost',
+      port: parseInt(this.configService.get('DB_PORT') || '3306'),
+      user: this.configService.get('DB_USERNAME') || 'root',
+      password: this.configService.get('DB_PASSWORD'),
+      database: 'carebrew_super_admin',
     });
 
-    if (!doctor) {
-      throw new UnauthorizedException('Doctor not found');
-    }
-
-    if (
-      doctor.status !== 'active' &&
-      doctor.status !== 'pending_verification'
-    ) {
-      throw new UnauthorizedException(
-        'Account is suspended or inactive. Please contact support.',
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE id = ? AND type = ?',
+        [payload.sub, 'doctor'],
       );
-    }
 
-    return doctor;
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        throw new UnauthorizedException('Doctor not found');
+      }
+
+      const doctor = users[0];
+
+      if (doctor.status !== 'active') {
+        throw new UnauthorizedException(
+          'Account is suspended or inactive. Please contact support.',
+        );
+      }
+
+      // Return user data for use in controllers
+      return {
+        id: doctor.id,
+        email: doctor.email,
+        firstName: doctor.firstName,
+        lastName: doctor.lastName,
+        type: doctor.type,
+        status: doctor.status,
+        primarySpecialization: doctor.primarySpecialization,
+        medicalLicenseNumber: doctor.medicalLicenseNumber,
+      };
+    } finally {
+      await connection.end();
+    }
   }
 }
