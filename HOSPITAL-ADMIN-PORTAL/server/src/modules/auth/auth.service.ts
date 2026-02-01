@@ -225,7 +225,7 @@ export class AuthService {
     try {
       // Find hospital user by email
       const [rows] = await connection.execute(
-        'SELECT * FROM admin_users WHERE email = ? AND type = ?',
+        'SELECT * FROM master_user WHERE email = ? AND type = ?',
         [email, 'hospital']
       );
 
@@ -276,7 +276,7 @@ export class AuthService {
         }
 
         await connection.execute(
-          'UPDATE admin_users SET loginAttempts = ?, lockedUntil = ? WHERE id = ?',
+          'UPDATE master_user SET loginAttempts = ?, lockedUntil = ? WHERE id = ?',
           [newAttempts, lockedUntil, user.id]
         );
         await connection.end();
@@ -285,7 +285,7 @@ export class AuthService {
 
       // Password is valid - reset login attempts and update last login
       await connection.execute(
-        'UPDATE admin_users SET loginAttempts = 0, lockedUntil = NULL, lastLoginAt = ? WHERE id = ?',
+        'UPDATE master_user SET loginAttempts = 0, lockedUntil = NULL, lastLoginAt = ? WHERE id = ?',
         [new Date(), user.id]
       );
 
@@ -599,7 +599,7 @@ export class AuthService {
     try {
       // Find hospital user by email
       const [rows] = await connection.execute(
-        'SELECT * FROM admin_users WHERE email = ? AND type = ?',
+        'SELECT * FROM master_user WHERE email = ? AND type = ?',
         [email, 'hospital']
       );
 
@@ -637,7 +637,7 @@ export class AuthService {
 
       // Save OTP to user in Super Admin database
       await connection.execute(
-        'UPDATE admin_users SET loginOtp = ?, loginOtpExpiresAt = ? WHERE id = ?',
+        'UPDATE master_user SET loginOtp = ?, loginOtpExpiresAt = ? WHERE id = ?',
         [otp, otpExpiry, user.id]
       );
 
@@ -672,7 +672,7 @@ export class AuthService {
     try {
       // Find hospital user by email
       const [rows] = await connection.execute(
-        'SELECT * FROM admin_users WHERE email = ? AND type = ?',
+        'SELECT * FROM master_user WHERE email = ? AND type = ?',
         [email, 'hospital']
       );
 
@@ -715,7 +715,7 @@ export class AuthService {
       if (new Date(user.loginOtpExpiresAt) < new Date()) {
         // Clear expired OTP
         await connection.execute(
-          'UPDATE admin_users SET loginOtp = NULL, loginOtpExpiresAt = NULL WHERE id = ?',
+          'UPDATE master_user SET loginOtp = NULL, loginOtpExpiresAt = NULL WHERE id = ?',
           [user.id]
         );
         await connection.end();
@@ -739,7 +739,7 @@ export class AuthService {
         }
 
         await connection.execute(
-          'UPDATE admin_users SET loginAttempts = ?, lockedUntil = ? WHERE id = ?',
+          'UPDATE master_user SET loginAttempts = ?, lockedUntil = ? WHERE id = ?',
           [newAttempts, lockedUntil, user.id]
         );
         await connection.end();
@@ -748,7 +748,7 @@ export class AuthService {
 
       // OTP is valid - clear OTP and update login info
       await connection.execute(
-        'UPDATE admin_users SET loginOtp = NULL, loginOtpExpiresAt = NULL, loginAttempts = 0, lockedUntil = NULL, lastLoginAt = ? WHERE id = ?',
+        'UPDATE master_user SET loginOtp = NULL, loginOtpExpiresAt = NULL, loginAttempts = 0, lockedUntil = NULL, lastLoginAt = ? WHERE id = ?',
         [new Date(), user.id]
       );
 

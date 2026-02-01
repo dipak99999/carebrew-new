@@ -76,7 +76,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT * FROM admin_users WHERE id = ? AND type = ?',
+        'SELECT * FROM master_user WHERE id = ? AND type = ?',
         [payload.sub, 'hospital']
       );
 
