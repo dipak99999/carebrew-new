@@ -4,7 +4,7 @@ import { BaseEntity } from '../../../common/entities/base.entity';
 import { AdminRole, AdminStatus, PortalType } from '../../../common/types/admin-role.enum';
 import { AuditLog } from '../../audit/entities/audit-log.entity';
 
-@Entity('admin_users')
+@Entity('master_user')
 @Index(['role', 'status'])
 @Index(['type'])
 export class AdminUser extends BaseEntity {
@@ -130,6 +130,70 @@ export class AdminUser extends BaseEntity {
 
   @Column({ type: 'int', nullable: true })
   numberOfNurses: number;
+
+  // Doctor-specific fields (nullable for non-doctor types)
+  @Column({ length: 100, nullable: true })
+  medicalLicenseNumber: string;
+
+  @Column({ length: 50, nullable: true })
+  licenseExpiryDate: string;
+
+  @Column({ length: 255, nullable: true })
+  medicalCouncilRegistration: string;
+
+  @Column({ length: 50, nullable: true })
+  npiNumber: string;
+
+  @Column({ length: 50, nullable: true })
+  deaNumber: string;
+
+  @Column({ length: 100, nullable: true })
+  primarySpecialization: string;
+
+  @Column({ length: 100, nullable: true })
+  subSpecialization: string;
+
+  @Column({ type: 'int', nullable: true })
+  yearsOfExperience: number;
+
+  @Column({ length: 100, nullable: true })
+  highestDegree: string;
+
+  @Column({ length: 255, nullable: true })
+  university: string;
+
+  @Column({ length: 10, nullable: true })
+  graduationYear: string;
+
+  @Column({ type: 'text', nullable: true })
+  additionalCertifications: string;
+
+  @Column({ length: 255, nullable: true })
+  currentHospital: string;
+
+  @Column({ length: 50, nullable: true })
+  consultationFee: string;
+
+  @Column({ default: false })
+  availableForTeleconsultation: boolean;
+
+  @Column({ length: 255, nullable: true })
+  languagesSpoken: string;
+
+  @Column({ length: 100, nullable: true })
+  consultationHours: string;
+
+  @Column({ type: 'text', nullable: true })
+  professionalBio: string;
+
+  @Column({ length: 50, nullable: true })
+  dateOfBirth: string;
+
+  @Column({ length: 20, nullable: true })
+  gender: string;
+
+  @Column({ type: 'text', nullable: true })
+  address: string;
 
   // Authentication fields
   @Column({ default: false })

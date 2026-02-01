@@ -2,7 +2,7 @@
 -- Password: Admin@123456 (hashed with bcrypt, 12 rounds)
 -- Change this password after first login!
 
-INSERT INTO admin_users (
+INSERT INTO master_user (
   id,
   firstName,
   lastName,
@@ -34,5 +34,5 @@ INSERT INTO admin_users (
 
 -- Display the created user
 SELECT id, email, firstName, lastName, role, status, mustChangePassword
-FROM admin_users
+FROM master_user
 WHERE email = 'admin@carebrew.com';

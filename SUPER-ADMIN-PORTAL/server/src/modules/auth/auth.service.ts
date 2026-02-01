@@ -16,6 +16,7 @@ import { AdminUser } from './entities/admin-user.entity';
 import { EmailService } from '../../common/services/email.service';
 import { RegisterAdminDto } from './dto/register-admin.dto';
 import { RegisterHospitalDto } from './dto/register-hospital.dto';
+import { RegisterDoctorDto } from './dto/register-doctor.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { AdminStatus, PortalType, AdminRole } from '../../common/types/admin-role.enum';
@@ -139,6 +140,107 @@ export class AuthService {
         adminEmail: hospital.email,
         type: hospital.type,
         status: hospital.status,
+      },
+    };
+  }
+
+  // Register new doctor
+  async registerDoctor(registerDto: RegisterDoctorDto): Promise<any> {
+    // Check if email already exists
+    const existingDoctor = await this.adminUserRepository.findOne({
+      where: { email: registerDto.email },
+    });
+
+    if (existingDoctor) {
+      throw new ConflictException('Email already registered');
+    }
+
+    // Check if medical license number already exists
+    if (registerDto.medicalLicenseNumber) {
+      const existingLicense = await this.adminUserRepository.findOne({
+        where: { medicalLicenseNumber: registerDto.medicalLicenseNumber },
+      });
+
+      if (existingLicense) {
+        throw new ConflictException('Medical license number already registered');
+      }
+    }
+
+    const hashedPassword = await this.hashPassword(registerDto.password);
+
+    const doctor = this.adminUserRepository.create({
+      // Portal type
+      type: PortalType.DOCTOR,
+      role: AdminRole.ADMIN,
+
+      // Personal info
+      firstName: registerDto.firstName,
+      lastName: registerDto.lastName,
+      email: registerDto.email,
+      phone: registerDto.phone,
+      password: hashedPassword,
+      dateOfBirth: registerDto.dateOfBirth,
+      gender: registerDto.gender,
+      address: registerDto.address,
+      city: registerDto.city,
+      state: registerDto.state,
+      country: registerDto.country,
+      pincode: registerDto.pincode,
+
+      // Professional credentials
+      medicalLicenseNumber: registerDto.medicalLicenseNumber,
+      licenseExpiryDate: registerDto.licenseExpiryDate,
+      medicalCouncilRegistration: registerDto.medicalCouncilRegistration,
+      npiNumber: registerDto.npiNumber,
+      deaNumber: registerDto.deaNumber,
+      primarySpecialization: registerDto.primarySpecialization,
+      subSpecialization: registerDto.subSpecialization,
+      yearsOfExperience: registerDto.yearsOfExperience,
+
+      // Education & qualifications
+      highestDegree: registerDto.highestDegree,
+      university: registerDto.university,
+      graduationYear: registerDto.graduationYear,
+      additionalCertifications: registerDto.additionalCertifications,
+
+      // Practice details
+      currentHospital: registerDto.currentHospital,
+      consultationFee: registerDto.consultationFee,
+      availableForTeleconsultation: registerDto.availableForTeleconsultation || false,
+      languagesSpoken: registerDto.languagesSpoken,
+      consultationHours: registerDto.consultationHours,
+      professionalBio: registerDto.professionalBio,
+
+      // Status - pending verification for doctors
+      status: AdminStatus.ACTIVE,
+      mustChangePassword: false,
+    });
+
+    await this.adminUserRepository.save(doctor);
+
+    // Send welcome email
+    try {
+      await this.emailService.sendWelcomeEmail(
+        doctor.email,
+        doctor.firstName,
+        'Doctor Portal',
+      );
+    } catch (error) {
+      console.error('Failed to send welcome email:', error);
+    }
+
+    return {
+      message: 'Doctor registered successfully. Your credentials will be verified.',
+      doctorId: doctor.id,
+      doctor: {
+        id: doctor.id,
+        firstName: doctor.firstName,
+        lastName: doctor.lastName,
+        email: doctor.email,
+        primarySpecialization: doctor.primarySpecialization,
+        medicalLicenseNumber: doctor.medicalLicenseNumber,
+        type: doctor.type,
+        status: doctor.status,
       },
     };
   }

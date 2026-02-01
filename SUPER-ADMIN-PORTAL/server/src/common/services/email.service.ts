@@ -164,4 +164,62 @@ export class EmailService {
 
     return this.sendEmail({ to: email, subject, html, text });
   }
+
+  async sendWelcomeEmail(
+    email: string,
+    firstName: string,
+    portalName: string,
+  ): Promise<boolean> {
+    const subject = `Welcome to CareBrew ${portalName}!`;
+    const html = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: linear-gradient(135deg, #2E7D5E 0%, #1a5c40 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+            .content { background-color: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
+            .welcome-badge { background-color: #2E7D5E; color: white; padding: 10px 20px; border-radius: 20px; display: inline-block; margin: 10px 0; }
+            .features { background-color: white; padding: 20px; border-radius: 5px; margin: 20px 0; }
+            .feature-item { padding: 10px 0; border-bottom: 1px solid #eee; }
+            .feature-item:last-child { border-bottom: none; }
+            .cta-button { background-color: #2E7D5E; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; display: inline-block; margin: 20px 0; }
+            .footer { text-align: center; margin-top: 30px; color: #666; font-size: 12px; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>Welcome to CareBrew!</h1>
+              <span class="welcome-badge">${portalName}</span>
+            </div>
+            <div class="content">
+              <h2>Hello ${firstName}!</h2>
+              <p>Thank you for registering with CareBrew ${portalName}. Your account has been successfully created.</p>
+
+              <div class="features">
+                <h3>What's Next?</h3>
+                <div class="feature-item">✓ Complete your profile with additional details</div>
+                <div class="feature-item">✓ Explore the dashboard and features</div>
+                <div class="feature-item">✓ Set up your preferences</div>
+              </div>
+
+              <p>If you have any questions or need assistance, our support team is here to help.</p>
+
+              <p>Best regards,<br>The CareBrew Team</p>
+            </div>
+            <div class="footer">
+              <p>&copy; ${new Date().getFullYear()} CareBrew. All rights reserved.</p>
+              <p>This is an automated message. Please do not reply to this email.</p>
+            </div>
+          </div>
+        </body>
+      </html>
+    `;
+
+    const text = `Hello ${firstName}!\n\nWelcome to CareBrew ${portalName}!\n\nThank you for registering. Your account has been successfully created.\n\nWhat's Next?\n- Complete your profile with additional details\n- Explore the dashboard and features\n- Set up your preferences\n\nIf you have any questions, our support team is here to help.\n\nBest regards,\nThe CareBrew Team`;
+
+    return this.sendEmail({ to: email, subject, html, text });
+  }
 }

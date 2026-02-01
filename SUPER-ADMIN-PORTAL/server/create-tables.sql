@@ -1,7 +1,7 @@
 -- Create all tables for Super Admin portal
 
 -- Admin Users Table
-CREATE TABLE IF NOT EXISTS `admin_users` (
+CREATE TABLE IF NOT EXISTS `master_user` (
   `id` varchar(36) NOT NULL,
   `createdAt` timestamp(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `updatedAt` timestamp(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
@@ -27,8 +27,8 @@ CREATE TABLE IF NOT EXISTS `admin_users` (
   `passwordChangedAt` timestamp NULL DEFAULT NULL,
   `mustChangePassword` tinyint NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `IDX_admin_users_email` (`email`),
-  KEY `IDX_admin_users_role_status` (`role`,`status`)
+  UNIQUE KEY `IDX_master_user_email` (`email`),
+  KEY `IDX_master_user_role_status` (`role`,`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Audit Logs Table
@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS `admin_audit_logs` (
   KEY `IDX_admin_audit_logs_action_timestamp` (`action`,`timestamp`),
   KEY `IDX_admin_audit_logs_resource_resourceId` (`resource`,`resourceId`),
   KEY `IDX_admin_audit_logs_timestamp` (`timestamp`),
-  CONSTRAINT `FK_audit_log_admin` FOREIGN KEY (`adminUserId`) REFERENCES `admin_users` (`id`) ON DELETE CASCADE
+  CONSTRAINT `FK_audit_log_admin` FOREIGN KEY (`adminUserId`) REFERENCES `master_user` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Admin Sessions Table
@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS `admin_sessions` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `IDX_admin_sessions_sessionToken` (`sessionToken`),
   KEY `IDX_admin_sessions_adminUserId_isActive` (`adminUserId`,`isActive`),
-  CONSTRAINT `FK_session_admin` FOREIGN KEY (`adminUserId`) REFERENCES `admin_users` (`id`) ON DELETE CASCADE
+  CONSTRAINT `FK_session_admin` FOREIGN KEY (`adminUserId`) REFERENCES `master_user` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Specialties Table
@@ -128,7 +128,7 @@ CREATE TABLE IF NOT EXISTS `system_settings` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `IDX_system_settings_key` (`key`),
   KEY `IDX_system_settings_category` (`category`),
-  CONSTRAINT `FK_setting_modifier` FOREIGN KEY (`lastModifiedBy`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+  CONSTRAINT `FK_setting_modifier` FOREIGN KEY (`lastModifiedBy`) REFERENCES `master_user` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Email Templates Table
@@ -149,7 +149,7 @@ CREATE TABLE IF NOT EXISTS `email_templates` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `IDX_email_templates_code` (`code`),
   KEY `IDX_email_templates_category_isActive` (`category`,`isActive`),
-  CONSTRAINT `FK_template_modifier` FOREIGN KEY (`lastModifiedBy`) REFERENCES `admin_users` (`id`) ON DELETE SET NULL
+  CONSTRAINT `FK_template_modifier` FOREIGN KEY (`lastModifiedBy`) REFERENCES `master_user` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Role Permissions Table
