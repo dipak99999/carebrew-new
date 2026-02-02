@@ -6,15 +6,10 @@ import { AuditLog } from '../../audit/entities/audit-log.entity';
 
 @Entity('master_user')
 @Index(['role', 'status'])
-@Index(['type'])
 export class AdminUser extends BaseEntity {
-  // Portal Type - differentiates between hospital, doctor, patient, etc.
-  @Column({
-    type: 'enum',
-    enum: PortalType,
-    default: PortalType.SUPER_ADMIN,
-  })
-  type: PortalType;
+  // Portal Types - array of portal types user has access to (e.g., ['patient', 'doctor'])
+  @Column({ type: 'json', nullable: true })
+  types: string[];
 
   @Column({ length: 100 })
   firstName: string;
@@ -49,151 +44,35 @@ export class AdminUser extends BaseEntity {
   })
   status: AdminStatus;
 
-  // Hospital-specific fields (nullable for non-hospital types)
-  @Column({ length: 255, nullable: true })
-  hospitalName: string;
+  // Shared address details (JSON column - used across all portals)
+  @Column({ type: 'json', nullable: true })
+  addressDetails: {
+    address?: string;
+    city?: string;
+    state?: string;
+    country?: string;
+    pincode?: string;
+  };
 
-  @Column({ length: 255, nullable: true })
-  hospitalEmail: string;
-
-  @Column({ length: 20, nullable: true })
-  hospitalPhone: string;
-
-  @Column({ type: 'text', nullable: true })
-  hospitalAddress: string;
-
-  @Column({ length: 100, nullable: true })
-  city: string;
-
-  @Column({ length: 100, nullable: true })
-  state: string;
-
-  @Column({ length: 100, nullable: true })
-  country: string;
-
-  @Column({ length: 20, nullable: true })
-  pincode: string;
-
-  @Column({ length: 100, nullable: true })
-  hospitalType: string;
-
-  @Column({ length: 100, nullable: true })
-  registrationNumber: string;
-
-  @Column({ length: 100, nullable: true })
-  taxId: string;
-
-  @Column({ length: 100, nullable: true })
-  accreditation: string;
-
-  @Column({ length: 100, nullable: true })
-  accreditationNumber: string;
-
-  @Column({ length: 10, nullable: true })
-  yearEstablished: string;
-
-  @Column({ length: 255, nullable: true })
-  websiteUrl: string;
-
-  @Column({ type: 'int', nullable: true })
-  totalBeds: number;
-
-  @Column({ type: 'int', nullable: true })
-  icuBeds: number;
-
-  @Column({ type: 'int', nullable: true })
-  operationTheaters: number;
-
-  @Column({ type: 'text', nullable: true })
-  specialties: string;
-
-  @Column({ default: false })
-  hasEmergency: boolean;
-
-  @Column({ default: false })
-  emergencyOpen24x7: boolean;
-
-  @Column({ default: false })
-  hasAmbulance: boolean;
-
-  @Column({ default: false })
-  hasBloodBank: boolean;
-
-  @Column({ default: false })
-  hasPharmacy: boolean;
-
-  @Column({ default: false })
-  hasDiagnostics: boolean;
-
-  @Column({ type: 'int', nullable: true })
-  numberOfDoctors: number;
-
-  @Column({ type: 'int', nullable: true })
-  numberOfNurses: number;
-
-  // Doctor-specific fields (nullable for non-doctor types)
-  @Column({ length: 100, nullable: true })
-  medicalLicenseNumber: string;
-
-  @Column({ length: 50, nullable: true })
-  licenseExpiryDate: string;
-
-  @Column({ length: 255, nullable: true })
-  medicalCouncilRegistration: string;
-
-  @Column({ length: 50, nullable: true })
-  npiNumber: string;
-
-  @Column({ length: 50, nullable: true })
-  deaNumber: string;
-
-  @Column({ length: 100, nullable: true })
-  primarySpecialization: string;
-
-  @Column({ length: 100, nullable: true })
-  subSpecialization: string;
-
-  @Column({ type: 'int', nullable: true })
-  yearsOfExperience: number;
-
-  @Column({ length: 100, nullable: true })
-  highestDegree: string;
-
-  @Column({ length: 255, nullable: true })
-  university: string;
-
-  @Column({ length: 10, nullable: true })
-  graduationYear: string;
-
-  @Column({ type: 'text', nullable: true })
-  additionalCertifications: string;
-
-  @Column({ length: 255, nullable: true })
-  currentHospital: string;
-
-  @Column({ length: 50, nullable: true })
-  consultationFee: string;
-
-  @Column({ default: false })
-  availableForTeleconsultation: boolean;
-
-  @Column({ length: 255, nullable: true })
-  languagesSpoken: string;
-
-  @Column({ length: 100, nullable: true })
-  consultationHours: string;
-
-  @Column({ type: 'text', nullable: true })
-  professionalBio: string;
-
+  // Shared personal fields
   @Column({ length: 50, nullable: true })
   dateOfBirth: string;
 
   @Column({ length: 20, nullable: true })
   gender: string;
 
-  @Column({ type: 'text', nullable: true })
-  address: string;
+  @Column({ length: 100, nullable: true })
+  nationality: string;
+
+  // Notification preferences (shared)
+  @Column({ default: true })
+  emailNotifications: boolean;
+
+  @Column({ default: true })
+  smsNotifications: boolean;
+
+  @Column({ default: true })
+  pushNotifications: boolean;
 
   // Authentication fields
   @Column({ default: false })
@@ -235,6 +114,110 @@ export class AdminUser extends BaseEntity {
 
   @Column({ default: false })
   mustChangePassword: boolean;
+
+  // Portal access flags - allows same user to have multiple portal access
+  @Column({ default: false })
+  hasPatientAccess: boolean;
+
+  @Column({ default: false })
+  hasDoctorAccess: boolean;
+
+  @Column({ default: false })
+  hasHospitalAccess: boolean;
+
+  // JSON columns for portal-specific details
+  @Column({ type: 'json', nullable: true })
+  patientDetails: {
+    passportNumber?: string;
+    emergencyContact?: {
+      name?: string;
+      phone?: string;
+      relation?: string;
+    };
+    medicalProfile?: {
+      bloodType?: string;
+      allergies?: string[];
+      chronicConditions?: string[];
+      currentMedications?: string[];
+      pastSurgeries?: string[];
+    };
+    preferences?: {
+      language?: string;
+      timezone?: string;
+      notifications?: {
+        email?: boolean;
+        sms?: boolean;
+        push?: boolean;
+      };
+    };
+    registeredAt?: string;
+  };
+
+  @Column({ type: 'json', nullable: true })
+  doctorDetails: {
+    credentials?: {
+      medicalLicenseNumber?: string;
+      licenseExpiryDate?: string;
+      medicalCouncilRegistration?: string;
+      npiNumber?: string;
+      deaNumber?: string;
+    };
+    specialization?: {
+      primary?: string;
+      sub?: string;
+      yearsOfExperience?: number;
+    };
+    education?: {
+      highestDegree?: string;
+      university?: string;
+      graduationYear?: string;
+      certifications?: string;
+    };
+    practice?: {
+      currentHospital?: string;
+      consultationFee?: string;
+      teleconsultation?: boolean;
+      languages?: string;
+      consultationHours?: string;
+      bio?: string;
+    };
+    registeredAt?: string;
+  };
+
+  @Column({ type: 'json', nullable: true })
+  hospitalDetails: {
+    hospital?: {
+      name?: string;
+      email?: string;
+      phone?: string;
+      type?: string;
+      registrationNumber?: string;
+      taxId?: string;
+      accreditation?: string;
+      accreditationNumber?: string;
+      yearEstablished?: string;
+      website?: string;
+    };
+    infrastructure?: {
+      totalBeds?: number;
+      icuBeds?: number;
+      operationTheaters?: number;
+    };
+    staff?: {
+      doctors?: number;
+      nurses?: number;
+    };
+    services?: {
+      emergency?: boolean;
+      emergency24x7?: boolean;
+      ambulance?: boolean;
+      bloodBank?: boolean;
+      pharmacy?: boolean;
+      diagnostics?: boolean;
+    };
+    specialties?: string[];
+    registeredAt?: string;
+  };
 
   // Relations
   @OneToMany(() => AuditLog, (auditLog) => auditLog.admin)

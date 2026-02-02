@@ -69,16 +69,42 @@ export class AuthService {
       throw new ConflictException('Admin email already registered');
     }
 
-    // Check if hospital email already exists
-    const existingHospital = await this.adminUserRepository.findOne({
-      where: { hospitalEmail: registerDto.hospitalEmail },
-    });
-
-    if (existingHospital) {
-      throw new ConflictException('Hospital email already registered');
-    }
-
     const hashedPassword = await this.hashPassword(registerDto.password);
+
+    // Build hospital details JSON
+    const hospitalDetails = {
+      hospital: {
+        name: registerDto.hospitalName,
+        email: registerDto.hospitalEmail,
+        phone: registerDto.hospitalPhone,
+        type: registerDto.hospitalType,
+        registrationNumber: registerDto.registrationNumber,
+        taxId: registerDto.taxId,
+        accreditation: registerDto.accreditation,
+        accreditationNumber: registerDto.accreditationNumber,
+        yearEstablished: registerDto.yearEstablished,
+        website: registerDto.websiteUrl,
+      },
+      infrastructure: {
+        totalBeds: registerDto.totalBeds,
+        icuBeds: registerDto.icuBeds,
+        operationTheaters: registerDto.operationTheaters,
+      },
+      staff: {
+        doctors: registerDto.numberOfDoctors,
+        nurses: registerDto.numberOfNurses,
+      },
+      services: {
+        emergency: registerDto.hasEmergency || false,
+        emergency24x7: registerDto.emergencyOpen24x7 || false,
+        ambulance: registerDto.hasAmbulance || false,
+        bloodBank: registerDto.hasBloodBank || false,
+        pharmacy: registerDto.hasPharmacy || false,
+        diagnostics: registerDto.hasDiagnostics || false,
+      },
+      specialties: registerDto.specialties ? registerDto.specialties.split(',').map(s => s.trim()) : [],
+      registeredAt: new Date().toISOString(),
+    };
 
     const hospital = this.adminUserRepository.create({
       // Portal type
@@ -92,36 +118,18 @@ export class AuthService {
       phone: registerDto.phone,
       password: hashedPassword,
 
-      // Hospital info
-      hospitalName: registerDto.hospitalName,
-      hospitalEmail: registerDto.hospitalEmail,
-      hospitalPhone: registerDto.hospitalPhone,
-      hospitalAddress: registerDto.hospitalAddress,
-      city: registerDto.city,
-      state: registerDto.state,
-      country: registerDto.country,
-      pincode: registerDto.pincode,
+      // Address as JSON
+      addressDetails: {
+        address: registerDto.hospitalAddress,
+        city: registerDto.city,
+        state: registerDto.state,
+        country: registerDto.country,
+        pincode: registerDto.pincode,
+      },
 
-      // Hospital profile
-      hospitalType: registerDto.hospitalType,
-      registrationNumber: registerDto.registrationNumber,
-      taxId: registerDto.taxId,
-      accreditation: registerDto.accreditation,
-      accreditationNumber: registerDto.accreditationNumber,
-      yearEstablished: registerDto.yearEstablished,
-      websiteUrl: registerDto.websiteUrl,
-      totalBeds: registerDto.totalBeds,
-      icuBeds: registerDto.icuBeds,
-      operationTheaters: registerDto.operationTheaters,
-      specialties: registerDto.specialties,
-      hasEmergency: registerDto.hasEmergency || false,
-      emergencyOpen24x7: registerDto.emergencyOpen24x7 || false,
-      hasAmbulance: registerDto.hasAmbulance || false,
-      hasBloodBank: registerDto.hasBloodBank || false,
-      hasPharmacy: registerDto.hasPharmacy || false,
-      hasDiagnostics: registerDto.hasDiagnostics || false,
-      numberOfDoctors: registerDto.numberOfDoctors,
-      numberOfNurses: registerDto.numberOfNurses,
+      // Portal access flag and JSON details
+      hasHospitalAccess: true,
+      hospitalDetails,
 
       // Status
       status: AdminStatus.ACTIVE,
@@ -135,8 +143,8 @@ export class AuthService {
       hospitalId: hospital.id,
       hospital: {
         id: hospital.id,
-        hospitalName: hospital.hospitalName,
-        hospitalEmail: hospital.hospitalEmail,
+        hospitalName: registerDto.hospitalName,
+        hospitalEmail: registerDto.hospitalEmail,
         adminEmail: hospital.email,
         type: hospital.type,
         status: hospital.status,
@@ -155,18 +163,38 @@ export class AuthService {
       throw new ConflictException('Email already registered');
     }
 
-    // Check if medical license number already exists
-    if (registerDto.medicalLicenseNumber) {
-      const existingLicense = await this.adminUserRepository.findOne({
-        where: { medicalLicenseNumber: registerDto.medicalLicenseNumber },
-      });
-
-      if (existingLicense) {
-        throw new ConflictException('Medical license number already registered');
-      }
-    }
-
     const hashedPassword = await this.hashPassword(registerDto.password);
+
+    // Build doctor details JSON
+    const doctorDetails = {
+      credentials: {
+        medicalLicenseNumber: registerDto.medicalLicenseNumber,
+        licenseExpiryDate: registerDto.licenseExpiryDate,
+        medicalCouncilRegistration: registerDto.medicalCouncilRegistration,
+        npiNumber: registerDto.npiNumber,
+        deaNumber: registerDto.deaNumber,
+      },
+      specialization: {
+        primary: registerDto.primarySpecialization,
+        sub: registerDto.subSpecialization,
+        yearsOfExperience: registerDto.yearsOfExperience,
+      },
+      education: {
+        highestDegree: registerDto.highestDegree,
+        university: registerDto.university,
+        graduationYear: registerDto.graduationYear,
+        certifications: registerDto.additionalCertifications,
+      },
+      practice: {
+        currentHospital: registerDto.currentHospital,
+        consultationFee: registerDto.consultationFee,
+        teleconsultation: registerDto.availableForTeleconsultation || false,
+        languages: registerDto.languagesSpoken,
+        consultationHours: registerDto.consultationHours,
+        bio: registerDto.professionalBio,
+      },
+      registeredAt: new Date().toISOString(),
+    };
 
     const doctor = this.adminUserRepository.create({
       // Portal type
@@ -181,35 +209,19 @@ export class AuthService {
       password: hashedPassword,
       dateOfBirth: registerDto.dateOfBirth,
       gender: registerDto.gender,
-      address: registerDto.address,
-      city: registerDto.city,
-      state: registerDto.state,
-      country: registerDto.country,
-      pincode: registerDto.pincode,
 
-      // Professional credentials
-      medicalLicenseNumber: registerDto.medicalLicenseNumber,
-      licenseExpiryDate: registerDto.licenseExpiryDate,
-      medicalCouncilRegistration: registerDto.medicalCouncilRegistration,
-      npiNumber: registerDto.npiNumber,
-      deaNumber: registerDto.deaNumber,
-      primarySpecialization: registerDto.primarySpecialization,
-      subSpecialization: registerDto.subSpecialization,
-      yearsOfExperience: registerDto.yearsOfExperience,
+      // Address as JSON
+      addressDetails: {
+        address: registerDto.address,
+        city: registerDto.city,
+        state: registerDto.state,
+        country: registerDto.country,
+        pincode: registerDto.pincode,
+      },
 
-      // Education & qualifications
-      highestDegree: registerDto.highestDegree,
-      university: registerDto.university,
-      graduationYear: registerDto.graduationYear,
-      additionalCertifications: registerDto.additionalCertifications,
-
-      // Practice details
-      currentHospital: registerDto.currentHospital,
-      consultationFee: registerDto.consultationFee,
-      availableForTeleconsultation: registerDto.availableForTeleconsultation || false,
-      languagesSpoken: registerDto.languagesSpoken,
-      consultationHours: registerDto.consultationHours,
-      professionalBio: registerDto.professionalBio,
+      // Portal access flag and JSON details
+      hasDoctorAccess: true,
+      doctorDetails,
 
       // Status - pending verification for doctors
       status: AdminStatus.ACTIVE,
@@ -237,8 +249,8 @@ export class AuthService {
         firstName: doctor.firstName,
         lastName: doctor.lastName,
         email: doctor.email,
-        primarySpecialization: doctor.primarySpecialization,
-        medicalLicenseNumber: doctor.medicalLicenseNumber,
+        primarySpecialization: registerDto.primarySpecialization,
+        medicalLicenseNumber: registerDto.medicalLicenseNumber,
         type: doctor.type,
         status: doctor.status,
       },
