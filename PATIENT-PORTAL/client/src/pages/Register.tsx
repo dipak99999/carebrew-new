@@ -24,11 +24,14 @@ import {
   Pill,
   Stethoscope,
   UserCircle,
-  Sparkles
+  Sparkles,
+  MapPin,
+  Building
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-type Step = 1 | 2 | 3;
+type Step = 0 | 1 | 2 | 3 | 4; // 0 = email check, 1 = personal info, 2 = address, 3 = medical, 4 = security
+type FlowType = 'new' | 'add-access';
 
 const bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const genders = ['Male', 'Female', 'Other', 'Prefer not to say'];
@@ -36,16 +39,24 @@ const genders = ['Male', 'Female', 'Other', 'Prefer not to say'];
 export default function Register() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [currentStep, setCurrentStep] = useState<Step>(1);
+  const [checkingEmail, setCheckingEmail] = useState(false);
+  const [currentStep, setCurrentStep] = useState<Step>(0);
+  const [flowType, setFlowType] = useState<FlowType>('new');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [existingUserInfo, setExistingUserInfo] = useState<any>(null);
+  const [otpSent, setOtpSent] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
 
   const [formData, setFormData] = useState({
+    // Step 0: Email Check
+    email: '',
+    otp: '',
+
     // Step 1: Personal Information
     firstName: '',
     lastName: '',
-    email: '',
     phone: '',
     dateOfBirth: '',
     gender: '',
@@ -53,15 +64,23 @@ export default function Register() {
     passportNumber: '',
     emergencyContactName: '',
     emergencyContactPhone: '',
+    emergencyContactRelation: '',
 
-    // Step 2: Medical Profile
+    // Step 2: Address (shared across portals)
+    address: '',
+    city: '',
+    state: '',
+    country: '',
+    pincode: '',
+
+    // Step 3: Medical Profile
     bloodType: '',
     allergies: '',
     chronicConditions: '',
     currentMedications: '',
     pastSurgeries: '',
 
-    // Step 3: Security
+    // Step 4: Security
     password: '',
     confirmPassword: '',
   });
@@ -70,40 +89,119 @@ export default function Register() {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const validateStep1 = () => {
-    if (!formData.firstName || !formData.lastName || !formData.email) {
-      toast.error('Please fill in all required fields');
-      return false;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+  const handleCheckEmail = async () => {
+    if (!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       toast.error('Please enter a valid email address');
+      return;
+    }
+
+    setCheckingEmail(true);
+    try {
+      const response = await authService.checkEmail(formData.email);
+
+      if (response.exists) {
+        if (response.hasPatientAccess) {
+          toast.error('This email is already registered as a patient. Please login instead.');
+          navigate('/login');
+          return;
+        }
+
+        // User exists but doesn't have patient access
+        setExistingUserInfo(response);
+        setFlowType('add-access');
+
+        // Pre-fill data from existing user
+        if (response.user) {
+          setFormData(prev => ({
+            ...prev,
+            firstName: response.user.firstName || '',
+            lastName: response.user.lastName || '',
+            phone: response.user.phone || '',
+            address: response.user.address || '',
+            city: response.user.city || '',
+            state: response.user.state || '',
+            country: response.user.country || '',
+            pincode: response.user.pincode || '',
+          }));
+        }
+
+        toast.info('You already have a CareBrew account. Let\'s add patient access to it!');
+        setCurrentStep(1);
+      } else {
+        // New user
+        setFlowType('new');
+        setCurrentStep(1);
+      }
+    } catch (error: any) {
+      console.error('Email check error:', error);
+      toast.error('Failed to check email. Please try again.');
+    } finally {
+      setCheckingEmail(false);
+    }
+  };
+
+  const handleSendOtp = async () => {
+    setSendingOtp(true);
+    try {
+      const response = await authService.sendAddAccessOtp(formData.email);
+      toast.success('OTP sent to your email');
+      setOtpSent(true);
+      if (response.otp) {
+        // Development mode - show OTP
+        console.log('Development OTP:', response.otp);
+      }
+    } catch (error: any) {
+      console.error('Send OTP error:', error);
+      toast.error(error.response?.data?.message || 'Failed to send OTP');
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
+  const validateStep1 = () => {
+    if (!formData.firstName || !formData.lastName) {
+      toast.error('Please fill in your name');
       return false;
     }
     return true;
   };
 
   const validateStep2 = () => {
-    // Medical profile is optional, so always return true
+    // Address is optional
     return true;
   };
 
   const validateStep3 = () => {
-    if (!formData.password || !formData.confirmPassword) {
-      toast.error('Please enter and confirm your password');
-      return false;
-    }
-    if (formData.password !== formData.confirmPassword) {
-      toast.error('Passwords do not match');
-      return false;
-    }
-    if (formData.password.length < 8) {
-      toast.error('Password must be at least 8 characters');
-      return false;
-    }
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-zA-Z\d@$!%*?&]/;
-    if (!passwordRegex.test(formData.password)) {
-      toast.error('Password must contain uppercase, lowercase, number and special character');
-      return false;
+    // Medical profile is optional
+    return true;
+  };
+
+  const validateStep4 = () => {
+    if (flowType === 'add-access') {
+      // For existing users, verify OTP
+      if (!formData.otp || formData.otp.length !== 6) {
+        toast.error('Please enter the 6-digit OTP');
+        return false;
+      }
+    } else {
+      // For new users, validate password
+      if (!formData.password || !formData.confirmPassword) {
+        toast.error('Please enter and confirm your password');
+        return false;
+      }
+      if (formData.password !== formData.confirmPassword) {
+        toast.error('Passwords do not match');
+        return false;
+      }
+      if (formData.password.length < 8) {
+        toast.error('Password must be at least 8 characters');
+        return false;
+      }
+      const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-zA-Z\d@$!%*?&]/;
+      if (!passwordRegex.test(formData.password)) {
+        toast.error('Password must contain uppercase, lowercase, number and special character');
+        return false;
+      }
     }
     if (!agreedToTerms) {
       toast.error('Please agree to the terms and conditions');
@@ -117,60 +215,93 @@ export default function Register() {
       setCurrentStep(2);
     } else if (currentStep === 2 && validateStep2()) {
       setCurrentStep(3);
+    } else if (currentStep === 3 && validateStep3()) {
+      setCurrentStep(4);
+      // For add-access flow, send OTP when reaching step 4
+      if (flowType === 'add-access' && !otpSent) {
+        handleSendOtp();
+      }
     }
   };
 
   const handleBack = () => {
-    if (currentStep > 1) {
+    if (currentStep > 0) {
       setCurrentStep((currentStep - 1) as Step);
     }
+  };
+
+  const parseToArray = (text: string): string[] | undefined => {
+    if (!text || !text.trim()) return undefined;
+    return text.split(/[,\n]/).map(item => item.trim()).filter(item => item !== '');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!validateStep3()) return;
+    if (!validateStep4()) return;
 
     setLoading(true);
 
     try {
-      // Parse text fields to arrays
-      const parseToArray = (text: string): string[] | undefined => {
-        if (!text || !text.trim()) return undefined;
-        return text.split(/[,\n]/).map(item => item.trim()).filter(item => item !== '');
-      };
+      if (flowType === 'add-access') {
+        // Add patient access to existing user
+        const response = await authService.addPatientAccess({
+          email: formData.email,
+          otp: formData.otp,
+          passportNumber: formData.passportNumber || undefined,
+          emergencyContactName: formData.emergencyContactName || undefined,
+          emergencyContactPhone: formData.emergencyContactPhone || undefined,
+          emergencyContactRelation: formData.emergencyContactRelation || undefined,
+          bloodType: formData.bloodType || undefined,
+          allergies: parseToArray(formData.allergies),
+          chronicConditions: parseToArray(formData.chronicConditions),
+          currentMedications: parseToArray(formData.currentMedications),
+          pastSurgeries: parseToArray(formData.pastSurgeries),
+        });
 
-      const registerData = {
-        // Step 1: Personal Information
-        email: formData.email,
-        password: formData.password,
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        phone: formData.phone || undefined,
-        dateOfBirth: formData.dateOfBirth || undefined,
-        gender: formData.gender || undefined,
-        nationality: formData.nationality || undefined,
-        passportNumber: formData.passportNumber || undefined,
-        emergencyContactName: formData.emergencyContactName || undefined,
-        emergencyContactPhone: formData.emergencyContactPhone || undefined,
+        toast.success('Patient access added successfully!');
 
-        // Step 2: Medical Profile
-        bloodType: formData.bloodType || undefined,
-        allergies: parseToArray(formData.allergies),
-        chronicConditions: parseToArray(formData.chronicConditions),
-        currentMedications: parseToArray(formData.currentMedications),
-        pastSurgeries: parseToArray(formData.pastSurgeries),
-      };
-
-      const response = await authService.register(registerData);
-
-      toast.success('Account created successfully!');
-
-      // Auto-login and navigate to dashboard
-      if (response.accessToken) {
-        navigate('/');
+        if (response.accessToken) {
+          navigate('/');
+        } else {
+          setTimeout(() => navigate('/login'), 2000);
+        }
       } else {
-        setTimeout(() => navigate('/login'), 2000);
+        // Register new user
+        const registerData = {
+          email: formData.email,
+          password: formData.password,
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+          phone: formData.phone || undefined,
+          dateOfBirth: formData.dateOfBirth || undefined,
+          gender: formData.gender || undefined,
+          nationality: formData.nationality || undefined,
+          address: formData.address || undefined,
+          city: formData.city || undefined,
+          state: formData.state || undefined,
+          country: formData.country || undefined,
+          pincode: formData.pincode || undefined,
+          passportNumber: formData.passportNumber || undefined,
+          emergencyContactName: formData.emergencyContactName || undefined,
+          emergencyContactPhone: formData.emergencyContactPhone || undefined,
+          emergencyContactRelation: formData.emergencyContactRelation || undefined,
+          bloodType: formData.bloodType || undefined,
+          allergies: parseToArray(formData.allergies),
+          chronicConditions: parseToArray(formData.chronicConditions),
+          currentMedications: parseToArray(formData.currentMedications),
+          pastSurgeries: parseToArray(formData.pastSurgeries),
+        };
+
+        const response = await authService.register(registerData);
+
+        toast.success('Account created successfully!');
+
+        if (response.accessToken) {
+          navigate('/');
+        } else {
+          setTimeout(() => navigate('/login'), 2000);
+        }
       }
     } catch (error: any) {
       console.error('Registration error:', error);
@@ -181,11 +312,21 @@ export default function Register() {
     }
   };
 
-  const steps = [
-    { number: 1, title: 'Personal Info', icon: UserCircle },
-    { number: 2, title: 'Medical Profile', icon: Heart },
-    { number: 3, title: 'Security', icon: Lock },
-  ];
+  const steps = flowType === 'new'
+    ? [
+        { number: 0, title: 'Email', icon: Mail },
+        { number: 1, title: 'Personal Info', icon: UserCircle },
+        { number: 2, title: 'Address', icon: MapPin },
+        { number: 3, title: 'Medical', icon: Heart },
+        { number: 4, title: 'Security', icon: Lock },
+      ]
+    : [
+        { number: 0, title: 'Email', icon: Mail },
+        { number: 1, title: 'Verify Info', icon: UserCircle },
+        { number: 2, title: 'Address', icon: MapPin },
+        { number: 3, title: 'Medical', icon: Heart },
+        { number: 4, title: 'Verify OTP', icon: Shield },
+      ];
 
   return (
     <div className="min-h-screen flex dark">
@@ -215,20 +356,34 @@ export default function Register() {
 
           {/* Tagline */}
           <h2 className="text-3xl xl:text-4xl font-bold text-white leading-tight mb-6">
-            Begin Your
-            <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-secondary to-accent">
-              Health Journey
-            </span>
+            {flowType === 'add-access' ? (
+              <>
+                Add Patient
+                <br />
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-secondary to-accent">
+                  Access
+                </span>
+              </>
+            ) : (
+              <>
+                Begin Your
+                <br />
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-secondary to-accent">
+                  Health Journey
+                </span>
+              </>
+            )}
           </h2>
 
           <p className="text-base text-gray-400 mb-8 max-w-sm">
-            Create your account and take control of your health records, treatments, and wellness.
+            {flowType === 'add-access'
+              ? 'Link your existing CareBrew account to access patient services.'
+              : 'Create your account and take control of your health records, treatments, and wellness.'}
           </p>
 
           {/* Progress Steps */}
-          <div className="space-y-4">
-            {steps.map((step, index) => {
+          <div className="space-y-3 max-h-[400px] overflow-y-auto">
+            {steps.map((step) => {
               const StepIcon = step.icon;
               const isActive = currentStep === step.number;
               const isCompleted = currentStep > step.number;
@@ -237,34 +392,34 @@ export default function Register() {
                 <div
                   key={step.number}
                   className={cn(
-                    'flex items-center gap-4 p-4 rounded-xl transition-all',
+                    'flex items-center gap-4 p-3 rounded-xl transition-all',
                     isActive && 'bg-primary/10 border border-primary/20',
                     isCompleted && 'opacity-60'
                   )}
                 >
                   <div
                     className={cn(
-                      'flex h-10 w-10 items-center justify-center rounded-full transition-all',
+                      'flex h-9 w-9 items-center justify-center rounded-full transition-all',
                       isActive && 'bg-primary text-white',
                       isCompleted && 'bg-primary/20 text-primary',
                       !isActive && !isCompleted && 'bg-[#192A23] text-gray-500'
                     )}
                   >
                     {isCompleted ? (
-                      <CheckCircle2 className="h-5 w-5" />
+                      <CheckCircle2 className="h-4 w-4" />
                     ) : (
-                      <StepIcon className="h-5 w-5" />
+                      <StepIcon className="h-4 w-4" />
                     )}
                   </div>
                   <div>
                     <p className={cn(
-                      'font-medium',
+                      'text-sm font-medium',
                       isActive ? 'text-white' : 'text-gray-400'
                     )}>
-                      Step {step.number}
+                      Step {step.number + 1}
                     </p>
                     <p className={cn(
-                      'text-sm',
+                      'text-xs',
                       isActive ? 'text-primary' : 'text-gray-500'
                     )}>
                       {step.title}
@@ -306,25 +461,75 @@ export default function Register() {
             ))}
           </div>
 
+          {/* Existing User Banner */}
+          {flowType === 'add-access' && currentStep > 0 && (
+            <div className="mb-6 p-4 rounded-xl bg-info/10 border border-info/20">
+              <p className="text-sm text-info flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4" />
+                Adding patient access to your existing CareBrew account
+              </p>
+            </div>
+          )}
+
           {/* Form Header */}
           <div className="text-center mb-6">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-4">
               <Sparkles className="h-4 w-4 text-primary" />
-              <span className="text-sm text-primary font-medium">Step {currentStep} of 3</span>
+              <span className="text-sm text-primary font-medium">Step {currentStep + 1} of {steps.length}</span>
             </div>
             <h2 className="text-2xl font-bold text-white mb-2">
+              {currentStep === 0 && 'Enter Your Email'}
               {currentStep === 1 && 'Personal Information'}
-              {currentStep === 2 && 'Medical Profile'}
-              {currentStep === 3 && 'Create Your Password'}
+              {currentStep === 2 && 'Your Address'}
+              {currentStep === 3 && 'Medical Profile'}
+              {currentStep === 4 && (flowType === 'add-access' ? 'Verify & Complete' : 'Create Your Password')}
             </h2>
             <p className="text-gray-400 text-sm">
+              {currentStep === 0 && 'We\'ll check if you already have a CareBrew account'}
               {currentStep === 1 && 'Tell us about yourself to personalize your experience'}
-              {currentStep === 2 && 'Help us provide better care with your medical information'}
-              {currentStep === 3 && 'Secure your account with a strong password'}
+              {currentStep === 2 && 'Your address will be shared across all CareBrew portals'}
+              {currentStep === 3 && 'Help us provide better care with your medical information'}
+              {currentStep === 4 && (flowType === 'add-access' ? 'Verify your identity to complete registration' : 'Secure your account with a strong password')}
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
+            {/* Step 0: Email Check */}
+            {currentStep === 0 && (
+              <div className="space-y-5 animate-fade-in">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-300">Email Address *</label>
+                  <div className="relative">
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
+                    <Input
+                      type="email"
+                      placeholder="patient@example.com"
+                      className="h-12 pl-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                      value={formData.email}
+                      onChange={(e) => updateFormData('email', e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <Button
+                  type="button"
+                  onClick={handleCheckEmail}
+                  disabled={checkingEmail}
+                  className="w-full h-12 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
+                >
+                  {checkingEmail ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <>
+                      Continue
+                      <ArrowRight className="h-4 w-4 ml-2" />
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
+
             {/* Step 1: Personal Information */}
             {currentStep === 1 && (
               <div className="space-y-5 animate-fade-in">
@@ -341,6 +546,7 @@ export default function Register() {
                         value={formData.firstName}
                         onChange={(e) => updateFormData('firstName', e.target.value)}
                         required
+                        disabled={flowType === 'add-access'}
                       />
                     </div>
                   </div>
@@ -355,24 +561,9 @@ export default function Register() {
                         value={formData.lastName}
                         onChange={(e) => updateFormData('lastName', e.target.value)}
                         required
+                        disabled={flowType === 'add-access'}
                       />
                     </div>
-                  </div>
-                </div>
-
-                {/* Email */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-300">Email Address *</label>
-                  <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
-                    <Input
-                      type="email"
-                      placeholder="patient@example.com"
-                      className="h-12 pl-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
-                      value={formData.email}
-                      onChange={(e) => updateFormData('email', e.target.value)}
-                      required
-                    />
                   </div>
                 </div>
 
@@ -388,6 +579,7 @@ export default function Register() {
                         className="h-12 pl-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
                         value={formData.phone}
                         onChange={(e) => updateFormData('phone', e.target.value)}
+                        disabled={flowType === 'add-access' && !!existingUserInfo?.user?.phone}
                       />
                     </div>
                   </div>
@@ -456,7 +648,7 @@ export default function Register() {
                     <AlertTriangle className="h-4 w-4 text-warning" />
                     Emergency Contact
                   </h3>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-3 gap-4">
                     <div className="space-y-2">
                       <label className="text-xs font-medium text-gray-400">Contact Name</label>
                       <Input
@@ -477,13 +669,103 @@ export default function Register() {
                         onChange={(e) => updateFormData('emergencyContactPhone', e.target.value)}
                       />
                     </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-medium text-gray-400">Relation</label>
+                      <Input
+                        type="text"
+                        placeholder="Spouse"
+                        className="h-10 bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                        value={formData.emergencyContactRelation}
+                        onChange={(e) => updateFormData('emergencyContactRelation', e.target.value)}
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Step 2: Medical Profile */}
+            {/* Step 2: Address */}
             {currentStep === 2 && (
+              <div className="space-y-5 animate-fade-in">
+                <div className="p-4 rounded-xl bg-info/5 border border-info/20 mb-4">
+                  <p className="text-sm text-gray-400">
+                    <span className="text-info font-medium">Note:</span> Your address will be shared across all CareBrew portals (Patient, Doctor, Hospital) and can be updated from any portal.
+                  </p>
+                </div>
+
+                {/* Address */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-300">Street Address</label>
+                  <div className="relative">
+                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
+                    <Input
+                      type="text"
+                      placeholder="123 Main Street, Apt 4B"
+                      className="h-12 pl-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                      value={formData.address}
+                      onChange={(e) => updateFormData('address', e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {/* City & State Row */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-300">City</label>
+                    <div className="relative">
+                      <Building className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
+                      <Input
+                        type="text"
+                        placeholder="Mumbai"
+                        className="h-12 pl-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                        value={formData.city}
+                        onChange={(e) => updateFormData('city', e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-300">State / Province</label>
+                    <Input
+                      type="text"
+                      placeholder="Maharashtra"
+                      className="h-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                      value={formData.state}
+                      onChange={(e) => updateFormData('state', e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {/* Country & Pincode Row */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-300">Country</label>
+                    <div className="relative">
+                      <Globe className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
+                      <Input
+                        type="text"
+                        placeholder="India"
+                        className="h-12 pl-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                        value={formData.country}
+                        onChange={(e) => updateFormData('country', e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-300">PIN / ZIP Code</label>
+                    <Input
+                      type="text"
+                      placeholder="400001"
+                      className="h-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                      value={formData.pincode}
+                      onChange={(e) => updateFormData('pincode', e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Step 3: Medical Profile */}
+            {currentStep === 3 && (
               <div className="space-y-5 animate-fade-in">
                 <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 mb-4">
                   <p className="text-sm text-gray-400">
@@ -571,96 +853,135 @@ export default function Register() {
               </div>
             )}
 
-            {/* Step 3: Security */}
-            {currentStep === 3 && (
+            {/* Step 4: Security / OTP Verification */}
+            {currentStep === 4 && (
               <div className="space-y-5 animate-fade-in">
-                {/* Password */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-300">Password *</label>
-                  <div className="relative">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
-                    <Input
-                      type={showPassword ? 'text' : 'password'}
-                      placeholder="••••••••"
-                      className="h-12 pl-12 pr-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
-                      value={formData.password}
-                      onChange={(e) => updateFormData('password', e.target.value)}
-                      required
-                      minLength={8}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
-                    >
-                      {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 mt-2">
-                    {[
-                      { label: '8+ characters', valid: formData.password.length >= 8 },
-                      { label: 'Uppercase letter', valid: /[A-Z]/.test(formData.password) },
-                      { label: 'Lowercase letter', valid: /[a-z]/.test(formData.password) },
-                      { label: 'Number', valid: /\d/.test(formData.password) },
-                      { label: 'Special character', valid: /[@$!%*?&]/.test(formData.password) },
-                    ].map((rule) => (
-                      <div key={rule.label} className="flex items-center gap-2 text-xs">
-                        <div className={cn(
-                          'h-4 w-4 rounded-full flex items-center justify-center',
-                          rule.valid ? 'bg-primary/20' : 'bg-[#2a3f35]'
-                        )}>
-                          <CheckCircle2 className={cn(
-                            'h-3 w-3',
-                            rule.valid ? 'text-primary' : 'text-gray-600'
-                          )} />
-                        </div>
-                        <span className={rule.valid ? 'text-gray-300' : 'text-gray-500'}>
-                          {rule.label}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Confirm Password */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-300">Confirm Password *</label>
-                  <div className="relative">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
-                    <Input
-                      type={showConfirmPassword ? 'text' : 'password'}
-                      placeholder="••••••••"
-                      className="h-12 pl-12 pr-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
-                      value={formData.confirmPassword}
-                      onChange={(e) => updateFormData('confirmPassword', e.target.value)}
-                      required
-                      minLength={8}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
-                    >
-                      {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                    </button>
-                  </div>
-                  {formData.confirmPassword && (
-                    <div className="flex items-center gap-2 text-xs">
-                      <div className={cn(
-                        'h-4 w-4 rounded-full flex items-center justify-center',
-                        formData.password === formData.confirmPassword ? 'bg-primary/20' : 'bg-destructive/20'
-                      )}>
-                        <CheckCircle2 className={cn(
-                          'h-3 w-3',
-                          formData.password === formData.confirmPassword ? 'text-primary' : 'text-destructive'
-                        )} />
-                      </div>
-                      <span className={formData.password === formData.confirmPassword ? 'text-primary' : 'text-destructive'}>
-                        {formData.password === formData.confirmPassword ? 'Passwords match' : 'Passwords do not match'}
-                      </span>
+                {flowType === 'add-access' ? (
+                  /* OTP Verification for existing users */
+                  <>
+                    <div className="p-4 rounded-xl bg-info/10 border border-info/20">
+                      <p className="text-sm text-gray-300">
+                        We've sent a verification code to <span className="text-white font-medium">{formData.email}</span>
+                      </p>
                     </div>
-                  )}
-                </div>
+
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-300">Enter OTP *</label>
+                      <div className="relative">
+                        <Shield className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
+                        <Input
+                          type="text"
+                          placeholder="123456"
+                          maxLength={6}
+                          className="h-12 pl-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary text-center text-2xl tracking-[0.5em]"
+                          value={formData.otp}
+                          onChange={(e) => updateFormData('otp', e.target.value.replace(/\D/g, ''))}
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleSendOtp}
+                      disabled={sendingOtp}
+                      className="text-sm text-primary hover:underline disabled:opacity-50"
+                    >
+                      {sendingOtp ? 'Sending...' : 'Resend OTP'}
+                    </button>
+                  </>
+                ) : (
+                  /* Password for new users */
+                  <>
+                    {/* Password */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-300">Password *</label>
+                      <div className="relative">
+                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
+                        <Input
+                          type={showPassword ? 'text' : 'password'}
+                          placeholder="••••••••"
+                          className="h-12 pl-12 pr-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.password}
+                          onChange={(e) => updateFormData('password', e.target.value)}
+                          required
+                          minLength={8}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+                        >
+                          {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 mt-2">
+                        {[
+                          { label: '8+ characters', valid: formData.password.length >= 8 },
+                          { label: 'Uppercase letter', valid: /[A-Z]/.test(formData.password) },
+                          { label: 'Lowercase letter', valid: /[a-z]/.test(formData.password) },
+                          { label: 'Number', valid: /\d/.test(formData.password) },
+                          { label: 'Special character', valid: /[@$!%*?&]/.test(formData.password) },
+                        ].map((rule) => (
+                          <div key={rule.label} className="flex items-center gap-2 text-xs">
+                            <div className={cn(
+                              'h-4 w-4 rounded-full flex items-center justify-center',
+                              rule.valid ? 'bg-primary/20' : 'bg-[#2a3f35]'
+                            )}>
+                              <CheckCircle2 className={cn(
+                                'h-3 w-3',
+                                rule.valid ? 'text-primary' : 'text-gray-600'
+                              )} />
+                            </div>
+                            <span className={rule.valid ? 'text-gray-300' : 'text-gray-500'}>
+                              {rule.label}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Confirm Password */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-300">Confirm Password *</label>
+                      <div className="relative">
+                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
+                        <Input
+                          type={showConfirmPassword ? 'text' : 'password'}
+                          placeholder="••••••••"
+                          className="h-12 pl-12 pr-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          value={formData.confirmPassword}
+                          onChange={(e) => updateFormData('confirmPassword', e.target.value)}
+                          required
+                          minLength={8}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                          className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+                        >
+                          {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                        </button>
+                      </div>
+                      {formData.confirmPassword && (
+                        <div className="flex items-center gap-2 text-xs">
+                          <div className={cn(
+                            'h-4 w-4 rounded-full flex items-center justify-center',
+                            formData.password === formData.confirmPassword ? 'bg-primary/20' : 'bg-destructive/20'
+                          )}>
+                            <CheckCircle2 className={cn(
+                              'h-3 w-3',
+                              formData.password === formData.confirmPassword ? 'text-primary' : 'text-destructive'
+                            )} />
+                          </div>
+                          <span className={formData.password === formData.confirmPassword ? 'text-primary' : 'text-destructive'}>
+                            {formData.password === formData.confirmPassword ? 'Passwords match' : 'Passwords do not match'}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
 
                 {/* Terms & Conditions */}
                 <div className="p-4 rounded-xl bg-[#192A23] border border-[#2a3f35]">
@@ -684,8 +1005,8 @@ export default function Register() {
             )}
 
             {/* Navigation Buttons */}
-            <div className="flex gap-4 pt-4">
-              {currentStep > 1 && (
+            {currentStep > 0 && (
+              <div className="flex gap-4 pt-4">
                 <Button
                   type="button"
                   variant="outline"
@@ -695,38 +1016,34 @@ export default function Register() {
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Back
                 </Button>
-              )}
 
-              {currentStep < 3 ? (
-                <Button
-                  type="button"
-                  onClick={handleNext}
-                  className={cn(
-                    'h-12 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25',
-                    currentStep === 1 && 'flex-1'
-                  )}
-                  style={{ flex: currentStep > 1 ? 1 : undefined }}
-                >
-                  Continue
-                  <ArrowRight className="h-4 w-4 ml-2" />
-                </Button>
-              ) : (
-                <Button
-                  type="submit"
-                  className="flex-1 h-12 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    <>
-                      Create Account
-                      <ArrowRight className="h-4 w-4 ml-2" />
-                    </>
-                  )}
-                </Button>
-              )}
-            </div>
+                {currentStep < 4 ? (
+                  <Button
+                    type="button"
+                    onClick={handleNext}
+                    className="flex-1 h-12 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
+                  >
+                    Continue
+                    <ArrowRight className="h-4 w-4 ml-2" />
+                  </Button>
+                ) : (
+                  <Button
+                    type="submit"
+                    className="flex-1 h-12 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
+                    disabled={loading}
+                  >
+                    {loading ? (
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                    ) : (
+                      <>
+                        {flowType === 'add-access' ? 'Complete Registration' : 'Create Account'}
+                        <ArrowRight className="h-4 w-4 ml-2" />
+                      </>
+                    )}
+                  </Button>
+                )}
+              </div>
+            )}
           </form>
 
           {/* Sign In Link */}

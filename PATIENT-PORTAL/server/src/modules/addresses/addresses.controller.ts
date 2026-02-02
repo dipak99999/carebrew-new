@@ -7,7 +7,6 @@ import {
   Body,
   Param,
   UseGuards,
-  ParseIntPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { AddressesService } from './addresses.service';
@@ -44,41 +43,41 @@ export class AddressesController {
     return this.addressesService.findDefault(userId);
   }
 
-  @Get(':index')
-  @ApiOperation({ summary: 'Get a specific address by index' })
+  @Get(':id')
+  @ApiOperation({ summary: 'Get a specific address by ID' })
   async findOne(
     @CurrentUser('id') userId: string,
-    @Param('index', ParseIntPipe) index: number,
+    @Param('id') addressId: string,
   ) {
-    return this.addressesService.findOne(userId, index);
+    return this.addressesService.findOne(userId, addressId);
   }
 
-  @Patch(':index')
-  @ApiOperation({ summary: 'Update an address by index' })
+  @Patch(':id')
+  @ApiOperation({ summary: 'Update an address by ID' })
   async update(
     @CurrentUser('id') userId: string,
-    @Param('index', ParseIntPipe) index: number,
+    @Param('id') addressId: string,
     @Body() updateAddressDto: UpdateAddressDto,
   ) {
-    return this.addressesService.update(userId, index, updateAddressDto);
+    return this.addressesService.update(userId, addressId, updateAddressDto);
   }
 
-  @Delete(':index')
-  @ApiOperation({ summary: 'Delete an address by index' })
+  @Delete(':id')
+  @ApiOperation({ summary: 'Delete an address by ID' })
   async remove(
     @CurrentUser('id') userId: string,
-    @Param('index', ParseIntPipe) index: number,
+    @Param('id') addressId: string,
   ) {
-    await this.addressesService.remove(userId, index);
+    await this.addressesService.remove(userId, addressId);
     return { message: 'Address deleted successfully' };
   }
 
-  @Patch(':index/set-default')
-  @ApiOperation({ summary: 'Set an address as default by index' })
+  @Patch(':id/set-default')
+  @ApiOperation({ summary: 'Set an address as default by ID' })
   async setDefault(
     @CurrentUser('id') userId: string,
-    @Param('index', ParseIntPipe) index: number,
+    @Param('id') addressId: string,
   ) {
-    return this.addressesService.setDefault(userId, index);
+    return this.addressesService.setDefault(userId, addressId);
   }
 }

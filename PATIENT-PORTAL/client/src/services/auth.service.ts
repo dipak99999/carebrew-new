@@ -12,6 +12,15 @@ export interface RegisterDto {
   dateOfBirth?: string;
   gender?: string;
   nationality?: string;
+
+  // Address fields (shared across portals)
+  address?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  pincode?: string;
+
+  // Patient-specific
   passportNumber?: string;
 
   // Emergency contact
@@ -20,6 +29,38 @@ export interface RegisterDto {
   emergencyContactRelation?: string;
 
   // Medical profile
+  bloodType?: string;
+  allergies?: string[];
+  chronicConditions?: string[];
+  currentMedications?: string[];
+  pastSurgeries?: string[];
+}
+
+export interface CheckEmailResponse {
+  exists: boolean;
+  message?: string;
+  hasPatientAccess?: boolean;
+  hasDoctorAccess?: boolean;
+  hasHospitalAccess?: boolean;
+  user?: {
+    firstName: string;
+    lastName: string;
+    phone?: string;
+    address?: string;
+    city?: string;
+    state?: string;
+    country?: string;
+    pincode?: string;
+  };
+}
+
+export interface AddPatientAccessDto {
+  email: string;
+  otp: string;
+  passportNumber?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  emergencyContactRelation?: string;
   bloodType?: string;
   allergies?: string[];
   chronicConditions?: string[];
@@ -86,6 +127,37 @@ export interface User {
 }
 
 class AuthService {
+  /**
+   * Check if email exists and get portal access info
+   */
+  async checkEmail(email: string): Promise<CheckEmailResponse> {
+    return apiClient.post<CheckEmailResponse>('/auth/check-email', { email });
+  }
+
+  /**
+   * Send OTP for adding patient access to existing user
+   */
+  async sendAddAccessOtp(email: string): Promise<{ message: string; otp?: string }> {
+    return apiClient.post('/auth/send-add-access-otp', { email });
+  }
+
+  /**
+   * Add patient access to existing user after OTP verification
+   */
+  async addPatientAccess(data: AddPatientAccessDto): Promise<AuthResponse> {
+    const response = await apiClient.post<AuthResponse>('/auth/add-patient-access', data);
+
+    // Auto-login after adding access if tokens are returned
+    if (response.accessToken && response.refreshToken) {
+      apiClient.setAuthTokens(response.accessToken, response.refreshToken);
+      if (response.user) {
+        localStorage.setItem('user', JSON.stringify(response.user));
+      }
+    }
+
+    return response;
+  }
+
   async register(data: RegisterDto): Promise<AuthResponse> {
     const response = await apiClient.post<AuthResponse>('/auth/register', data);
 
@@ -156,6 +228,14 @@ class AuthService {
 
   async refreshToken(refreshToken: string): Promise<AuthResponse> {
     return apiClient.post<AuthResponse>('/auth/refresh', { refreshToken });
+  }
+
+  async forgotPassword(email: string): Promise<{ message: string; otp?: string }> {
+    return apiClient.post('/auth/forgot-password', { email });
+  }
+
+  async resetPassword(email: string, otp: string, newPassword: string): Promise<{ message: string }> {
+    return apiClient.post('/auth/reset-password', { email, otp, newPassword });
   }
 
   getStoredUser(): User | null {

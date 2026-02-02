@@ -1,187 +1,290 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { User, UserAddress, AddressType } from '../users/entities/user.entity';
+import { ConfigService } from '@nestjs/config';
+import * as mysql from 'mysql2/promise';
 import { CreateAddressDto } from './dto/create-address.dto';
 import { UpdateAddressDto } from './dto/update-address.dto';
 
-// Extended interface to include index for frontend
-interface UserAddressWithIndex extends UserAddress {
-  index: number;
+// Address interface for response
+interface UserAddress {
+  id: string;
+  street: string;
+  apartment?: string;
+  city: string;
+  state: string;
+  country: string;
+  zipCode: string;
+  type: string;
+  isDefault: boolean;
+  label?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 @Injectable()
 export class AddressesService {
   constructor(
-    @InjectRepository(User)
-    private readonly userRepository: Repository<User>,
+    private readonly configService: ConfigService,
   ) {}
 
-  async create(userId: string, createAddressDto: CreateAddressDto): Promise<UserAddressWithIndex> {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const addresses = user.addresses || [];
-
-    // If this is set as default, unset other defaults
-    if (createAddressDto.isDefault) {
-      addresses.forEach((addr) => {
-        addr.isDefault = false;
-      });
-    }
-
-    // If this is the first address, make it default
-    const isDefault = addresses.length === 0 ? true : createAddressDto.isDefault || false;
-
-    const newAddress: UserAddress = {
-      street: createAddressDto.street,
-      apartment: createAddressDto.apartment,
-      city: createAddressDto.city,
-      state: createAddressDto.state,
-      country: createAddressDto.country,
-      zipCode: createAddressDto.zipCode,
-      type: createAddressDto.type || AddressType.HOME,
-      isDefault,
-      label: createAddressDto.label,
-      latitude: createAddressDto.latitude,
-      longitude: createAddressDto.longitude,
-    };
-
-    addresses.push(newAddress);
-    user.addresses = addresses;
-    await this.userRepository.save(user);
-
-    return { ...newAddress, index: addresses.length - 1 };
-  }
-
-  async findAll(userId: string): Promise<UserAddressWithIndex[]> {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const addresses = user.addresses || [];
-
-    // Add index to each address and sort: default first
-    return addresses
-      .map((addr, index) => ({ ...addr, index }))
-      .sort((a, b) => {
-        if (a.isDefault && !b.isDefault) return -1;
-        if (!a.isDefault && b.isDefault) return 1;
-        return 0;
-      });
-  }
-
-  async findOne(userId: string, index: number): Promise<UserAddressWithIndex> {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const addresses = user.addresses || [];
-
-    if (index < 0 || index >= addresses.length) {
-      throw new NotFoundException('Address not found');
-    }
-
-    return { ...addresses[index], index };
-  }
-
-  async findDefault(userId: string): Promise<UserAddressWithIndex | null> {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const addresses = user.addresses || [];
-    const defaultIndex = addresses.findIndex((addr) => addr.isDefault);
-
-    if (defaultIndex === -1) {
-      return addresses.length > 0 ? { ...addresses[0], index: 0 } : null;
-    }
-
-    return { ...addresses[defaultIndex], index: defaultIndex };
-  }
-
-  async update(userId: string, index: number, updateAddressDto: UpdateAddressDto): Promise<UserAddressWithIndex> {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const addresses = user.addresses || [];
-
-    if (index < 0 || index >= addresses.length) {
-      throw new NotFoundException('Address not found');
-    }
-
-    // If setting as default, unset other defaults
-    if (updateAddressDto.isDefault && !addresses[index].isDefault) {
-      addresses.forEach((addr) => {
-        addr.isDefault = false;
-      });
-    }
-
-    // Update the address
-    const updatedAddress: UserAddress = {
-      ...addresses[index],
-      ...updateAddressDto,
-    };
-
-    addresses[index] = updatedAddress;
-    user.addresses = addresses;
-    await this.userRepository.save(user);
-
-    return { ...updatedAddress, index };
-  }
-
-  async remove(userId: string, index: number): Promise<void> {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const addresses = user.addresses || [];
-
-    if (index < 0 || index >= addresses.length) {
-      throw new NotFoundException('Address not found');
-    }
-
-    const wasDefault = addresses[index].isDefault;
-    addresses.splice(index, 1);
-
-    // If deleted address was default, set another as default
-    if (wasDefault && addresses.length > 0) {
-      addresses[0].isDefault = true;
-    }
-
-    user.addresses = addresses;
-    await this.userRepository.save(user);
-  }
-
-  async setDefault(userId: string, index: number): Promise<UserAddressWithIndex> {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const addresses = user.addresses || [];
-
-    if (index < 0 || index >= addresses.length) {
-      throw new NotFoundException('Address not found');
-    }
-
-    // Unset all defaults and set the new one
-    addresses.forEach((addr) => {
-      addr.isDefault = false;
+  // Helper method to get Super Admin database connection
+  private async getSuperAdminConnection(): Promise<mysql.Connection> {
+    return mysql.createConnection({
+      host: this.configService.get('DB_HOST') || 'localhost',
+      port: parseInt(this.configService.get('DB_PORT') || '3306'),
+      user: this.configService.get('DB_USERNAME') || 'root',
+      password: this.configService.get('DB_PASSWORD'),
+      database: 'carebrew_super_admin',
     });
-    addresses[index].isDefault = true;
+  }
 
-    user.addresses = addresses;
-    await this.userRepository.save(user);
+  // Convert master_user fields to address object
+  private userToAddress(user: any): UserAddress | null {
+    if (!user.address && !user.city) return null;
 
-    return { ...addresses[index], index };
+    return {
+      id: 'primary',
+      street: user.address || '',
+      apartment: '',
+      city: user.city || '',
+      state: user.state || '',
+      country: user.country || '',
+      zipCode: user.pincode || '',
+      type: 'home',
+      isDefault: true,
+      label: 'Primary Address',
+    };
+  }
+
+  async create(userId: string, createAddressDto: CreateAddressDto): Promise<UserAddress> {
+    const connection = await this.getSuperAdminConnection();
+
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE id = ? AND type = ?',
+        [userId, 'patient']
+      );
+
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        throw new NotFoundException('User not found');
+      }
+
+      // Update the user's address fields
+      await connection.execute(
+        `UPDATE master_user SET
+          address = ?,
+          city = ?,
+          state = ?,
+          country = ?,
+          pincode = ?
+        WHERE id = ?`,
+        [
+          createAddressDto.street,
+          createAddressDto.city,
+          createAddressDto.state,
+          createAddressDto.country,
+          createAddressDto.zipCode,
+          userId
+        ]
+      );
+
+      return {
+        id: 'primary',
+        street: createAddressDto.street,
+        apartment: createAddressDto.apartment || '',
+        city: createAddressDto.city,
+        state: createAddressDto.state,
+        country: createAddressDto.country,
+        zipCode: createAddressDto.zipCode,
+        type: createAddressDto.type || 'home',
+        isDefault: true,
+        label: createAddressDto.label || 'Primary Address',
+        latitude: createAddressDto.latitude,
+        longitude: createAddressDto.longitude,
+      };
+    } finally {
+      await connection.end();
+    }
+  }
+
+  async findAll(userId: string): Promise<UserAddress[]> {
+    const connection = await this.getSuperAdminConnection();
+
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE id = ? AND type = ?',
+        [userId, 'patient']
+      );
+
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        throw new NotFoundException('User not found');
+      }
+
+      const user = users[0];
+      const address = this.userToAddress(user);
+
+      return address ? [address] : [];
+    } finally {
+      await connection.end();
+    }
+  }
+
+  async findOne(userId: string, addressId: string): Promise<UserAddress> {
+    const connection = await this.getSuperAdminConnection();
+
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE id = ? AND type = ?',
+        [userId, 'patient']
+      );
+
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        throw new NotFoundException('User not found');
+      }
+
+      const user = users[0];
+      const address = this.userToAddress(user);
+
+      if (!address) {
+        throw new NotFoundException('Address not found');
+      }
+
+      return address;
+    } finally {
+      await connection.end();
+    }
+  }
+
+  async findDefault(userId: string): Promise<UserAddress | null> {
+    const connection = await this.getSuperAdminConnection();
+
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE id = ? AND type = ?',
+        [userId, 'patient']
+      );
+
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        throw new NotFoundException('User not found');
+      }
+
+      const user = users[0];
+      return this.userToAddress(user);
+    } finally {
+      await connection.end();
+    }
+  }
+
+  async update(userId: string, addressId: string, updateAddressDto: UpdateAddressDto): Promise<UserAddress> {
+    const connection = await this.getSuperAdminConnection();
+
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE id = ? AND type = ?',
+        [userId, 'patient']
+      );
+
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        throw new NotFoundException('User not found');
+      }
+
+      const user = users[0];
+
+      // Build update query
+      const updates: string[] = [];
+      const values: any[] = [];
+
+      if (updateAddressDto.street !== undefined) {
+        updates.push('address = ?');
+        values.push(updateAddressDto.street);
+      }
+      if (updateAddressDto.city !== undefined) {
+        updates.push('city = ?');
+        values.push(updateAddressDto.city);
+      }
+      if (updateAddressDto.state !== undefined) {
+        updates.push('state = ?');
+        values.push(updateAddressDto.state);
+      }
+      if (updateAddressDto.country !== undefined) {
+        updates.push('country = ?');
+        values.push(updateAddressDto.country);
+      }
+      if (updateAddressDto.zipCode !== undefined) {
+        updates.push('pincode = ?');
+        values.push(updateAddressDto.zipCode);
+      }
+
+      if (updates.length > 0) {
+        values.push(userId);
+        await connection.execute(
+          `UPDATE master_user SET ${updates.join(', ')} WHERE id = ?`,
+          values
+        );
+      }
+
+      // Get updated address
+      const [updatedRows] = await connection.execute(
+        'SELECT * FROM master_user WHERE id = ? AND type = ?',
+        [userId, 'patient']
+      );
+
+      const updatedUsers = updatedRows as any[];
+      const updatedUser = updatedUsers[0];
+
+      return {
+        id: 'primary',
+        street: updatedUser.address || '',
+        apartment: '',
+        city: updatedUser.city || '',
+        state: updatedUser.state || '',
+        country: updatedUser.country || '',
+        zipCode: updatedUser.pincode || '',
+        type: updateAddressDto.type || 'home',
+        isDefault: true,
+        label: updateAddressDto.label || 'Primary Address',
+      };
+    } finally {
+      await connection.end();
+    }
+  }
+
+  async remove(userId: string, addressId: string): Promise<void> {
+    const connection = await this.getSuperAdminConnection();
+
+    try {
+      const [rows] = await connection.execute(
+        'SELECT id FROM master_user WHERE id = ? AND type = ?',
+        [userId, 'patient']
+      );
+
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        throw new NotFoundException('User not found');
+      }
+
+      // Clear address fields
+      await connection.execute(
+        `UPDATE master_user SET
+          address = NULL,
+          city = NULL,
+          state = NULL,
+          country = NULL,
+          pincode = NULL
+        WHERE id = ?`,
+        [userId]
+      );
+    } finally {
+      await connection.end();
+    }
+  }
+
+  async setDefault(userId: string, addressId: string): Promise<UserAddress> {
+    // Since we only have one address in master_user, just return it
+    return this.findOne(userId, addressId);
   }
 }

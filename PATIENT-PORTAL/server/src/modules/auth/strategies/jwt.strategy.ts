@@ -2,17 +2,11 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { User } from '../../users/entities/user.entity';
+import * as mysql from 'mysql2/promise';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(
-    @InjectRepository(User)
-    private readonly userRepository: Repository<User>,
-    private readonly configService: ConfigService,
-  ) {
+  constructor(private readonly configService: ConfigService) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
@@ -21,18 +15,48 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: any) {
-    const user = await this.userRepository.findOne({
-      where: { id: payload.sub },
+    // Connect to Super Admin database to validate patient
+    const connection = await mysql.createConnection({
+      host: this.configService.get('DB_HOST') || 'localhost',
+      port: parseInt(this.configService.get('DB_PORT') || '3306'),
+      user: this.configService.get('DB_USERNAME') || 'root',
+      password: this.configService.get('DB_PASSWORD'),
+      database: 'carebrew_super_admin',
     });
 
-    if (!user) {
-      throw new UnauthorizedException('User not found');
-    }
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE id = ? AND type = ?',
+        [payload.sub, 'patient'],
+      );
 
-    if (user.status !== 'active' && user.status !== 'pending_verification') {
-      throw new UnauthorizedException('Account is suspended');
-    }
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        throw new UnauthorizedException('Patient not found');
+      }
 
-    return user;
+      const patient = users[0];
+
+      if (patient.status !== 'active') {
+        throw new UnauthorizedException(
+          'Account is suspended or inactive. Please contact support.',
+        );
+      }
+
+      // Return user data for use in controllers
+      return {
+        id: patient.id,
+        email: patient.email,
+        firstName: patient.firstName,
+        lastName: patient.lastName,
+        type: patient.type,
+        status: patient.status,
+        phone: patient.phone,
+        avatar: patient.avatar,
+        isPatient: true,
+      };
+    } finally {
+      await connection.end();
+    }
   }
 }

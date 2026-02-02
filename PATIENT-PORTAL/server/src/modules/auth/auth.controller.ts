@@ -13,6 +13,7 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { SendOtpDto } from './dto/send-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
+import { ForgotPasswordDto, ResetPasswordDto } from './dto/reset-password.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
@@ -21,6 +22,45 @@ import { Public } from '../../common/decorators/public.decorator';
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  @Public()
+  @Post('check-email')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Check if email exists and get portal access info' })
+  async checkEmail(@Body('email') email: string) {
+    return this.authService.checkEmail(email);
+  }
+
+  @Public()
+  @Post('send-add-access-otp')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Send OTP for adding patient access to existing user' })
+  async sendAddAccessOtp(@Body('email') email: string) {
+    return this.authService.sendAddAccessOtp(email);
+  }
+
+  @Public()
+  @Post('add-patient-access')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Add patient access to existing user after OTP verification' })
+  async addPatientAccess(
+    @Body() body: {
+      email: string;
+      otp: string;
+      passportNumber?: string;
+      emergencyContactName?: string;
+      emergencyContactPhone?: string;
+      emergencyContactRelation?: string;
+      bloodType?: string;
+      allergies?: string[];
+      chronicConditions?: string[];
+      currentMedications?: string[];
+      pastSurgeries?: string[];
+    },
+  ) {
+    const { email, otp, ...patientData } = body;
+    return this.authService.addPatientAccess(email, otp, patientData);
+  }
 
   @Public()
   @Post('register')
@@ -95,7 +135,27 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Get('me')
   @ApiOperation({ summary: 'Get current user' })
-  async getProfile(@CurrentUser() user: any) {
-    return user;
+  async getProfile(@CurrentUser('id') userId: string) {
+    return this.authService.getMe(userId);
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Send password reset OTP' })
+  async forgotPassword(@Body() forgotPasswordDto: ForgotPasswordDto) {
+    return this.authService.sendPasswordResetOtp(forgotPasswordDto.email);
+  }
+
+  @Public()
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Reset password with OTP' })
+  async resetPassword(@Body() resetPasswordDto: ResetPasswordDto) {
+    return this.authService.resetPassword(
+      resetPasswordDto.email,
+      resetPasswordDto.otp,
+      resetPasswordDto.newPassword,
+    );
   }
 }
