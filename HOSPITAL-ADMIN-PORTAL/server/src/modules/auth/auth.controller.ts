@@ -14,6 +14,12 @@ import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
+import {
+  CheckEmailDto,
+  SendAddAccessOtpDto,
+  AddHospitalAccessDto,
+  RegisterHospitalAdminDto,
+} from './dto/add-hospital-access.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
@@ -26,6 +32,38 @@ import { Public } from '../../common/decorators/public.decorator';
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  @Public()
+  @Post('check-email')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Check if email exists and get portal access info' })
+  async checkEmail(@Body() checkEmailDto: CheckEmailDto) {
+    return this.authService.checkEmail(checkEmailDto.email);
+  }
+
+  @Public()
+  @Post('send-add-access-otp')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Send OTP for adding hospital access to existing user' })
+  async sendAddAccessOtp(@Body() sendAddAccessOtpDto: SendAddAccessOtpDto) {
+    return this.authService.sendAddAccessOtp(sendAddAccessOtpDto.email);
+  }
+
+  @Public()
+  @Post('add-hospital-access')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Add hospital access to existing user after OTP verification' })
+  async addHospitalAccess(@Body() addHospitalAccessDto: AddHospitalAccessDto) {
+    return this.authService.addHospitalAccess(addHospitalAccessDto);
+  }
+
+  @Public()
+  @Post('register-hospital-admin')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Register a new hospital admin user' })
+  async registerHospitalAdmin(@Body() registerHospitalAdminDto: RegisterHospitalAdminDto) {
+    return this.authService.registerHospitalAdmin(registerHospitalAdminDto);
+  }
 
   @Public()
   @Post('register')

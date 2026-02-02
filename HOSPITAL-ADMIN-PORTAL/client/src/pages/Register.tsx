@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import axios from 'axios';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
-
-// Super Admin API URL for hospital registration
-const SUPER_ADMIN_API_URL = 'http://localhost:3005/api/v1/admin';
+import { apiClient, tokenManager } from '@/lib/api-client';
 import {
   Mail,
   Lock,
@@ -39,19 +36,45 @@ import {
   Syringe,
   Pill,
   CalendarDays,
+  AlertCircle,
+  UserPlus,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-type Step = 1 | 2 | 3;
+interface CheckEmailResponse {
+  exists: boolean;
+  message?: string;
+  hasPatientAccess?: boolean;
+  hasDoctorAccess?: boolean;
+  hasHospitalAccess?: boolean;
+  user?: {
+    firstName: string;
+    lastName: string;
+    phone?: string;
+    address?: string;
+    city?: string;
+    state?: string;
+    country?: string;
+    pincode?: string;
+  };
+}
+
+type Step = 0 | 1 | 2 | 3;
 
 
 export default function Register() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [currentStep, setCurrentStep] = useState<Step>(1);
+  const [currentStep, setCurrentStep] = useState<Step>(0);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+
+  // Email check state
+  const [emailCheckResult, setEmailCheckResult] = useState<CheckEmailResponse | null>(null);
+  const [isExistingUser, setIsExistingUser] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
 
   const [formData, setFormData] = useState({
     // Step 1: Hospital & Admin Information
@@ -97,6 +120,135 @@ export default function Register() {
 
   const updateFormData = (field: string, value: string | boolean) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  // Handle email check (Step 0)
+  const handleEmailCheck = async () => {
+    if (!formData.adminEmail) {
+      toast.error('Please enter your email address');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.adminEmail)) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await apiClient.post('/auth/check-email', { email: formData.adminEmail });
+      const result = (response.data as any).data || response.data;
+      setEmailCheckResult(result);
+
+      if (result.exists) {
+        if (result.hasHospitalAccess) {
+          toast.error('You already have hospital access. Please login instead.');
+          setTimeout(() => navigate('/login'), 2000);
+          return;
+        }
+
+        // User exists but doesn't have hospital access
+        setIsExistingUser(true);
+
+        // Pre-fill data from existing user
+        if (result.user) {
+          setFormData(prev => ({
+            ...prev,
+            adminFirstName: result.user?.firstName || prev.adminFirstName,
+            adminLastName: result.user?.lastName || prev.adminLastName,
+            adminPhone: result.user?.phone || prev.adminPhone,
+            hospitalAddress: result.user?.address || prev.hospitalAddress,
+            hospitalCity: result.user?.city || prev.hospitalCity,
+            hospitalState: result.user?.state || prev.hospitalState,
+            hospitalCountry: result.user?.country || prev.hospitalCountry,
+            hospitalPincode: result.user?.pincode || prev.hospitalPincode,
+          }));
+        }
+
+        toast.info('You already have an account. Add hospital access to continue.');
+      }
+
+      setCurrentStep(1);
+    } catch (error: any) {
+      console.error('Email check error:', error);
+      toast.error(error.response?.data?.message || error.message || 'Failed to check email');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Send OTP for existing user
+  const handleSendOtp = async () => {
+    setLoading(true);
+    try {
+      const response = await apiClient.post('/auth/send-add-access-otp', { email: formData.adminEmail });
+      const result = (response.data as any).data || response.data;
+      setOtpSent(true);
+      toast.success('OTP sent to your email');
+
+      // In development, show OTP in console
+      if (result.otp) {
+        console.log('Development OTP:', result.otp);
+      }
+    } catch (error: any) {
+      console.error('Send OTP error:', error);
+      toast.error(error.response?.data?.message || error.message || 'Failed to send OTP');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Add hospital access for existing user
+  const handleAddHospitalAccess = async () => {
+    if (!otp) {
+      toast.error('Please enter the OTP');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await apiClient.post('/auth/add-hospital-access', {
+        email: formData.adminEmail,
+        otp,
+        hospitalName: formData.hospitalName,
+        hospitalEmail: formData.hospitalEmail,
+        hospitalPhone: formData.hospitalPhone,
+        hospitalType: formData.hospitalType || undefined,
+        registrationNumber: formData.registrationNumber || undefined,
+        taxId: formData.taxId || undefined,
+        accreditation: formData.accreditation || undefined,
+        accreditationNumber: formData.accreditationNumber || undefined,
+        yearEstablished: formData.yearEstablished || undefined,
+        websiteUrl: formData.websiteUrl || undefined,
+        totalBeds: formData.totalBeds ? parseInt(formData.totalBeds) : undefined,
+        icuBeds: formData.icuBeds ? parseInt(formData.icuBeds) : undefined,
+        operationTheaters: formData.operationTheaters ? parseInt(formData.operationTheaters) : undefined,
+        numberOfDoctors: formData.numberOfDoctors ? parseInt(formData.numberOfDoctors) : undefined,
+        numberOfNurses: formData.numberOfNurses ? parseInt(formData.numberOfNurses) : undefined,
+        hasEmergency: formData.hasEmergency,
+        emergencyOpen24x7: formData.emergencyOpen24x7,
+        hasAmbulance: formData.hasAmbulance,
+        hasBloodBank: formData.hasBloodBank,
+        hasPharmacy: formData.hasPharmacy,
+        hasDiagnostics: formData.hasDiagnostics,
+        specialties: formData.specialties ? formData.specialties.split(',').map(s => s.trim()) : undefined,
+      });
+
+      const result = (response.data as any).data || response.data;
+
+      // Store tokens
+      if (result.accessToken && result.refreshToken) {
+        tokenManager.setTokens(result.accessToken, result.refreshToken);
+      }
+
+      toast.success('Hospital access added successfully!');
+      setTimeout(() => navigate('/dashboard'), 2000);
+    } catch (error: any) {
+      console.error('Add access error:', error);
+      toast.error(error.response?.data?.message || error.message || 'Failed to add hospital access');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const validateStep1 = () => {
@@ -157,7 +309,14 @@ export default function Register() {
   };
 
   const handleBack = () => {
-    if (currentStep > 1) {
+    if (currentStep === 1) {
+      // Go back to email check step
+      setCurrentStep(0);
+      setEmailCheckResult(null);
+      setIsExistingUser(false);
+      setOtpSent(false);
+      setOtp('');
+    } else if (currentStep > 1) {
       setCurrentStep((currentStep - 1) as Step);
     }
   };
@@ -170,13 +329,13 @@ export default function Register() {
     setLoading(true);
 
     try {
-      // Prepare the registration data for Super Admin API
+      // Prepare the registration data
       const registrationData = {
         // Hospital Information
         hospitalName: formData.hospitalName,
         hospitalEmail: formData.hospitalEmail,
         hospitalPhone: formData.hospitalPhone,
-        hospitalAddress: formData.hospitalAddress,
+        address: formData.hospitalAddress,
         city: formData.hospitalCity,
         state: formData.hospitalState,
         country: formData.hospitalCountry,
@@ -199,7 +358,7 @@ export default function Register() {
         totalBeds: formData.totalBeds ? parseInt(formData.totalBeds) : undefined,
         icuBeds: formData.icuBeds ? parseInt(formData.icuBeds) : undefined,
         operationTheaters: formData.operationTheaters ? parseInt(formData.operationTheaters) : undefined,
-        specialties: formData.specialties,
+        specialties: formData.specialties ? formData.specialties.split(',').map(s => s.trim()) : undefined,
         hasEmergency: formData.hasEmergency,
         emergencyOpen24x7: formData.emergencyOpen24x7,
         hasAmbulance: formData.hasAmbulance,
@@ -213,16 +372,21 @@ export default function Register() {
         password: formData.password,
       };
 
-      // Call Super Admin API to register hospital
-      const response = await axios.post(
-        `${SUPER_ADMIN_API_URL}/auth/register/hospital`,
-        registrationData
-      );
+      // Call Hospital Admin API to register
+      const response = await apiClient.post('/auth/register-hospital-admin', registrationData);
+      const result = (response.data as any).data || response.data;
 
-      console.log('Registration response:', response.data);
+      console.log('Registration response:', result);
 
-      toast.success('Registration submitted successfully! Our team will review your application.');
-      setTimeout(() => navigate('/login'), 2000);
+      // Store tokens if returned
+      if (result.accessToken && result.refreshToken) {
+        tokenManager.setTokens(result.accessToken, result.refreshToken);
+        toast.success('Registration successful! Redirecting to dashboard...');
+        setTimeout(() => navigate('/dashboard'), 2000);
+      } else {
+        toast.success('Registration submitted successfully! Our team will review your application.');
+        setTimeout(() => navigate('/login'), 2000);
+      }
     } catch (error: any) {
       console.error('Registration error:', error);
       const message = error.response?.data?.message || 'Registration failed. Please try again.';
@@ -233,9 +397,10 @@ export default function Register() {
   };
 
   const steps = [
+    { number: 0, title: 'Email', icon: Mail },
     { number: 1, title: 'Hospital & Admin Details', icon: Building2 },
     { number: 2, title: 'Hospital Profile', icon: Stethoscope },
-    { number: 3, title: 'Security', icon: Lock },
+    { number: 3, title: isExistingUser ? 'Verify OTP' : 'Security', icon: isExistingUser ? Shield : Lock },
   ];
 
   const stats = [
@@ -432,21 +597,85 @@ export default function Register() {
           <div className="text-center mb-4">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-3">
               <Sparkles className="h-3.5 w-3.5 text-primary" />
-              <span className="text-xs text-primary font-medium">Step {currentStep} of 3</span>
+              <span className="text-xs text-primary font-medium">Step {currentStep + 1} of 4</span>
             </div>
             <h2 className="text-xl font-bold text-white mb-1">
+              {currentStep === 0 && 'Enter Your Email'}
               {currentStep === 1 && 'Hospital & Admin Details'}
               {currentStep === 2 && 'Hospital Profile & Services'}
-              {currentStep === 3 && 'Create Your Password'}
+              {currentStep === 3 && (isExistingUser ? 'Verify Your Identity' : 'Create Your Password')}
             </h2>
             <p className="text-gray-400 text-sm">
-              {currentStep === 1 && 'Tell us about your hospital and who will manage the account'}
+              {currentStep === 0 && "Let's start by checking if you already have an account"}
+              {currentStep === 1 && (isExistingUser ? 'Verify your information (pre-filled from your account)' : 'Tell us about your hospital and who will manage the account')}
               {currentStep === 2 && 'Provide details about your hospital facilities and services'}
-              {currentStep === 3 && 'Secure your account with a strong password'}
+              {currentStep === 3 && (isExistingUser ? 'Enter the OTP sent to your email' : 'Secure your account with a strong password')}
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Step 0: Email Check */}
+            {currentStep === 0 && (
+              <div className="space-y-4 animate-fade-in">
+                <div className="p-4 rounded-xl bg-[#192A23]/50 border border-[#2a3f35]">
+                  <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+                    <Mail className="h-4 w-4 text-primary" />
+                    Admin Email Address
+                  </h3>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-gray-300">Enter your email to get started *</label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                      <Input
+                        type="email"
+                        placeholder="admin@hospital.com"
+                        className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                        value={formData.adminEmail}
+                        onChange={(e) => updateFormData('adminEmail', e.target.value)}
+                        required
+                      />
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">
+                      We'll check if you already have an account with CareBrew
+                    </p>
+                  </div>
+                </div>
+
+                {/* Info Notice */}
+                <div className="p-3 rounded-xl bg-primary/5 border border-primary/20">
+                  <div className="flex items-start gap-2">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/20">
+                      <UserPlus className="h-3.5 w-3.5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-300 font-medium">Cross-Portal Registration</p>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        If you're already registered as a patient or doctor, you can add hospital admin access using the same email without creating a new account.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Continue Button */}
+                <Button
+                  type="button"
+                  onClick={handleEmailCheck}
+                  disabled={loading || !formData.adminEmail}
+                  className="w-full h-10 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
+                >
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <>
+                      Continue
+                      <ArrowRight className="h-4 w-4 ml-2" />
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
+
             {/* Step 1: Hospital & Admin Information */}
             {currentStep === 1 && (
               <div className="space-y-4 animate-fade-in">
@@ -878,9 +1107,97 @@ export default function Register() {
               </div>
             )}
 
-            {/* Step 3: Security */}
+            {/* Step 3: Security (for new users) or OTP Verification (for existing users) */}
             {currentStep === 3 && (
               <div className="space-y-4 animate-fade-in">
+                {isExistingUser ? (
+                  /* OTP Verification for existing users */
+                  <>
+                    {/* Existing User Notice */}
+                    <div className="p-3 rounded-xl bg-secondary/10 border border-secondary/20">
+                      <div className="flex items-start gap-2">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-secondary/20">
+                          <AlertCircle className="h-3.5 w-3.5 text-secondary" />
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-300 font-medium">Adding Hospital Access</p>
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            You're adding hospital admin access to your existing CareBrew account ({formData.adminEmail}).
+                            {emailCheckResult?.hasPatientAccess && ' You already have patient access.'}
+                            {emailCheckResult?.hasDoctorAccess && ' You already have doctor access.'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Send OTP Button */}
+                    {!otpSent ? (
+                      <Button
+                        type="button"
+                        onClick={handleSendOtp}
+                        disabled={loading}
+                        className="w-full h-10 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
+                      >
+                        {loading ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <>
+                            <Mail className="h-4 w-4 mr-2" />
+                            Send Verification OTP
+                          </>
+                        )}
+                      </Button>
+                    ) : (
+                      <>
+                        {/* OTP Input */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-gray-300">Enter OTP *</label>
+                          <div className="relative">
+                            <Shield className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                            <Input
+                              type="text"
+                              placeholder="Enter 6-digit OTP"
+                              className="h-10 pl-10 text-sm bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary text-center tracking-widest"
+                              value={otp}
+                              onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                              maxLength={6}
+                            />
+                          </div>
+                          <p className="text-xs text-gray-500">
+                            OTP sent to {formData.adminEmail}.{' '}
+                            <button
+                              type="button"
+                              onClick={handleSendOtp}
+                              className="text-primary hover:underline"
+                              disabled={loading}
+                            >
+                              Resend OTP
+                            </button>
+                          </p>
+                        </div>
+
+                        {/* Submit Button for existing users */}
+                        <Button
+                          type="button"
+                          onClick={handleAddHospitalAccess}
+                          disabled={loading || otp.length !== 6}
+                          className="w-full h-10 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
+                        >
+                          {loading ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <>
+                              Add Hospital Access
+                              <ArrowRight className="h-4 w-4 ml-2" />
+                            </>
+                          )}
+                        </Button>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  /* Password creation for new users */
+                  <>
                 {/* Password */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-gray-300">Password *</label>
@@ -1002,49 +1319,55 @@ export default function Register() {
                     </div>
                   </div>
                 </div>
+                  </>
+                )}
               </div>
             )}
 
-            {/* Navigation Buttons */}
-            <div className="flex gap-3 pt-2">
-              {currentStep > 1 && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleBack}
-                  className="flex-1 h-10 border-[#2a3f35] text-white hover:bg-[#192A23]"
-                >
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Back
-                </Button>
-              )}
+            {/* Navigation Buttons - only show for steps 1-2, or step 3 for new users */}
+            {currentStep > 0 && !(currentStep === 3 && isExistingUser) && (
+              <div className="flex gap-3 pt-2">
+                {currentStep > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleBack}
+                    className="flex-1 h-10 border-[#2a3f35] text-white hover:bg-[#192A23]"
+                  >
+                    <ArrowLeft className="h-4 w-4 mr-2" />
+                    Back
+                  </Button>
+                )}
 
-              {currentStep < 3 ? (
-                <Button
-                  type="button"
-                  onClick={handleNext}
-                  className="flex-1 h-10 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
-                >
-                  Continue
-                  <ArrowRight className="h-4 w-4 ml-2" />
-                </Button>
-              ) : (
-                <Button
-                  type="submit"
-                  className="flex-1 h-10 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <>
-                      Submit Registration
-                      <ArrowRight className="h-4 w-4 ml-2" />
-                    </>
-                  )}
-                </Button>
-              )}
-            </div>
+                {currentStep < 3 ? (
+                  <Button
+                    type="button"
+                    onClick={handleNext}
+                    className="flex-1 h-10 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
+                  >
+                    Continue
+                    <ArrowRight className="h-4 w-4 ml-2" />
+                  </Button>
+                ) : (
+                  !isExistingUser && (
+                    <Button
+                      type="submit"
+                      className="flex-1 h-10 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
+                      disabled={loading}
+                    >
+                      {loading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <>
+                          Submit Registration
+                          <ArrowRight className="h-4 w-4 ml-2" />
+                        </>
+                      )}
+                    </Button>
+                  )
+                )}
+              </div>
+            )}
           </form>
 
           {/* Sign In Link */}

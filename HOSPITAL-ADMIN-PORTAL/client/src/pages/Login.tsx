@@ -309,9 +309,9 @@ export default function Login() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium text-gray-300">Password</label>
-                  <a href="#" className="text-sm text-primary hover:text-primary/80 transition-colors">
+                  <Link to="/forgot-password" className="text-sm text-primary hover:text-primary/80 transition-colors">
                     Forgot password?
-                  </a>
+                  </Link>
                 </div>
                 <div className="relative">
                   <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />

@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import * as bcrypt from 'bcrypt';
+import { v4 as uuidv4 } from 'uuid';
 import { User, UserStatus } from '../users/entities/user.entity';
 import { Role } from '../roles/entities/role.entity';
 import { RegisterDto } from './dto/register.dto';
@@ -20,6 +21,40 @@ import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { JwtPayload } from '../../common/interfaces/jwt-payload.interface';
 import { EmailService } from '../../common/services/email.service';
 import * as mysql from 'mysql2/promise';
+
+interface HospitalDetails {
+  hospital: {
+    name: string;
+    email: string;
+    phone: string;
+    type?: string;
+    registrationNumber?: string;
+    taxId?: string;
+    accreditation?: string;
+    accreditationNumber?: string;
+    yearEstablished?: string;
+    website?: string;
+  };
+  infrastructure?: {
+    totalBeds?: number;
+    icuBeds?: number;
+    operationTheaters?: number;
+  };
+  staff?: {
+    doctors?: number;
+    nurses?: number;
+  };
+  services?: {
+    emergency?: boolean;
+    emergency24x7?: boolean;
+    ambulance?: boolean;
+    bloodBank?: boolean;
+    pharmacy?: boolean;
+    diagnostics?: boolean;
+  };
+  specialties?: string[];
+  registeredAt: string;
+}
 
 /**
  * Authentication Service
@@ -36,6 +71,509 @@ export class AuthService {
     private readonly configService: ConfigService,
     private readonly emailService: EmailService,
   ) {}
+
+  /**
+   * Get Super Admin database connection
+   */
+  private async getSuperAdminConnection(): Promise<mysql.Connection> {
+    return mysql.createConnection({
+      host: this.configService.get('DB_HOST') || 'localhost',
+      port: parseInt(this.configService.get('DB_PORT') || '3306'),
+      user: this.configService.get('DB_USERNAME') || 'root',
+      password: this.configService.get('DB_PASSWORD'),
+      database: 'carebrew_super_admin',
+    });
+  }
+
+  /**
+   * Check if email exists and get portal access info
+   */
+  async checkEmail(email: string): Promise<any> {
+    const connection = await this.getSuperAdminConnection();
+
+    try {
+      const [rows] = await connection.execute(
+        'SELECT id, email, firstName, lastName, phone, addressDetails, hasPatientAccess, hasDoctorAccess, hasHospitalAccess FROM master_user WHERE email = ?',
+        [email],
+      );
+
+      const users = rows as any[];
+
+      if (!users || users.length === 0) {
+        return {
+          exists: false,
+          message: 'Email is available for registration',
+        };
+      }
+
+      const user = users[0];
+
+      // Parse addressDetails JSON if it's a string
+      const addressDetails = typeof user.addressDetails === 'string'
+        ? JSON.parse(user.addressDetails)
+        : user.addressDetails || {};
+
+      return {
+        exists: true,
+        message: 'Email is already registered',
+        hasPatientAccess: user.hasPatientAccess === 1 || user.hasPatientAccess === true,
+        hasDoctorAccess: user.hasDoctorAccess === 1 || user.hasDoctorAccess === true,
+        hasHospitalAccess: user.hasHospitalAccess === 1 || user.hasHospitalAccess === true,
+        user: {
+          firstName: user.firstName,
+          lastName: user.lastName,
+          phone: user.phone,
+          address: addressDetails.address,
+          city: addressDetails.city,
+          state: addressDetails.state,
+          country: addressDetails.country,
+          pincode: addressDetails.pincode,
+        },
+      };
+    } finally {
+      await connection.end();
+    }
+  }
+
+  /**
+   * Send OTP for adding hospital access to existing user
+   */
+  async sendAddAccessOtp(email: string): Promise<any> {
+    const connection = await this.getSuperAdminConnection();
+
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE email = ?',
+        [email],
+      );
+
+      const users = rows as any[];
+
+      if (!users || users.length === 0) {
+        throw new BadRequestException('User not found');
+      }
+
+      const user = users[0];
+
+      // Check if already has hospital access
+      if (user.hasHospitalAccess === 1 || user.hasHospitalAccess === true) {
+        throw new ConflictException('You already have hospital access. Please login instead.');
+      }
+
+      // Generate 6-digit OTP
+      const otp = this.generateOtp();
+      const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+      // Save OTP to user
+      await connection.execute(
+        'UPDATE master_user SET loginOtp = ?, loginOtpExpiresAt = ? WHERE id = ?',
+        [otp, otpExpiry, user.id],
+      );
+
+      // Send OTP via email
+      const userName = `${user.firstName} ${user.lastName}`;
+      try {
+        await this.emailService.sendOtpEmail(email, otp, userName);
+      } catch (emailError) {
+        console.error('Failed to send OTP email:', emailError);
+      }
+
+      console.log(`Add Hospital Access OTP for ${email}: ${otp}`);
+
+      // In development, return OTP for testing
+      if (this.configService.get('NODE_ENV') === 'development') {
+        return {
+          message: 'OTP sent to your email',
+          otp: otp,
+        };
+      }
+
+      return { message: 'OTP sent to your email' };
+    } finally {
+      await connection.end();
+    }
+  }
+
+  /**
+   * Add hospital access to existing user after OTP verification
+   */
+  async addHospitalAccess(data: {
+    email: string;
+    otp: string;
+    hospitalName: string;
+    hospitalEmail: string;
+    hospitalPhone: string;
+    hospitalType?: string;
+    registrationNumber?: string;
+    taxId?: string;
+    accreditation?: string;
+    accreditationNumber?: string;
+    yearEstablished?: string;
+    websiteUrl?: string;
+    totalBeds?: number;
+    icuBeds?: number;
+    operationTheaters?: number;
+    numberOfDoctors?: number;
+    numberOfNurses?: number;
+    hasEmergency?: boolean;
+    emergencyOpen24x7?: boolean;
+    hasAmbulance?: boolean;
+    hasBloodBank?: boolean;
+    hasPharmacy?: boolean;
+    hasDiagnostics?: boolean;
+    specialties?: string[];
+  }): Promise<any> {
+    const connection = await this.getSuperAdminConnection();
+
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE email = ?',
+        [data.email],
+      );
+
+      const users = rows as any[];
+
+      if (!users || users.length === 0) {
+        throw new UnauthorizedException('User not found');
+      }
+
+      const user = users[0];
+
+      // Check if already has hospital access
+      if (user.hasHospitalAccess === 1 || user.hasHospitalAccess === true) {
+        throw new ConflictException('You already have hospital access');
+      }
+
+      // Verify OTP
+      if (!user.loginOtp || !user.loginOtpExpiresAt) {
+        throw new BadRequestException('No OTP requested. Please request a new OTP.');
+      }
+
+      if (new Date(user.loginOtpExpiresAt) < new Date()) {
+        await connection.execute(
+          'UPDATE master_user SET loginOtp = NULL, loginOtpExpiresAt = NULL WHERE id = ?',
+          [user.id],
+        );
+        throw new BadRequestException('OTP has expired. Please request a new one.');
+      }
+
+      if (user.loginOtp !== data.otp) {
+        throw new UnauthorizedException('Invalid OTP');
+      }
+
+      // Build hospital details JSON
+      const hospitalDetails: HospitalDetails = {
+        hospital: {
+          name: data.hospitalName,
+          email: data.hospitalEmail,
+          phone: data.hospitalPhone,
+          type: data.hospitalType,
+          registrationNumber: data.registrationNumber,
+          taxId: data.taxId,
+          accreditation: data.accreditation,
+          accreditationNumber: data.accreditationNumber,
+          yearEstablished: data.yearEstablished,
+          website: data.websiteUrl,
+        },
+        infrastructure: {
+          totalBeds: data.totalBeds,
+          icuBeds: data.icuBeds,
+          operationTheaters: data.operationTheaters,
+        },
+        staff: {
+          doctors: data.numberOfDoctors,
+          nurses: data.numberOfNurses,
+        },
+        services: {
+          emergency: data.hasEmergency,
+          emergency24x7: data.emergencyOpen24x7,
+          ambulance: data.hasAmbulance,
+          bloodBank: data.hasBloodBank,
+          pharmacy: data.hasPharmacy,
+          diagnostics: data.hasDiagnostics,
+        },
+        specialties: data.specialties,
+        registeredAt: new Date().toISOString(),
+      };
+
+      // Parse existing types and add 'hospital'
+      let currentTypes: string[] = [];
+      if (user.types) {
+        currentTypes = typeof user.types === 'string'
+          ? JSON.parse(user.types)
+          : user.types;
+      }
+      if (!currentTypes.includes('hospital')) {
+        currentTypes.push('hospital');
+      }
+
+      // Update user with hospital access
+      await connection.execute(
+        `UPDATE master_user SET
+          hasHospitalAccess = 1,
+          hospitalDetails = ?,
+          types = ?,
+          loginOtp = NULL,
+          loginOtpExpiresAt = NULL,
+          updatedAt = NOW()
+        WHERE id = ?`,
+        [JSON.stringify(hospitalDetails), JSON.stringify(currentTypes), user.id],
+      );
+
+      console.log(`[Hospital] Added hospital access to existing user: ${data.email}, types: ${JSON.stringify(currentTypes)}`);
+
+      // Generate JWT tokens
+      const payload: JwtPayload = {
+        sub: user.id,
+        email: user.email,
+        roleId: 'hospital_admin',
+        roleName: 'Hospital Admin',
+        permissions: ['all'],
+        hospitalId: user.id,
+      };
+
+      const accessToken = this.jwtService.sign(payload);
+      const refreshToken = this.jwtService.sign(payload, {
+        secret: this.configService.get('JWT_REFRESH_SECRET'),
+        expiresIn: this.configService.get('JWT_REFRESH_EXPIRATION') || '7d',
+      });
+
+      // Save refresh token
+      await connection.execute(
+        'UPDATE master_user SET refreshToken = ? WHERE id = ?',
+        [refreshToken, user.id],
+      );
+
+      return {
+        accessToken,
+        refreshToken,
+        expiresIn: this.configService.get('JWT_EXPIRATION') || '8h',
+        user: {
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          hospitalId: user.id,
+          hospitalName: data.hospitalName,
+          hospitalEmail: data.hospitalEmail,
+          roleId: 'hospital_admin',
+          roleName: 'Hospital Admin',
+          permissions: ['all'],
+          isHospitalAdmin: true,
+        },
+        message: 'Hospital access added successfully',
+      };
+    } finally {
+      await connection.end();
+    }
+  }
+
+  /**
+   * Register a new hospital admin user
+   */
+  async registerHospitalAdmin(data: {
+    email: string;
+    password: string;
+    firstName: string;
+    lastName: string;
+    phone?: string;
+    dateOfBirth?: string;
+    gender?: string;
+    address?: string;
+    city?: string;
+    state?: string;
+    country?: string;
+    pincode?: string;
+    hospitalName: string;
+    hospitalEmail: string;
+    hospitalPhone: string;
+    hospitalType?: string;
+    registrationNumber?: string;
+    taxId?: string;
+    accreditation?: string;
+    accreditationNumber?: string;
+    yearEstablished?: string;
+    websiteUrl?: string;
+    totalBeds?: number;
+    icuBeds?: number;
+    operationTheaters?: number;
+    numberOfDoctors?: number;
+    numberOfNurses?: number;
+    hasEmergency?: boolean;
+    emergencyOpen24x7?: boolean;
+    hasAmbulance?: boolean;
+    hasBloodBank?: boolean;
+    hasPharmacy?: boolean;
+    hasDiagnostics?: boolean;
+    specialties?: string[];
+  }): Promise<any> {
+    const connection = await this.getSuperAdminConnection();
+
+    try {
+      // Check if email already exists
+      const [existingUsers] = await connection.execute(
+        'SELECT id, hasHospitalAccess, types FROM master_user WHERE email = ?',
+        [data.email],
+      );
+
+      const existing = existingUsers as any[];
+
+      // Build hospital details JSON
+      const hospitalDetails: HospitalDetails = {
+        hospital: {
+          name: data.hospitalName,
+          email: data.hospitalEmail,
+          phone: data.hospitalPhone,
+          type: data.hospitalType,
+          registrationNumber: data.registrationNumber,
+          taxId: data.taxId,
+          accreditation: data.accreditation,
+          accreditationNumber: data.accreditationNumber,
+          yearEstablished: data.yearEstablished,
+          website: data.websiteUrl,
+        },
+        infrastructure: {
+          totalBeds: data.totalBeds,
+          icuBeds: data.icuBeds,
+          operationTheaters: data.operationTheaters,
+        },
+        staff: {
+          doctors: data.numberOfDoctors,
+          nurses: data.numberOfNurses,
+        },
+        services: {
+          emergency: data.hasEmergency,
+          emergency24x7: data.emergencyOpen24x7,
+          ambulance: data.hasAmbulance,
+          bloodBank: data.hasBloodBank,
+          pharmacy: data.hasPharmacy,
+          diagnostics: data.hasDiagnostics,
+        },
+        specialties: data.specialties,
+        registeredAt: new Date().toISOString(),
+      };
+
+      // Build address details JSON
+      const addressDetails = {
+        address: data.address || '',
+        city: data.city || '',
+        state: data.state || '',
+        country: data.country || '',
+        pincode: data.pincode || '',
+      };
+
+      let userId: string;
+
+      if (existing && existing.length > 0) {
+        // User exists - check if already has hospital access
+        if (existing[0].hasHospitalAccess === 1 || existing[0].hasHospitalAccess === true) {
+          throw new ConflictException('Email is already registered as a hospital admin. Please login instead.');
+        }
+
+        // User exists but doesn't have hospital access - UPDATE existing user
+        userId = existing[0].id;
+
+        // Parse existing types and add 'hospital'
+        let currentTypes: string[] = [];
+        if (existing[0].types) {
+          currentTypes = typeof existing[0].types === 'string'
+            ? JSON.parse(existing[0].types)
+            : existing[0].types;
+        }
+        if (!currentTypes.includes('hospital')) {
+          currentTypes.push('hospital');
+        }
+
+        // Update existing user with hospital access
+        await connection.execute(
+          `UPDATE master_user SET
+            hasHospitalAccess = 1,
+            hospitalDetails = ?,
+            types = ?,
+            updatedAt = NOW()
+          WHERE id = ?`,
+          [JSON.stringify(hospitalDetails), JSON.stringify(currentTypes), userId],
+        );
+
+        console.log(`[Hospital Register] Added hospital access to existing user: ${data.email}`);
+      } else {
+        // New user - INSERT
+        const hashedPassword = await this.hashPassword(data.password);
+        userId = uuidv4();
+
+        const types = ['hospital'];
+
+        await connection.execute(
+          `INSERT INTO master_user (
+            id, email, password, firstName, lastName, phone,
+            dateOfBirth, gender,
+            addressDetails,
+            hasHospitalAccess, hospitalDetails, types,
+            status, createdAt, updatedAt
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 'active', NOW(), NOW())`,
+          [
+            userId,
+            data.email,
+            hashedPassword,
+            data.firstName,
+            data.lastName,
+            data.phone || null,
+            data.dateOfBirth || null,
+            data.gender || null,
+            JSON.stringify(addressDetails),
+            JSON.stringify(hospitalDetails),
+            JSON.stringify(types),
+          ],
+        );
+
+        console.log(`[Hospital Register] New hospital admin registered: ${data.email}`);
+      }
+
+      // Generate JWT tokens
+      const payload: JwtPayload = {
+        sub: userId,
+        email: data.email,
+        roleId: 'hospital_admin',
+        roleName: 'Hospital Admin',
+        permissions: ['all'],
+        hospitalId: userId,
+      };
+
+      const accessToken = this.jwtService.sign(payload);
+      const refreshToken = this.jwtService.sign(payload, {
+        secret: this.configService.get('JWT_REFRESH_SECRET'),
+        expiresIn: this.configService.get('JWT_REFRESH_EXPIRATION') || '7d',
+      });
+
+      // Save refresh token
+      await connection.execute(
+        'UPDATE master_user SET refreshToken = ? WHERE id = ?',
+        [refreshToken, userId],
+      );
+
+      return {
+        accessToken,
+        refreshToken,
+        expiresIn: this.configService.get('JWT_EXPIRATION') || '8h',
+        user: {
+          id: userId,
+          email: data.email,
+          firstName: data.firstName,
+          lastName: data.lastName,
+          hospitalId: userId,
+          hospitalName: data.hospitalName,
+          hospitalEmail: data.hospitalEmail,
+          roleId: 'hospital_admin',
+          roleName: 'Hospital Admin',
+          permissions: ['all'],
+          isHospitalAdmin: true,
+        },
+        message: 'Hospital admin registered successfully',
+      };
+    } finally {
+      await connection.end();
+    }
+  }
 
   /**
    * Register a new staff member
@@ -214,19 +752,13 @@ export class AuthService {
    * Checks Super Admin database for hospital users
    */
   private async loginHospitalAdmin(email: string, password: string): Promise<any> {
-    const connection = await mysql.createConnection({
-      host: this.configService.get('DB_HOST') || 'localhost',
-      port: parseInt(this.configService.get('DB_PORT') || '3306'),
-      user: this.configService.get('DB_USERNAME') || 'root',
-      password: this.configService.get('DB_PASSWORD'),
-      database: 'carebrew_super_admin',
-    });
+    const connection = await this.getSuperAdminConnection();
 
     try {
       // Find hospital user by email
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE email = ? AND type = ?',
-        [email, 'hospital']
+        'SELECT * FROM master_user WHERE email = ? AND hasHospitalAccess = 1',
+        [email]
       );
 
       const users = rows as any[];
@@ -476,45 +1008,62 @@ export class AuthService {
   async sendPasswordResetOtp(resetPasswordDto: ResetPasswordDto): Promise<any> {
     const { email } = resetPasswordDto;
 
-    const user = await this.userRepository.findOne({ where: { email } });
+    const connection = await mysql.createConnection({
+      host: this.configService.get('DB_HOST') || 'localhost',
+      port: parseInt(this.configService.get('DB_PORT') || '3306'),
+      user: this.configService.get('DB_USERNAME') || 'root',
+      password: this.configService.get('DB_PASSWORD'),
+      database: 'carebrew_super_admin',
+    });
 
-    if (!user) {
-      // Don't reveal that user doesn't exist for security
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE email = ? AND hasHospitalAccess = 1',
+        [email]
+      );
+
+      const users = rows as any[];
+
+      if (!users || users.length === 0) {
+        // Don't reveal that user doesn't exist for security
+        return {
+          message: 'If an account exists with this email, an OTP has been sent',
+        };
+      }
+
+      const user = users[0];
+
+      // Check if account is locked
+      if (user.lockedUntil && new Date(user.lockedUntil) > new Date()) {
+        throw new UnauthorizedException('Account is temporarily locked. Please try again later.');
+      }
+
+      // Generate 6-digit OTP
+      const otp = this.generateOtp();
+      const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+      // Save OTP to user
+      await connection.execute(
+        'UPDATE master_user SET loginOtp = ?, loginOtpExpiresAt = ? WHERE id = ?',
+        [otp, otpExpiry, user.id]
+      );
+
+      console.log(`Password Reset OTP for ${email}: ${otp}`);
+
+      // In development, return OTP for testing
+      if (this.configService.get('NODE_ENV') === 'development') {
+        return {
+          message: 'OTP sent to your email',
+          otp: otp,
+        };
+      }
+
       return {
         message: 'If an account exists with this email, an OTP has been sent',
       };
+    } finally {
+      await connection.end();
     }
-
-    // Check if account is locked
-    if (user.lockedUntil && user.lockedUntil > new Date()) {
-      throw new UnauthorizedException('Account is temporarily locked');
-    }
-
-    // Generate 6-digit OTP
-    const otp = this.generateOtp();
-    const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-
-    // Save OTP to user
-    user.loginOtp = otp;
-    user.loginOtpExpiresAt = otpExpiry;
-    await this.userRepository.save(user);
-
-    // TODO: Send OTP via email service
-    // For now, log to console (implement EmailService later)
-    console.log(`Password Reset OTP for ${email}: ${otp}`);
-
-    // In development, return OTP for testing
-    const isDevelopment = this.configService.get('NODE_ENV') !== 'production';
-    if (isDevelopment) {
-      return {
-        message: 'OTP sent to your email',
-        otp: otp, // Remove in production!
-      };
-    }
-
-    return {
-      message: 'If an account exists with this email, an OTP has been sent',
-    };
   }
 
   /**
@@ -523,64 +1072,92 @@ export class AuthService {
   async resetPassword(verifyOtpDto: VerifyOtpDto): Promise<any> {
     const { email, otp, newPassword } = verifyOtpDto;
 
-    const user = await this.userRepository.findOne({ where: { email } });
+    const connection = await mysql.createConnection({
+      host: this.configService.get('DB_HOST') || 'localhost',
+      port: parseInt(this.configService.get('DB_PORT') || '3306'),
+      user: this.configService.get('DB_USERNAME') || 'root',
+      password: this.configService.get('DB_PASSWORD'),
+      database: 'carebrew_super_admin',
+    });
 
-    if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
-    // Check if account is locked
-    if (user.lockedUntil && user.lockedUntil > new Date()) {
-      throw new UnauthorizedException('Account is temporarily locked');
-    }
-
-    // Check if OTP exists and is not expired
-    if (!user.loginOtp || !user.loginOtpExpiresAt) {
-      throw new BadRequestException(
-        'No OTP requested. Please request a new OTP.',
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE email = ? AND hasHospitalAccess = 1',
+        [email]
       );
-    }
 
-    if (user.loginOtpExpiresAt < new Date()) {
-      // Clear expired OTP
-      user.loginOtp = null;
-      user.loginOtpExpiresAt = null;
-      await this.userRepository.save(user);
-      throw new BadRequestException('OTP has expired. Please request a new one.');
-    }
+      const users = rows as any[];
 
-    // Verify OTP
-    if (user.loginOtp !== otp) {
-      // Increment login attempts
-      user.loginAttempts += 1;
-
-      const maxAttempts = parseInt(
-        this.configService.get('MAX_LOGIN_ATTEMPTS') || '5',
-      );
-      if (user.loginAttempts >= maxAttempts) {
-        const lockoutDuration = parseInt(
-          this.configService.get('LOCKOUT_DURATION') || '900',
-        );
-        user.lockedUntil = new Date(Date.now() + lockoutDuration * 1000);
+      if (!users || users.length === 0) {
+        throw new UnauthorizedException('Invalid credentials');
       }
 
-      await this.userRepository.save(user);
-      throw new UnauthorizedException('Invalid OTP');
+      const user = users[0];
+
+      // Check if account is locked
+      if (user.lockedUntil && new Date(user.lockedUntil) > new Date()) {
+        throw new UnauthorizedException('Account is temporarily locked. Please try again later.');
+      }
+
+      // Check if OTP exists and is not expired
+      if (!user.loginOtp || !user.loginOtpExpiresAt) {
+        throw new BadRequestException('No OTP requested. Please request a new OTP.');
+      }
+
+      if (new Date(user.loginOtpExpiresAt) < new Date()) {
+        // Clear expired OTP
+        await connection.execute(
+          'UPDATE master_user SET loginOtp = NULL, loginOtpExpiresAt = NULL WHERE id = ?',
+          [user.id]
+        );
+        throw new BadRequestException('OTP has expired. Please request a new one.');
+      }
+
+      // Verify OTP
+      if (user.loginOtp !== otp) {
+        // Increment login attempts
+        const newAttempts = (user.loginAttempts || 0) + 1;
+        const maxAttempts = parseInt(this.configService.get('MAX_LOGIN_ATTEMPTS') || '5');
+
+        if (newAttempts >= maxAttempts) {
+          const lockoutDuration = parseInt(this.configService.get('LOCKOUT_DURATION') || '900');
+          const lockedUntil = new Date(Date.now() + lockoutDuration * 1000);
+          await connection.execute(
+            'UPDATE master_user SET loginAttempts = ?, lockedUntil = ? WHERE id = ?',
+            [newAttempts, lockedUntil, user.id]
+          );
+        } else {
+          await connection.execute(
+            'UPDATE master_user SET loginAttempts = ? WHERE id = ?',
+            [newAttempts, user.id]
+          );
+        }
+
+        throw new UnauthorizedException('Invalid OTP');
+      }
+
+      // OTP is valid - reset password
+      const hashedPassword = await this.hashPassword(newPassword);
+
+      await connection.execute(
+        `UPDATE master_user SET
+          password = ?,
+          loginOtp = NULL,
+          loginOtpExpiresAt = NULL,
+          loginAttempts = 0,
+          lockedUntil = NULL,
+          passwordChangedAt = NOW(),
+          refreshToken = NULL
+        WHERE id = ?`,
+        [hashedPassword, user.id]
+      );
+
+      return {
+        message: 'Password reset successfully. Please login with your new password.',
+      };
+    } finally {
+      await connection.end();
     }
-
-    // OTP is valid - reset password
-    user.password = await this.hashPassword(newPassword);
-    user.loginOtp = null;
-    user.loginOtpExpiresAt = null;
-    user.loginAttempts = 0;
-    user.lockedUntil = null;
-    user.passwordChangedAt = new Date();
-    user.refreshToken = null; // Invalidate all sessions
-    await this.userRepository.save(user);
-
-    return {
-      message: 'Password reset successfully. Please login with your new password.',
-    };
   }
 
   /**
@@ -599,8 +1176,8 @@ export class AuthService {
     try {
       // Find hospital user by email
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE email = ? AND type = ?',
-        [email, 'hospital']
+        'SELECT * FROM master_user WHERE email = ? AND hasHospitalAccess = 1',
+        [email]
       );
 
       const users = rows as any[];
@@ -672,8 +1249,8 @@ export class AuthService {
     try {
       // Find hospital user by email
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE email = ? AND type = ?',
-        [email, 'hospital']
+        'SELECT * FROM master_user WHERE email = ? AND hasHospitalAccess = 1',
+        [email]
       );
 
       const users = rows as any[];
