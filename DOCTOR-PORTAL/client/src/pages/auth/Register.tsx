@@ -34,18 +34,27 @@ import {
   Clock,
   FileCheck,
   BookOpen,
+  AlertCircle,
+  UserPlus,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { authService, CheckEmailResponse } from '@/lib/api/auth.service';
 
-type Step = 1 | 2 | 3 | 4;
+type Step = 0 | 1 | 2 | 3 | 4;
 
 export default function Register() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [currentStep, setCurrentStep] = useState<Step>(1);
+  const [currentStep, setCurrentStep] = useState<Step>(0);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+
+  // Email check state
+  const [emailCheckResult, setEmailCheckResult] = useState<CheckEmailResponse | null>(null);
+  const [isExistingUser, setIsExistingUser] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
 
   const [formData, setFormData] = useState({
     // Step 1: Personal Information
@@ -90,6 +99,122 @@ export default function Register() {
 
   const updateFormData = (field: string, value: string | boolean) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  // Handle email check (Step 0)
+  const handleEmailCheck = async () => {
+    if (!formData.email) {
+      toast.error('Please enter your email address');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const result = await authService.checkEmail(formData.email);
+      setEmailCheckResult(result);
+
+      if (result.exists) {
+        if (result.hasDoctorAccess) {
+          toast.error('You already have doctor access. Please login instead.');
+          setTimeout(() => navigate('/login'), 2000);
+          return;
+        }
+
+        // User exists but doesn't have doctor access
+        setIsExistingUser(true);
+
+        // Pre-fill data from existing user
+        if (result.user) {
+          setFormData(prev => ({
+            ...prev,
+            firstName: result.user?.firstName || prev.firstName,
+            lastName: result.user?.lastName || prev.lastName,
+            phone: result.user?.phone || prev.phone,
+            address: result.user?.address || prev.address,
+            city: result.user?.city || prev.city,
+            state: result.user?.state || prev.state,
+            country: result.user?.country || prev.country,
+            pincode: result.user?.pincode || prev.pincode,
+          }));
+        }
+
+        toast.info('You already have an account. Add doctor access to continue.');
+      }
+
+      setCurrentStep(1);
+    } catch (error: any) {
+      console.error('Email check error:', error);
+      toast.error(error.message || 'Failed to check email');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Send OTP for existing user
+  const handleSendOtp = async () => {
+    setLoading(true);
+    try {
+      const result = await authService.sendAddAccessOtp(formData.email);
+      setOtpSent(true);
+      toast.success('OTP sent to your email');
+
+      // In development, show OTP in console
+      if (result.otp) {
+        console.log('Development OTP:', result.otp);
+      }
+    } catch (error: any) {
+      console.error('Send OTP error:', error);
+      toast.error(error.message || 'Failed to send OTP');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Add doctor access for existing user
+  const handleAddDoctorAccess = async () => {
+    if (!otp) {
+      toast.error('Please enter the OTP');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await authService.addDoctorAccess({
+        email: formData.email,
+        otp,
+        medicalLicenseNumber: formData.medicalLicenseNumber,
+        licenseExpiryDate: formData.licenseExpiryDate || undefined,
+        medicalCouncilRegistration: formData.medicalCouncilRegistration || undefined,
+        npiNumber: formData.npiNumber || undefined,
+        deaNumber: formData.deaNumber || undefined,
+        primarySpecialization: formData.primarySpecialization,
+        subSpecialization: formData.subSpecialization || undefined,
+        yearsOfExperience: formData.yearsOfExperience ? parseInt(formData.yearsOfExperience) : undefined,
+        highestDegree: formData.highestDegree || undefined,
+        university: formData.university || undefined,
+        graduationYear: formData.graduationYear || undefined,
+        additionalCertifications: formData.additionalCertifications || undefined,
+        currentHospital: formData.currentHospital || undefined,
+        consultationFee: formData.consultationFee || undefined,
+        availableForTeleconsultation: formData.availableForTeleconsultation,
+        languagesSpoken: formData.languagesSpoken || undefined,
+        consultationHours: formData.consultationHours || undefined,
+        professionalBio: formData.professionalBio || undefined,
+      });
+
+      toast.success('Doctor access added successfully!');
+      setTimeout(() => navigate('/dashboard'), 2000);
+    } catch (error: any) {
+      console.error('Add access error:', error);
+      toast.error(error.message || 'Failed to add doctor access');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const validateStep1 = () => {
@@ -151,12 +276,20 @@ export default function Register() {
     } else if (currentStep === 2 && validateStep2()) {
       setCurrentStep(3);
     } else if (currentStep === 3 && validateStep3()) {
+      // For existing users, step 4 is OTP verification, otherwise password
       setCurrentStep(4);
     }
   };
 
   const handleBack = () => {
-    if (currentStep > 1) {
+    if (currentStep === 1) {
+      // Go back to email check step
+      setCurrentStep(0);
+      setEmailCheckResult(null);
+      setIsExistingUser(false);
+      setOtpSent(false);
+      setOtp('');
+    } else if (currentStep > 1) {
       setCurrentStep((currentStep - 1) as Step);
     }
   };
@@ -169,7 +302,7 @@ export default function Register() {
     setLoading(true);
 
     try {
-      // Prepare registration data for Super Admin API
+      // Prepare registration data
       const registrationData = {
         // Personal Information
         firstName: formData.firstName,
@@ -210,23 +343,11 @@ export default function Register() {
         password: formData.password,
       };
 
-      // Call Super Admin API to register doctor
-      const response = await fetch('http://localhost:3005/api/v1/admin/auth/register/doctor', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(registrationData),
-      });
+      // Use authService to register
+      await authService.register(registrationData);
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Registration failed');
-      }
-
-      toast.success('Registration successful! You can now login with your credentials.');
-      setTimeout(() => navigate('/login'), 2000);
+      toast.success('Registration successful! Redirecting to dashboard...');
+      setTimeout(() => navigate('/dashboard'), 2000);
     } catch (error: any) {
       console.error('Registration error:', error);
       const message = error.message || 'Registration failed. Please try again.';
@@ -237,10 +358,11 @@ export default function Register() {
   };
 
   const steps = [
+    { number: 0, title: 'Email', icon: Mail },
     { number: 1, title: 'Personal Info', icon: User },
     { number: 2, title: 'Credentials', icon: Award },
     { number: 3, title: 'Education & Practice', icon: GraduationCap },
-    { number: 4, title: 'Security', icon: Lock },
+    { number: 4, title: isExistingUser ? 'Verify OTP' : 'Security', icon: isExistingUser ? Shield : Lock },
   ];
 
   const stats = [
@@ -434,23 +556,87 @@ export default function Register() {
           <div className="text-center mb-4">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-3">
               <Sparkles className="h-3.5 w-3.5 text-primary" />
-              <span className="text-xs text-primary font-medium">Step {currentStep} of 4</span>
+              <span className="text-xs text-primary font-medium">Step {currentStep + 1} of 5</span>
             </div>
             <h2 className="text-xl font-bold text-white mb-1">
+              {currentStep === 0 && 'Enter Your Email'}
               {currentStep === 1 && 'Personal Information'}
               {currentStep === 2 && 'Professional Credentials'}
               {currentStep === 3 && 'Education & Practice Details'}
-              {currentStep === 4 && 'Create Your Password'}
+              {currentStep === 4 && (isExistingUser ? 'Verify Your Identity' : 'Create Your Password')}
             </h2>
             <p className="text-gray-400 text-sm">
-              {currentStep === 1 && 'Tell us about yourself'}
+              {currentStep === 0 && "Let's start by checking if you already have an account"}
+              {currentStep === 1 && (isExistingUser ? 'Verify your information (pre-filled from your account)' : 'Tell us about yourself')}
               {currentStep === 2 && 'Share your medical credentials and license details'}
               {currentStep === 3 && 'Provide your education and practice information'}
-              {currentStep === 4 && 'Secure your account with a strong password'}
+              {currentStep === 4 && (isExistingUser ? 'Enter the OTP sent to your email' : 'Secure your account with a strong password')}
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Step 0: Email Check */}
+            {currentStep === 0 && (
+              <div className="space-y-4 animate-fade-in">
+                <div className="p-4 rounded-xl bg-[#192A23]/50 border border-[#2a3f35]">
+                  <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+                    <Mail className="h-4 w-4 text-primary" />
+                    Email Address
+                  </h3>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-gray-300">Enter your email to get started *</label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                      <Input
+                        type="email"
+                        placeholder="doctor@example.com"
+                        className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                        value={formData.email}
+                        onChange={(e) => updateFormData('email', e.target.value)}
+                        required
+                      />
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">
+                      We'll check if you already have an account with CareBrew
+                    </p>
+                  </div>
+                </div>
+
+                {/* Info Notice */}
+                <div className="p-3 rounded-xl bg-primary/5 border border-primary/20">
+                  <div className="flex items-start gap-2">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/20">
+                      <UserPlus className="h-3.5 w-3.5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-300 font-medium">Cross-Portal Registration</p>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        If you're already registered as a patient or hospital admin, you can add doctor access using the same email without creating a new account.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Continue Button */}
+                <Button
+                  type="button"
+                  onClick={handleEmailCheck}
+                  disabled={loading || !formData.email}
+                  className="w-full h-10 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
+                >
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <>
+                      Continue
+                      <ArrowRight className="h-4 w-4 ml-2" />
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
+
             {/* Step 1: Personal Information */}
             {currentStep === 1 && (
               <div className="space-y-4 animate-fade-in">
@@ -953,9 +1139,97 @@ export default function Register() {
               </div>
             )}
 
-            {/* Step 4: Security */}
+            {/* Step 4: Security (for new users) or OTP Verification (for existing users) */}
             {currentStep === 4 && (
               <div className="space-y-4 animate-fade-in">
+                {isExistingUser ? (
+                  /* OTP Verification for existing users */
+                  <>
+                    {/* Existing User Notice */}
+                    <div className="p-3 rounded-xl bg-secondary/10 border border-secondary/20">
+                      <div className="flex items-start gap-2">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-secondary/20">
+                          <AlertCircle className="h-3.5 w-3.5 text-secondary" />
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-300 font-medium">Adding Doctor Access</p>
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            You're adding doctor access to your existing CareBrew account ({formData.email}).
+                            {emailCheckResult?.hasPatientAccess && ' You already have patient access.'}
+                            {emailCheckResult?.hasHospitalAccess && ' You already have hospital admin access.'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Send OTP Button */}
+                    {!otpSent ? (
+                      <Button
+                        type="button"
+                        onClick={handleSendOtp}
+                        disabled={loading}
+                        className="w-full h-10 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
+                      >
+                        {loading ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <>
+                            <Mail className="h-4 w-4 mr-2" />
+                            Send Verification OTP
+                          </>
+                        )}
+                      </Button>
+                    ) : (
+                      <>
+                        {/* OTP Input */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-gray-300">Enter OTP *</label>
+                          <div className="relative">
+                            <Shield className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                            <Input
+                              type="text"
+                              placeholder="Enter 6-digit OTP"
+                              className="h-10 pl-10 text-sm bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary text-center tracking-widest"
+                              value={otp}
+                              onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                              maxLength={6}
+                            />
+                          </div>
+                          <p className="text-xs text-gray-500">
+                            OTP sent to {formData.email}.{' '}
+                            <button
+                              type="button"
+                              onClick={handleSendOtp}
+                              className="text-primary hover:underline"
+                              disabled={loading}
+                            >
+                              Resend OTP
+                            </button>
+                          </p>
+                        </div>
+
+                        {/* Submit Button for existing users */}
+                        <Button
+                          type="button"
+                          onClick={handleAddDoctorAccess}
+                          disabled={loading || otp.length !== 6}
+                          className="w-full h-10 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
+                        >
+                          {loading ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <>
+                              Add Doctor Access
+                              <ArrowRight className="h-4 w-4 ml-2" />
+                            </>
+                          )}
+                        </Button>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  /* Password creation for new users */
+                  <>
                 {/* Password */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-gray-300">Password *</label>
@@ -1077,49 +1351,55 @@ export default function Register() {
                     </div>
                   </div>
                 </div>
+                  </>
+                )}
               </div>
             )}
 
-            {/* Navigation Buttons */}
-            <div className="flex gap-3 pt-2">
-              {currentStep > 1 && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleBack}
-                  className="flex-1 h-10 border-[#2a3f35] text-white hover:bg-[#192A23]"
-                >
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Back
-                </Button>
-              )}
+            {/* Navigation Buttons - only show for steps 1-3, or step 4 for new users */}
+            {currentStep > 0 && !(currentStep === 4 && isExistingUser) && (
+              <div className="flex gap-3 pt-2">
+                {currentStep > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleBack}
+                    className="flex-1 h-10 border-[#2a3f35] text-white hover:bg-[#192A23]"
+                  >
+                    <ArrowLeft className="h-4 w-4 mr-2" />
+                    Back
+                  </Button>
+                )}
 
-              {currentStep < 4 ? (
-                <Button
-                  type="button"
-                  onClick={handleNext}
-                  className="flex-1 h-10 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
-                >
-                  Continue
-                  <ArrowRight className="h-4 w-4 ml-2" />
-                </Button>
-              ) : (
-                <Button
-                  type="submit"
-                  className="flex-1 h-10 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <>
-                      Submit Registration
-                      <ArrowRight className="h-4 w-4 ml-2" />
-                    </>
-                  )}
-                </Button>
-              )}
-            </div>
+                {currentStep < 4 ? (
+                  <Button
+                    type="button"
+                    onClick={handleNext}
+                    className="flex-1 h-10 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
+                  >
+                    Continue
+                    <ArrowRight className="h-4 w-4 ml-2" />
+                  </Button>
+                ) : (
+                  !isExistingUser && (
+                    <Button
+                      type="submit"
+                      className="flex-1 h-10 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25"
+                      disabled={loading}
+                    >
+                      {loading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <>
+                          Submit Registration
+                          <ArrowRight className="h-4 w-4 ml-2" />
+                        </>
+                      )}
+                    </Button>
+                  )
+                )}
+              </div>
+            )}
           </form>
 
           {/* Sign In Link */}

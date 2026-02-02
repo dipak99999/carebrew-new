@@ -11,8 +11,83 @@ export interface RegisterDto {
   firstName: string;
   lastName: string;
   phone?: string;
-  specialization?: string;
-  licenseNumber?: string;
+  dateOfBirth?: string;
+  gender?: string;
+  nationality?: string;
+
+  // Address fields (shared across portals)
+  address?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  pincode?: string;
+
+  // Credentials
+  medicalLicenseNumber: string;
+  licenseExpiryDate?: string;
+  medicalCouncilRegistration?: string;
+  npiNumber?: string;
+  deaNumber?: string;
+
+  // Specialization
+  primarySpecialization: string;
+  subSpecialization?: string;
+  yearsOfExperience?: number;
+
+  // Education
+  highestDegree?: string;
+  university?: string;
+  graduationYear?: string;
+  additionalCertifications?: string;
+
+  // Practice
+  currentHospital?: string;
+  consultationFee?: string;
+  availableForTeleconsultation?: boolean;
+  languagesSpoken?: string;
+  consultationHours?: string;
+  professionalBio?: string;
+}
+
+export interface CheckEmailResponse {
+  exists: boolean;
+  message?: string;
+  hasPatientAccess?: boolean;
+  hasDoctorAccess?: boolean;
+  hasHospitalAccess?: boolean;
+  user?: {
+    firstName: string;
+    lastName: string;
+    phone?: string;
+    address?: string;
+    city?: string;
+    state?: string;
+    country?: string;
+    pincode?: string;
+  };
+}
+
+export interface AddDoctorAccessDto {
+  email: string;
+  otp: string;
+  medicalLicenseNumber: string;
+  licenseExpiryDate?: string;
+  medicalCouncilRegistration?: string;
+  npiNumber?: string;
+  deaNumber?: string;
+  primarySpecialization: string;
+  subSpecialization?: string;
+  yearsOfExperience?: number;
+  highestDegree?: string;
+  university?: string;
+  graduationYear?: string;
+  additionalCertifications?: string;
+  currentHospital?: string;
+  consultationFee?: string;
+  availableForTeleconsultation?: boolean;
+  languagesSpoken?: string;
+  consultationHours?: string;
+  professionalBio?: string;
 }
 
 export interface LoginOtpDto {
@@ -38,6 +113,7 @@ export interface AuthResponse {
     lastName: string;
     role: string;
   };
+  message?: string;
 }
 
 // Server wraps all responses in this structure
@@ -54,12 +130,39 @@ export interface Setup2FAResponse {
 
 class AuthService {
   /**
+   * Check if email exists and get portal access info
+   */
+  async checkEmail(email: string): Promise<CheckEmailResponse> {
+    const response = await apiClient.post<ApiResponse<CheckEmailResponse>>('/auth/check-email', { email });
+    return (response.data as any).data || response.data;
+  }
+
+  /**
+   * Send OTP for adding doctor access to existing user
+   */
+  async sendAddAccessOtp(email: string): Promise<{ message: string; otp?: string }> {
+    const response = await apiClient.post<ApiResponse<{ message: string; otp?: string }>>('/auth/send-add-access-otp', { email });
+    return (response.data as any).data || response.data;
+  }
+
+  /**
+   * Add doctor access to existing user after OTP verification
+   */
+  async addDoctorAccess(data: AddDoctorAccessDto): Promise<AuthResponse> {
+    const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/add-doctor-access', data);
+    const authData = (response.data as any).data || response.data;
+    this.saveTokens(authData);
+    return authData;
+  }
+
+  /**
    * Register a new doctor
    */
   async register(data: RegisterDto): Promise<AuthResponse> {
-    const response = await apiClient.post<AuthResponse>('/auth/register', data);
-    this.saveTokens(response.data);
-    return response.data;
+    const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/register', data);
+    const authData = (response.data as any).data || response.data;
+    this.saveTokens(authData);
+    return authData;
   }
 
   /**
@@ -174,6 +277,22 @@ class AuthService {
   async requestPasswordReset(email: string): Promise<{ message: string }> {
     const response = await apiClient.post('/auth/password/reset', { email });
     return response.data;
+  }
+
+  /**
+   * Send forgot password OTP
+   */
+  async forgotPassword(email: string): Promise<{ message: string; otp?: string }> {
+    const response = await apiClient.post<ApiResponse<{ message: string; otp?: string }>>('/auth/forgot-password', { email });
+    return (response.data as any).data || response.data;
+  }
+
+  /**
+   * Reset password with OTP
+   */
+  async resetPassword(email: string, otp: string, newPassword: string): Promise<{ message: string }> {
+    const response = await apiClient.post<ApiResponse<{ message: string }>>('/auth/reset-password', { email, otp, newPassword });
+    return (response.data as any).data || response.data;
   }
 
   /**

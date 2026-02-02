@@ -13,6 +13,13 @@ import { LoginDto } from './dto/login.dto';
 import { SendOtpDto } from './dto/send-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { ForgotPasswordDto, ResetPasswordDto } from './dto/reset-password.dto';
+import { RegisterDto } from './dto/register.dto';
+import {
+  CheckEmailDto,
+  SendAddAccessOtpDto,
+  AddDoctorAccessDto,
+} from './dto/add-doctor-access.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentDoctor } from '../../common/decorators/current-doctor.decorator';
 import { Public } from '../../common/decorators/public.decorator';
@@ -21,6 +28,38 @@ import { Public } from '../../common/decorators/public.decorator';
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  @Public()
+  @Post('check-email')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Check if email exists and get portal access info' })
+  async checkEmail(@Body() checkEmailDto: CheckEmailDto) {
+    return this.authService.checkEmail(checkEmailDto.email);
+  }
+
+  @Public()
+  @Post('send-add-access-otp')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Send OTP for adding doctor access to existing user' })
+  async sendAddAccessOtp(@Body() sendAddAccessOtpDto: SendAddAccessOtpDto) {
+    return this.authService.sendAddAccessOtp(sendAddAccessOtpDto.email);
+  }
+
+  @Public()
+  @Post('add-doctor-access')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Add doctor access to existing user after OTP verification' })
+  async addDoctorAccess(@Body() addDoctorAccessDto: AddDoctorAccessDto) {
+    return this.authService.addDoctorAccess(addDoctorAccessDto);
+  }
+
+  @Public()
+  @Post('register')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Register a new doctor' })
+  async register(@Body() registerDto: RegisterDto) {
+    return this.authService.register(registerDto);
+  }
 
   @Public()
   @Post('login')
@@ -70,5 +109,25 @@ export class AuthController {
   @ApiOperation({ summary: 'Get current doctor profile' })
   async getProfile(@CurrentDoctor('id') doctorId: string) {
     return this.authService.getMe(doctorId);
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Send password reset OTP' })
+  async forgotPassword(@Body() forgotPasswordDto: ForgotPasswordDto) {
+    return this.authService.sendPasswordResetOtp(forgotPasswordDto.email);
+  }
+
+  @Public()
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Reset password with OTP' })
+  async resetPassword(@Body() resetPasswordDto: ResetPasswordDto) {
+    return this.authService.resetPassword(
+      resetPasswordDto.email,
+      resetPasswordDto.otp,
+      resetPasswordDto.newPassword,
+    );
   }
 }

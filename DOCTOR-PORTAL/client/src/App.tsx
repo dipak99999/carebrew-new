@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext'
 // Auth Pages
 import Login from '@/pages/auth/Login'
 import Register from '@/pages/auth/Register'
+import ForgotPassword from '@/pages/auth/ForgotPassword'
 
 // App Pages
 import Dashboard from '@/pages/Dashboard'
@@ -75,6 +76,14 @@ function App() {
         element={
           <PublicRoute>
             <Register />
+          </PublicRoute>
+        }
+      />
+      <Route
+        path="/forgot-password"
+        element={
+          <PublicRoute>
+            <ForgotPassword />
           </PublicRoute>
         }
       />
