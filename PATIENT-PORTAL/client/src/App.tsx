@@ -34,6 +34,8 @@ import Profile from '@/pages/Profile'
 import MedicalProfile from '@/pages/MedicalProfile'
 import Settings from '@/pages/Settings'
 import Security from '@/pages/Security'
+import HelpCenter from '@/pages/HelpCenter'
+import TermsPrivacy from '@/pages/TermsPrivacy'
 import Notifications from '@/pages/Notifications'
 import NotFound from '@/pages/NotFound'
 
@@ -88,6 +90,8 @@ function App() {
           <Route path="/profile/medical" element={<MedicalProfile />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/settings/security" element={<Security />} />
+          <Route path="/help" element={<HelpCenter />} />
+          <Route path="/terms" element={<TermsPrivacy />} />
 
           {/* 404 */}
           <Route path="*" element={<NotFound />} />

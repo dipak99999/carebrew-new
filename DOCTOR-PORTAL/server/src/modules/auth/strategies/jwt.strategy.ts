@@ -26,8 +26,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ? AND type = ?',
-        [payload.sub, 'doctor'],
+        'SELECT * FROM master_user WHERE id = ? AND hasDoctorAccess = 1',
+        [payload.sub],
       );
 
       const users = rows as any[];
@@ -43,16 +43,28 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         );
       }
 
+      // Parse doctorDetails JSON
+      let doctorDetails: any = {};
+      if (doctor.doctorDetails) {
+        try {
+          doctorDetails = typeof doctor.doctorDetails === 'string'
+            ? JSON.parse(doctor.doctorDetails)
+            : doctor.doctorDetails;
+        } catch (e) {
+          doctorDetails = {};
+        }
+      }
+
       // Return user data for use in controllers
       return {
         id: doctor.id,
         email: doctor.email,
         firstName: doctor.firstName,
         lastName: doctor.lastName,
-        type: doctor.type,
         status: doctor.status,
-        primarySpecialization: doctor.primarySpecialization,
-        medicalLicenseNumber: doctor.medicalLicenseNumber,
+        primarySpecialization: doctorDetails?.specialization?.primary || '',
+        medicalLicenseNumber: doctorDetails?.credentials?.medicalLicenseNumber || '',
+        doctorId: doctor.id,
       };
     } finally {
       await connection.end();
