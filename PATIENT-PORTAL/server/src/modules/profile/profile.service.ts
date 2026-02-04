@@ -63,8 +63,8 @@ export class ProfileService {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+        'SELECT * FROM master_user WHERE id = ? AND hasPatientAccess = 1',
+        [userId]
       );
 
       const users = rows as any[];
@@ -74,17 +74,28 @@ export class ProfileService {
 
       const user = users[0];
 
+      // Parse addressDetails JSON
+      const addressDetails = typeof user.addressDetails === 'string'
+        ? JSON.parse(user.addressDetails)
+        : user.addressDetails || {};
+
+      // Parse patientDetails JSON
+      const patientDetails = typeof user.patientDetails === 'string'
+        ? JSON.parse(user.patientDetails)
+        : user.patientDetails || {};
+
       // Calculate profile completion
-      const profileCompletion = this.calculateProfileCompletion(user);
+      const profileCompletion = this.calculateProfileCompletion(user, addressDetails, patientDetails);
 
       // Calculate health score
-      const healthScore = this.calculateHealthScore(user);
+      const healthScore = this.calculateHealthScore(user, patientDetails);
 
-      // Parse JSON fields
-      const allergies = this.parseJsonField(user.allergies);
-      const chronicConditions = this.parseJsonField(user.chronicConditions);
-      const currentMedications = this.parseJsonField(user.currentMedications);
-      const pastSurgeries = this.parseJsonField(user.pastSurgeries);
+      // Get medical data from patientDetails JSON
+      const allergies = patientDetails?.medicalProfile?.allergies || [];
+      const chronicConditions = patientDetails?.medicalProfile?.chronicConditions || [];
+      const currentMedications = patientDetails?.medicalProfile?.currentMedications || [];
+      const pastSurgeries = patientDetails?.medicalProfile?.pastSurgeries || [];
+      const bloodType = patientDetails?.medicalProfile?.bloodType || user.bloodType;
 
       // Calculate age and BMI
       const age = this.calculateAge(user.dateOfBirth);
@@ -100,27 +111,27 @@ export class ProfileService {
         dateOfBirth: user.dateOfBirth,
         gender: user.gender || '',
         nationality: user.nationality || '',
-        passportNumber: user.passportNumber || '',
+        passportNumber: patientDetails?.passportNumber || '',
         avatar: user.avatar,
 
-        // Address (single address stored in master_user)
+        // Address from addressDetails JSON
         address: {
-          street: user.address || '',
-          city: user.city || '',
-          state: user.state || '',
-          country: user.country || '',
-          zipCode: user.pincode || '',
+          street: addressDetails.address || '',
+          city: addressDetails.city || '',
+          state: addressDetails.state || '',
+          country: addressDetails.country || '',
+          zipCode: addressDetails.pincode || '',
         },
 
-        // Emergency contact as nested object
+        // Emergency contact from patientDetails JSON
         emergencyContact: {
-          name: user.emergencyContactName || '',
-          relationship: user.emergencyContactRelation || '',
-          phone: user.emergencyContactPhone || '',
+          name: patientDetails?.emergencyContact?.name || '',
+          relationship: patientDetails?.emergencyContact?.relation || '',
+          phone: patientDetails?.emergencyContact?.phone || '',
         },
 
-        // Medical Info
-        bloodType: user.bloodType,
+        // Medical Info from patientDetails JSON
+        bloodType: bloodType,
         height: user.height,
         weight: user.weight,
         bmi: bmi,
@@ -138,11 +149,11 @@ export class ProfileService {
         twoFactorEnabled: user.twoFactorEnabled,
 
         // Preferences
-        preferredLanguage: user.preferredLanguage,
-        timezone: user.timezone,
-        emailNotifications: user.emailNotifications,
-        smsNotifications: user.smsNotifications,
-        pushNotifications: user.pushNotifications,
+        preferredLanguage: patientDetails?.preferences?.language || user.preferredLanguage,
+        timezone: patientDetails?.preferences?.timezone || user.timezone,
+        emailNotifications: patientDetails?.preferences?.notifications?.email ?? user.emailNotifications,
+        smsNotifications: patientDetails?.preferences?.notifications?.sms ?? user.smsNotifications,
+        pushNotifications: patientDetails?.preferences?.notifications?.push ?? user.pushNotifications,
 
         // Stats
         profileCompletion,
@@ -172,8 +183,8 @@ export class ProfileService {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+        'SELECT * FROM master_user WHERE id = ? AND hasPatientAccess = 1',
+        [userId]
       );
 
       const users = rows as any[];
@@ -182,9 +193,18 @@ export class ProfileService {
       }
 
       const user = users[0];
+
+      // Parse JSON fields
+      const addressDetails = typeof user.addressDetails === 'string'
+        ? JSON.parse(user.addressDetails)
+        : user.addressDetails || {};
+      const patientDetails = typeof user.patientDetails === 'string'
+        ? JSON.parse(user.patientDetails)
+        : user.patientDetails || {};
+
       const age = this.calculateAge(user.dateOfBirth);
-      const allergies = this.parseJsonField(user.allergies);
-      const chronicConditions = this.parseJsonField(user.chronicConditions);
+      const allergies = patientDetails?.medicalProfile?.allergies || [];
+      const chronicConditions = patientDetails?.medicalProfile?.chronicConditions || [];
 
       // Return only publicly safe information
       return {
@@ -196,19 +216,19 @@ export class ProfileService {
         memberSince: user.createdAt,
 
         // Basic medical info
-        bloodType: user.bloodType,
+        bloodType: patientDetails?.medicalProfile?.bloodType || user.bloodType,
         age: age,
         gender: user.gender,
 
         // Location (city/country only)
-        city: user.city || '',
-        country: user.country || '',
+        city: addressDetails.city || '',
+        country: addressDetails.country || '',
 
         // Emergency contact (for healthcare providers)
-        emergencyContact: user.emergencyContactName ? {
-          name: user.emergencyContactName,
-          relationship: user.emergencyContactRelation,
-          phone: user.emergencyContactPhone,
+        emergencyContact: patientDetails?.emergencyContact?.name ? {
+          name: patientDetails.emergencyContact.name,
+          relationship: patientDetails.emergencyContact.relation,
+          phone: patientDetails.emergencyContact.phone,
         } : null,
 
         // Allergies are critical for medical emergencies
@@ -216,8 +236,8 @@ export class ProfileService {
         chronicConditions: chronicConditions,
 
         // Profile stats
-        healthScore: this.calculateHealthScore(user),
-        profileCompletion: this.calculateProfileCompletion(user),
+        healthScore: this.calculateHealthScore(user, patientDetails),
+        profileCompletion: this.calculateProfileCompletion(user, addressDetails, patientDetails),
       };
     } finally {
       await connection.end();
@@ -230,8 +250,8 @@ export class ProfileService {
     try {
       // Check user exists
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+        'SELECT * FROM master_user WHERE id = ? AND hasPatientAccess = 1',
+        [userId]
       );
 
       const users = rows as any[];
@@ -239,38 +259,81 @@ export class ProfileService {
         throw new NotFoundException('User not found');
       }
 
+      const user = users[0];
+
+      // Parse existing JSON fields
+      const existingAddressDetails = typeof user.addressDetails === 'string'
+        ? JSON.parse(user.addressDetails)
+        : user.addressDetails || {};
+      const existingPatientDetails = typeof user.patientDetails === 'string'
+        ? JSON.parse(user.patientDetails)
+        : user.patientDetails || {};
+
       // Build update query dynamically
       const updates: string[] = [];
       const values: any[] = [];
 
-      const fieldsToUpdate = {
+      // Simple fields to update directly
+      const simpleFields = {
         firstName: updateProfileDto.firstName,
         lastName: updateProfileDto.lastName,
         phone: updateProfileDto.phone,
         dateOfBirth: updateProfileDto.dateOfBirth,
         gender: updateProfileDto.gender,
         nationality: updateProfileDto.nationality,
-        passportNumber: updateProfileDto.passportNumber,
-        emergencyContactName: updateProfileDto.emergencyContactName,
-        emergencyContactPhone: updateProfileDto.emergencyContactPhone,
-        emergencyContactRelation: updateProfileDto.emergencyContactRelation,
-        preferredLanguage: updateProfileDto.preferredLanguage,
-        timezone: updateProfileDto.timezone,
-        address: updateProfileDto.address,
-        city: updateProfileDto.city,
-        state: updateProfileDto.state,
-        country: updateProfileDto.country,
-        pincode: updateProfileDto.pincode,
       };
 
-      for (const [key, value] of Object.entries(fieldsToUpdate)) {
+      for (const [key, value] of Object.entries(simpleFields)) {
         if (value !== undefined) {
           updates.push(`${key} = ?`);
           values.push(value);
         }
       }
 
+      // Update addressDetails JSON if any address fields provided
+      if (updateProfileDto.address !== undefined || updateProfileDto.city !== undefined ||
+          updateProfileDto.state !== undefined || updateProfileDto.country !== undefined ||
+          updateProfileDto.pincode !== undefined) {
+        const newAddressDetails = {
+          ...existingAddressDetails,
+          address: updateProfileDto.address ?? existingAddressDetails.address,
+          city: updateProfileDto.city ?? existingAddressDetails.city,
+          state: updateProfileDto.state ?? existingAddressDetails.state,
+          country: updateProfileDto.country ?? existingAddressDetails.country,
+          pincode: updateProfileDto.pincode ?? existingAddressDetails.pincode,
+        };
+        updates.push('addressDetails = ?');
+        values.push(JSON.stringify(newAddressDetails));
+      }
+
+      // Update patientDetails JSON if any patient fields provided
+      if (updateProfileDto.passportNumber !== undefined ||
+          updateProfileDto.emergencyContactName !== undefined ||
+          updateProfileDto.emergencyContactPhone !== undefined ||
+          updateProfileDto.emergencyContactRelation !== undefined ||
+          updateProfileDto.preferredLanguage !== undefined ||
+          updateProfileDto.timezone !== undefined) {
+        const newPatientDetails = {
+          ...existingPatientDetails,
+          passportNumber: updateProfileDto.passportNumber ?? existingPatientDetails.passportNumber,
+          emergencyContact: {
+            ...existingPatientDetails.emergencyContact,
+            name: updateProfileDto.emergencyContactName ?? existingPatientDetails?.emergencyContact?.name,
+            phone: updateProfileDto.emergencyContactPhone ?? existingPatientDetails?.emergencyContact?.phone,
+            relation: updateProfileDto.emergencyContactRelation ?? existingPatientDetails?.emergencyContact?.relation,
+          },
+          preferences: {
+            ...existingPatientDetails.preferences,
+            language: updateProfileDto.preferredLanguage ?? existingPatientDetails?.preferences?.language,
+            timezone: updateProfileDto.timezone ?? existingPatientDetails?.preferences?.timezone,
+          },
+        };
+        updates.push('patientDetails = ?');
+        values.push(JSON.stringify(newPatientDetails));
+      }
+
       if (updates.length > 0) {
+        updates.push('updatedAt = NOW()');
         values.push(userId);
         await connection.execute(
           `UPDATE master_user SET ${updates.join(', ')} WHERE id = ?`,
@@ -289,8 +352,8 @@ export class ProfileService {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+        'SELECT * FROM master_user WHERE id = ? AND hasPatientAccess = 1',
+        [userId]
       );
 
       const users = rows as any[];
@@ -301,15 +364,20 @@ export class ProfileService {
       const user = users[0];
       const bmi = this.calculateBMI(user.height, user.weight);
 
+      // Parse patientDetails JSON
+      const patientDetails = typeof user.patientDetails === 'string'
+        ? JSON.parse(user.patientDetails)
+        : user.patientDetails || {};
+
       return {
-        bloodType: user.bloodType,
+        bloodType: patientDetails?.medicalProfile?.bloodType || user.bloodType,
         height: user.height,
         weight: user.weight,
         bmi: bmi,
-        allergies: this.parseJsonField(user.allergies),
-        chronicConditions: this.parseJsonField(user.chronicConditions),
-        currentMedications: this.parseJsonField(user.currentMedications),
-        pastSurgeries: this.parseJsonField(user.pastSurgeries),
+        allergies: patientDetails?.medicalProfile?.allergies || [],
+        chronicConditions: patientDetails?.medicalProfile?.chronicConditions || [],
+        currentMedications: patientDetails?.medicalProfile?.currentMedications || [],
+        pastSurgeries: patientDetails?.medicalProfile?.pastSurgeries || [],
         familyMedicalHistory: user.familyMedicalHistory,
       };
     } finally {
@@ -323,8 +391,8 @@ export class ProfileService {
     try {
       // Check user exists
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+        'SELECT * FROM master_user WHERE id = ? AND hasPatientAccess = 1',
+        [userId]
       );
 
       const users = rows as any[];
@@ -332,14 +400,18 @@ export class ProfileService {
         throw new NotFoundException('User not found');
       }
 
+      const user = users[0];
+
+      // Parse existing patientDetails
+      const existingPatientDetails = typeof user.patientDetails === 'string'
+        ? JSON.parse(user.patientDetails)
+        : user.patientDetails || {};
+
       // Build update query dynamically
       const updates: string[] = [];
       const values: any[] = [];
 
-      if (updateMedicalProfileDto.bloodType !== undefined) {
-        updates.push('bloodType = ?');
-        values.push(updateMedicalProfileDto.bloodType);
-      }
+      // Height and weight are stored directly on user
       if (updateMedicalProfileDto.height !== undefined) {
         updates.push('height = ?');
         values.push(updateMedicalProfileDto.height);
@@ -348,34 +420,35 @@ export class ProfileService {
         updates.push('weight = ?');
         values.push(updateMedicalProfileDto.weight);
       }
-      if (updateMedicalProfileDto.allergies !== undefined) {
-        updates.push('allergies = ?');
-        values.push(JSON.stringify(updateMedicalProfileDto.allergies));
-      }
-      if (updateMedicalProfileDto.chronicConditions !== undefined) {
-        updates.push('chronicConditions = ?');
-        values.push(JSON.stringify(updateMedicalProfileDto.chronicConditions));
-      }
-      if (updateMedicalProfileDto.currentMedications !== undefined) {
-        updates.push('currentMedications = ?');
-        values.push(JSON.stringify(updateMedicalProfileDto.currentMedications));
-      }
-      if (updateMedicalProfileDto.pastSurgeries !== undefined) {
-        updates.push('pastSurgeries = ?');
-        values.push(JSON.stringify(updateMedicalProfileDto.pastSurgeries));
-      }
       if (updateMedicalProfileDto.familyMedicalHistory !== undefined) {
         updates.push('familyMedicalHistory = ?');
         values.push(updateMedicalProfileDto.familyMedicalHistory);
       }
 
-      if (updates.length > 0) {
-        values.push(userId);
-        await connection.execute(
-          `UPDATE master_user SET ${updates.join(', ')} WHERE id = ?`,
-          values
-        );
-      }
+      // Update patientDetails JSON for medical profile fields
+      const newMedicalProfile = {
+        ...existingPatientDetails.medicalProfile,
+        bloodType: updateMedicalProfileDto.bloodType ?? existingPatientDetails?.medicalProfile?.bloodType,
+        allergies: updateMedicalProfileDto.allergies ?? existingPatientDetails?.medicalProfile?.allergies,
+        chronicConditions: updateMedicalProfileDto.chronicConditions ?? existingPatientDetails?.medicalProfile?.chronicConditions,
+        currentMedications: updateMedicalProfileDto.currentMedications ?? existingPatientDetails?.medicalProfile?.currentMedications,
+        pastSurgeries: updateMedicalProfileDto.pastSurgeries ?? existingPatientDetails?.medicalProfile?.pastSurgeries,
+      };
+
+      const newPatientDetails = {
+        ...existingPatientDetails,
+        medicalProfile: newMedicalProfile,
+      };
+
+      updates.push('patientDetails = ?');
+      values.push(JSON.stringify(newPatientDetails));
+      updates.push('updatedAt = NOW()');
+
+      values.push(userId);
+      await connection.execute(
+        `UPDATE master_user SET ${updates.join(', ')} WHERE id = ?`,
+        values
+      );
 
       return this.getMedicalProfile(userId);
     } finally {
@@ -388,8 +461,8 @@ export class ProfileService {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+        'SELECT * FROM master_user WHERE id = ? AND hasPatientAccess = 1',
+        [userId]
       );
 
       const users = rows as any[];
@@ -426,8 +499,8 @@ export class ProfileService {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+        'SELECT * FROM master_user WHERE id = ? AND hasPatientAccess = 1',
+        [userId]
       );
 
       const users = rows as any[];
@@ -436,11 +509,20 @@ export class ProfileService {
       }
 
       const user = users[0];
+
+      // Parse JSON fields
+      const addressDetails = typeof user.addressDetails === 'string'
+        ? JSON.parse(user.addressDetails)
+        : user.addressDetails || {};
+      const patientDetails = typeof user.patientDetails === 'string'
+        ? JSON.parse(user.patientDetails)
+        : user.patientDetails || {};
+
       const missingFields: string[] = [];
       let completedFields = 0;
       const totalFields = 12;
 
-      // Check standard fields
+      // Check standard fields (using JSON columns where applicable)
       const standardFields = [
         { value: user.firstName, label: 'First Name' },
         { value: user.lastName, label: 'Last Name' },
@@ -449,11 +531,11 @@ export class ProfileService {
         { value: user.dateOfBirth, label: 'Date of Birth' },
         { value: user.gender, label: 'Gender' },
         { value: user.nationality, label: 'Nationality' },
-        { value: user.emergencyContactName, label: 'Emergency Contact Name' },
-        { value: user.emergencyContactPhone, label: 'Emergency Contact Phone' },
-        { value: user.bloodType, label: 'Blood Type' },
+        { value: patientDetails?.emergencyContact?.name, label: 'Emergency Contact Name' },
+        { value: patientDetails?.emergencyContact?.phone, label: 'Emergency Contact Phone' },
+        { value: patientDetails?.medicalProfile?.bloodType || user.bloodType, label: 'Blood Type' },
         { value: user.avatar, label: 'Profile Photo' },
-        { value: user.city || user.address, label: 'Address' },
+        { value: addressDetails?.city || addressDetails?.address, label: 'Address' },
       ];
 
       for (const { value, label } of standardFields) {
@@ -471,7 +553,7 @@ export class ProfileService {
     }
   }
 
-  private calculateProfileCompletion(user: any): number {
+  private calculateProfileCompletion(user: any, addressDetails?: any, patientDetails?: any): number {
     const fields = [
       user.firstName,
       user.lastName,
@@ -480,10 +562,10 @@ export class ProfileService {
       user.dateOfBirth,
       user.gender,
       user.nationality,
-      user.city || user.address,
-      user.emergencyContactName,
-      user.emergencyContactPhone,
-      user.bloodType,
+      addressDetails?.city || addressDetails?.address,
+      patientDetails?.emergencyContact?.name,
+      patientDetails?.emergencyContact?.phone,
+      patientDetails?.medicalProfile?.bloodType || user.bloodType,
       user.avatar,
     ];
 
@@ -491,11 +573,12 @@ export class ProfileService {
     return Math.round((completedFields / fields.length) * 100);
   }
 
-  private calculateHealthScore(user: any): number {
+  private calculateHealthScore(user: any, patientDetails?: any): number {
     let score = 50; // Base score
 
     // Bonus for having medical info
-    if (user.bloodType) score += 10;
+    const bloodType = patientDetails?.medicalProfile?.bloodType || user.bloodType;
+    if (bloodType) score += 10;
     if (user.height && user.weight) {
       score += 10;
       // BMI consideration
@@ -505,13 +588,15 @@ export class ProfileService {
     }
 
     // Penalty for chronic conditions
-    const chronicConditions = this.parseJsonField(user.chronicConditions);
+    const chronicConditions = patientDetails?.medicalProfile?.chronicConditions || [];
     if (chronicConditions.length > 0) {
       score -= Math.min(chronicConditions.length * 5, 20);
     }
 
     // Bonus for having emergency contact
-    if (user.emergencyContactName && user.emergencyContactPhone) score += 5;
+    const emergencyName = patientDetails?.emergencyContact?.name;
+    const emergencyPhone = patientDetails?.emergencyContact?.phone;
+    if (emergencyName && emergencyPhone) score += 5;
 
     // Bonus for verification
     if (user.emailVerified) score += 5;
@@ -523,8 +608,8 @@ export class ProfileService {
   private getUserAchievements(user: any): any[] {
     const achievements = [];
 
-    // Profile completion achievements
-    const completion = this.calculateProfileCompletion(user);
+    // Profile completion achievements (using basic data for achievements)
+    const completion = this.calculateProfileCompletion(user, {}, {});
     if (completion >= 50) {
       achievements.push({
         id: 'profile_starter',
@@ -605,8 +690,8 @@ export class ProfileService {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT id FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+        'SELECT id FROM master_user WHERE id = ? AND hasPatientAccess = 1',
+        [userId]
       );
 
       const users = rows as any[];
@@ -630,8 +715,8 @@ export class ProfileService {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT id FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+        'SELECT id FROM master_user WHERE id = ? AND hasPatientAccess = 1',
+        [userId]
       );
 
       const users = rows as any[];
@@ -653,8 +738,8 @@ export class ProfileService {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+        'SELECT * FROM master_user WHERE id = ? AND hasPatientAccess = 1',
+        [userId]
       );
 
       const users = rows as any[];

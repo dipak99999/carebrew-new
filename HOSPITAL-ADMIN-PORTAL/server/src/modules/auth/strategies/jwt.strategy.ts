@@ -76,8 +76,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ? AND type = ?',
-        [payload.sub, 'hospital']
+        'SELECT * FROM master_user WHERE id = ? AND hasHospitalAccess = 1',
+        [payload.sub]
       );
 
       const users = rows as any[];
@@ -94,22 +94,33 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         throw new UnauthorizedException('Account is not active');
       }
 
+      // Parse hospitalDetails JSON
+      let hospitalDetails: any = {};
+      if (user.hospitalDetails) {
+        try {
+          hospitalDetails = typeof user.hospitalDetails === 'string'
+            ? JSON.parse(user.hospitalDetails)
+            : user.hospitalDetails;
+        } catch (e) {
+          hospitalDetails = {};
+        }
+      }
+
       // Return hospital admin user data
       return {
         id: user.id,
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
-        hospitalId: payload.hospitalId,
-        hospitalName: user.hospitalName,
-        hospitalEmail: user.hospitalEmail,
+        hospitalId: payload.hospitalId || user.id,
+        hospitalName: hospitalDetails?.hospital?.name || '',
+        hospitalEmail: hospitalDetails?.hospital?.email || user.email,
         roleId: 'hospital_admin',
         roleName: 'Hospital Admin',
         department: 'Administration',
         designation: 'Hospital Administrator',
         permissions: ['all'],
         status: user.status,
-        type: user.type,
         isHospitalAdmin: true,
       };
     } catch (error) {

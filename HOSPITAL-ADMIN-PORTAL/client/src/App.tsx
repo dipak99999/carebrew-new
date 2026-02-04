@@ -57,11 +57,9 @@ import RevenueAnalytics from '@/pages/analytics/RevenueAnalytics'
 import SatisfactionScores from '@/pages/analytics/SatisfactionScores'
 
 // Settings
-import HospitalProfile from '@/pages/settings/HospitalProfile'
-import UserManagement from '@/pages/settings/UserManagement'
-import RolePermissions from '@/pages/settings/RolePermissions'
-import IntegrationSettings from '@/pages/settings/IntegrationSettings'
-import NotificationSettings from '@/pages/settings/NotificationSettings'
+import Settings from '@/pages/settings/Settings'
+import HelpCenter from '@/pages/settings/HelpCenter'
+import TermsPrivacy from '@/pages/settings/TermsPrivacy'
 
 // Error
 import NotFound from '@/pages/NotFound'
@@ -133,11 +131,9 @@ function App() {
         <Route path="analytics/satisfaction" element={<SatisfactionScores />} />
 
         {/* Settings */}
-        <Route path="settings" element={<HospitalProfile />} />
-        <Route path="settings/users" element={<UserManagement />} />
-        <Route path="settings/roles" element={<RolePermissions />} />
-        <Route path="settings/integrations" element={<IntegrationSettings />} />
-        <Route path="settings/notifications" element={<NotificationSettings />} />
+        <Route path="settings" element={<Settings />} />
+        <Route path="settings/help" element={<HelpCenter />} />
+        <Route path="settings/terms" element={<TermsPrivacy />} />
 
         {/* 404 */}
         <Route path="*" element={<NotFound />} />

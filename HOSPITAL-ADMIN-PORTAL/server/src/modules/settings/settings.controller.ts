@@ -1,4 +1,4 @@
-import { Controller, Get, Put, Body, UseGuards, Query } from '@nestjs/common';
+import { Controller, Get, Put, Body, UseGuards, Query, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { SettingsService } from './settings.service';
 import { UpdateHospitalDto } from './dto/update-hospital.dto';
@@ -20,42 +20,13 @@ export class SettingsController {
   @ApiResponse({
     status: 200,
     description: 'Hospital profile retrieved successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        id: { type: 'string', format: 'uuid' },
-        name: { type: 'string' },
-        registrationNumber: { type: 'string' },
-        type: { type: 'string' },
-        email: { type: 'string' },
-        phone: { type: 'string' },
-        website: { type: 'string' },
-        address: { type: 'object' },
-        totalBeds: { type: 'number' },
-        icuBeds: { type: 'number' },
-        operationTheaters: { type: 'number' },
-        departments: { type: 'array', items: { type: 'string' } },
-        specializations: { type: 'array', items: { type: 'string' } },
-        facilities: { type: 'array', items: { type: 'string' } },
-        accreditations: { type: 'array' },
-        certifications: { type: 'array' },
-        workingHours: { type: 'object' },
-        emergencyServices: { type: 'boolean' },
-        ambulanceService: { type: 'boolean' },
-        logo: { type: 'string' },
-        timezone: { type: 'string' },
-        currency: { type: 'string' },
-        defaultLanguage: { type: 'string' },
-        settings: { type: 'object' },
-        createdAt: { type: 'string', format: 'date-time' },
-        updatedAt: { type: 'string', format: 'date-time' },
-      },
-    },
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Hospital configuration not found' })
-  async getHospitalProfile() {
-    return await this.settingsService.getHospitalProfile();
+  async getHospitalProfile(@Req() req: any) {
+    // Use hospitalId from JWT if available, otherwise use user id
+    const userId = req.user.hospitalId || req.user.id;
+    return await this.settingsService.getHospitalProfile(userId);
   }
 
   @Put('hospital')
@@ -68,8 +39,9 @@ export class SettingsController {
   @ApiResponse({ status: 400, description: 'Bad request - Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - Insufficient permissions' })
-  async updateHospitalProfile(@Body() updateDto: UpdateHospitalDto) {
-    return await this.settingsService.updateHospitalProfile(updateDto);
+  async updateHospitalProfile(@Body() updateDto: UpdateHospitalDto, @Req() req: any) {
+    const userId = req.user.hospitalId || req.user.id;
+    return await this.settingsService.updateHospitalProfile(userId, updateDto);
   }
 
   @Get('integrations')
@@ -78,22 +50,11 @@ export class SettingsController {
   @ApiResponse({
     status: 200,
     description: 'Integration settings retrieved successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        email: { type: 'object' },
-        sms: { type: 'object' },
-        paymentGateway: { type: 'object' },
-        ehr: { type: 'object' },
-        lab: { type: 'object' },
-        insurance: { type: 'object' },
-        custom: { type: 'object' },
-      },
-    },
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getIntegrations() {
-    return await this.settingsService.getIntegrations();
+  async getIntegrations(@Req() req: any) {
+    const userId = req.user.hospitalId || req.user.id;
+    return await this.settingsService.getIntegrations(userId);
   }
 
   @Put('integrations')
@@ -109,8 +70,9 @@ export class SettingsController {
   @ApiResponse({ status: 400, description: 'Bad request - Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - Insufficient permissions' })
-  async updateIntegrations(@Body() updateDto: UpdateIntegrationsDto) {
-    return await this.settingsService.updateIntegrations(updateDto);
+  async updateIntegrations(@Body() updateDto: UpdateIntegrationsDto, @Req() req: any) {
+    const userId = req.user.hospitalId || req.user.id;
+    return await this.settingsService.updateIntegrations(userId, updateDto);
   }
 
   @Get('integrations/validate')
@@ -122,20 +84,13 @@ export class SettingsController {
   @ApiResponse({
     status: 200,
     description: 'Integration validated successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        valid: { type: 'boolean' },
-        message: { type: 'string' },
-        integration: { type: 'string' },
-      },
-    },
   })
   @ApiResponse({ status: 400, description: 'Integration not enabled or invalid' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Integration not found' })
-  async validateIntegration(@Query('type') integrationType: string) {
-    return await this.settingsService.validateIntegration(integrationType);
+  async validateIntegration(@Query('type') integrationType: string, @Req() req: any) {
+    const userId = req.user.hospitalId || req.user.id;
+    return await this.settingsService.validateIntegration(userId, integrationType);
   }
 
   @Get('notifications')
@@ -144,21 +99,11 @@ export class SettingsController {
   @ApiResponse({
     status: 200,
     description: 'Notification preferences retrieved successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        enabled: { type: 'boolean' },
-        preferences: { type: 'object' },
-        quietHours: { type: 'object' },
-        digest: { type: 'object' },
-        minimumPriority: { type: 'string' },
-        mutedCategories: { type: 'array', items: { type: 'string' } },
-      },
-    },
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getNotificationPreferences() {
-    return await this.settingsService.getNotificationPreferences();
+  async getNotificationPreferences(@Req() req: any) {
+    const userId = req.user.hospitalId || req.user.id;
+    return await this.settingsService.getNotificationPreferences(userId);
   }
 
   @Put('notifications')
@@ -174,8 +119,9 @@ export class SettingsController {
   @ApiResponse({ status: 400, description: 'Bad request - Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - Insufficient permissions' })
-  async updateNotificationPreferences(@Body() updateDto: UpdateNotificationPreferencesDto) {
-    return await this.settingsService.updateNotificationPreferences(updateDto);
+  async updateNotificationPreferences(@Body() updateDto: UpdateNotificationPreferencesDto, @Req() req: any) {
+    const userId = req.user.hospitalId || req.user.id;
+    return await this.settingsService.updateNotificationPreferences(userId, updateDto);
   }
 
   @Get('all')
@@ -187,19 +133,11 @@ export class SettingsController {
   @ApiResponse({
     status: 200,
     description: 'All settings retrieved successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        hospital: { type: 'object' },
-        integrations: { type: 'object' },
-        notifications: { type: 'object' },
-        general: { type: 'object' },
-      },
-    },
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getAllSettings() {
-    return await this.settingsService.getAllSettings();
+  async getAllSettings(@Req() req: any) {
+    const userId = req.user.hospitalId || req.user.id;
+    return await this.settingsService.getAllSettings(userId);
   }
 
   @Put('reset')
@@ -211,18 +149,14 @@ export class SettingsController {
   @ApiResponse({
     status: 200,
     description: 'Settings reset successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        message: { type: 'string' },
-      },
-    },
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - Insufficient permissions' })
   async resetSettings(
     @Query('section') section: 'integrations' | 'notifications' | 'all' = 'all',
+    @Req() req: any,
   ) {
-    return await this.settingsService.resetSettings(section);
+    const userId = req.user.hospitalId || req.user.id;
+    return await this.settingsService.resetSettings(userId, section);
   }
 }

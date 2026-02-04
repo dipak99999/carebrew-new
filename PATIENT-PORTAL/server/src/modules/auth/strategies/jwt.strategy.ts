@@ -33,7 +33,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ?',
+        'SELECT * FROM master_user WHERE id = ? AND hasPatientAccess = 1',
         [payload.sub],
       );
 
@@ -73,15 +73,18 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
       // Return user data for use in controllers
       return {
-        id: masterUser.id,
-        email: masterUser.email,
-        firstName: masterUser.firstName,
-        lastName: masterUser.lastName,
-        role: masterUser.role || 'patient', // Use role instead of type
-        status: masterUser.status,
-        phone: masterUser.phone,
-        avatar: masterUser.avatar,
+        id: patient.id,
+        email: patient.email,
+        firstName: patient.firstName,
+        lastName: patient.lastName,
+        type: 'patient',
+        status: patient.status,
+        phone: patient.phone,
+        avatar: patient.avatar,
         isPatient: true,
+        hasPatientAccess: true,
+        hasDoctorAccess: patient.hasDoctorAccess || false,
+        hasHospitalAccess: patient.hasHospitalAccess || false,
       };
     } finally {
       await connection.end();

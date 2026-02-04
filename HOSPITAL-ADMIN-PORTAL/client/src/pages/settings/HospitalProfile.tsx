@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import {
+  ArrowLeft,
   Building,
   MapPin,
-  Phone,
-  Mail,
   Globe,
   Upload,
   Save,
@@ -57,7 +57,7 @@ export default function HospitalProfile() {
   })
 
   // Update form data when hospital data loads
-  useState(() => {
+  useEffect(() => {
     if (hospitalData) {
       setFormData({
         name: hospitalData.name || '',
@@ -73,7 +73,7 @@ export default function HospitalProfile() {
         bedCapacity: hospitalData.bedCapacity || 0,
       })
     }
-  })
+  }, [hospitalData])
 
   const handleInputChange = (field: string, value: string | number) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
@@ -95,9 +95,16 @@ export default function HospitalProfile() {
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Hospital Profile</h1>
-          <p className="text-muted-foreground">Manage hospital information and settings</p>
+        <div className="flex items-center gap-4">
+          <Link to="/settings">
+            <Button variant="ghost" size="icon" className="h-10 w-10">
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold">Hospital Profile</h1>
+            <p className="text-muted-foreground">Manage hospital information and settings</p>
+          </div>
         </div>
         <Button onClick={handleSave} disabled={updateHospitalProfile.isPending}>
           <Save className="h-4 w-4 mr-2" />

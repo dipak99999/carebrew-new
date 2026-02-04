@@ -1,13 +1,12 @@
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { ConfigModule } from '@nestjs/config';
 import { SettingsService } from './settings.service';
 import { SettingsController } from './settings.controller';
-import { Hospital } from './entities/hospital.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Hospital])],
+  imports: [ConfigModule],
   controllers: [SettingsController],
   providers: [SettingsService],
-  exports: [SettingsService], // Export for use in other modules
+  exports: [SettingsService],
 })
 export class SettingsModule {}

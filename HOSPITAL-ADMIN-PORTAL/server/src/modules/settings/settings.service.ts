@@ -1,103 +1,314 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Hospital } from './entities/hospital.entity';
-import { UpdateHospitalDto } from './dto/update-hospital.dto';
-import { UpdateIntegrationsDto } from './dto/update-integrations.dto';
-import { UpdateNotificationPreferencesDto } from './dto/update-notifications.dto';
+import { ConfigService } from '@nestjs/config';
+import * as mysql from 'mysql2/promise';
+
+interface HospitalDetails {
+  hospital: {
+    name: string;
+    email: string;
+    phone: string;
+    type?: string;
+    registrationNumber?: string;
+    taxId?: string;
+    accreditation?: string;
+    accreditationNumber?: string;
+    yearEstablished?: string;
+    website?: string;
+  };
+  infrastructure?: {
+    totalBeds?: number;
+    icuBeds?: number;
+    operationTheaters?: number;
+  };
+  staff?: {
+    doctors?: number;
+    nurses?: number;
+  };
+  services?: {
+    emergency?: boolean;
+    emergency24x7?: boolean;
+    ambulance?: boolean;
+    bloodBank?: boolean;
+    pharmacy?: boolean;
+    diagnostics?: boolean;
+  };
+  specialties?: string[];
+  settings?: {
+    integrations?: any;
+    notificationPreferences?: any;
+    [key: string]: any;
+  };
+  registeredAt?: string;
+}
 
 @Injectable()
 export class SettingsService {
   constructor(
-    @InjectRepository(Hospital)
-    private readonly hospitalRepository: Repository<Hospital>,
+    private readonly configService: ConfigService,
   ) {}
 
   /**
-   * Get hospital profile
-   * Assumes a single hospital configuration (first record)
+   * Get Super Admin database connection
    */
-  async getHospitalProfile(): Promise<Hospital> {
-    const hospital = await this.hospitalRepository.findOne({
-      where: {},
-      order: { createdAt: 'ASC' },
+  private async getSuperAdminConnection(): Promise<mysql.Connection> {
+    return mysql.createConnection({
+      host: this.configService.get('DB_HOST') || 'localhost',
+      port: parseInt(this.configService.get('DB_PORT') || '3306'),
+      user: this.configService.get('DB_USERNAME') || 'root',
+      password: this.configService.get('DB_PASSWORD'),
+      database: 'carebrew_super_admin',
     });
-
-    if (!hospital) {
-      throw new NotFoundException('Hospital configuration not found');
-    }
-
-    return hospital;
   }
 
   /**
-   * Update hospital profile details
+   * Parse hospitalDetails JSON from user
    */
-  async updateHospitalProfile(updateDto: UpdateHospitalDto): Promise<Hospital> {
-    const hospital = await this.getHospitalProfile();
+  private parseHospitalDetails(user: any): HospitalDetails {
+    if (!user.hospitalDetails) return { hospital: { name: '', email: '', phone: '' } };
+    return typeof user.hospitalDetails === 'string'
+      ? JSON.parse(user.hospitalDetails)
+      : user.hospitalDetails;
+  }
 
-    // Check for unique constraints if email is being updated
-    if (updateDto.email && updateDto.email !== hospital.email) {
-      const existingHospital = await this.hospitalRepository.findOne({
-        where: { email: updateDto.email },
-      });
+  /**
+   * Parse addressDetails JSON from user
+   */
+  private parseAddressDetails(user: any): any {
+    if (!user.addressDetails) return {};
+    return typeof user.addressDetails === 'string'
+      ? JSON.parse(user.addressDetails)
+      : user.addressDetails;
+  }
 
-      if (existingHospital && existingHospital.id !== hospital.id) {
-        throw new BadRequestException('Email already in use by another hospital');
+  /**
+   * Get hospital profile from master_user table
+   */
+  async getHospitalProfile(userId: string): Promise<any> {
+    const connection = await this.getSuperAdminConnection();
+
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE id = ? AND hasHospitalAccess = 1',
+        [userId]
+      );
+
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        throw new NotFoundException('Hospital configuration not found');
       }
+
+      const user = users[0];
+      const hospitalDetails = this.parseHospitalDetails(user);
+      const addressDetails = this.parseAddressDetails(user);
+
+      return {
+        id: user.id,
+        // Hospital info from hospitalDetails JSON
+        name: hospitalDetails.hospital?.name || '',
+        registrationNumber: hospitalDetails.hospital?.registrationNumber || '',
+        facilityType: hospitalDetails.hospital?.type || '',
+        email: hospitalDetails.hospital?.email || user.email,
+        phone: hospitalDetails.hospital?.phone || user.phone,
+        website: hospitalDetails.hospital?.website || '',
+        taxId: hospitalDetails.hospital?.taxId || '',
+        accreditation: hospitalDetails.hospital?.accreditation || '',
+        accreditationNumber: hospitalDetails.hospital?.accreditationNumber || '',
+        yearEstablished: hospitalDetails.hospital?.yearEstablished || '',
+
+        // Address from addressDetails JSON
+        address: addressDetails.address || '',
+        city: addressDetails.city || '',
+        state: addressDetails.state || '',
+        country: addressDetails.country || '',
+        postalCode: addressDetails.pincode || '',
+
+        // Infrastructure from hospitalDetails JSON
+        bedCapacity: hospitalDetails.infrastructure?.totalBeds || 0,
+        totalBeds: hospitalDetails.infrastructure?.totalBeds || 0,
+        icuBeds: hospitalDetails.infrastructure?.icuBeds || 0,
+        operationTheaters: hospitalDetails.infrastructure?.operationTheaters || 0,
+
+        // Staff from hospitalDetails JSON
+        numberOfDoctors: hospitalDetails.staff?.doctors || 0,
+        numberOfNurses: hospitalDetails.staff?.nurses || 0,
+
+        // Services from hospitalDetails JSON
+        emergencyServices: hospitalDetails.services?.emergency || false,
+        emergency24x7: hospitalDetails.services?.emergency24x7 || false,
+        ambulanceService: hospitalDetails.services?.ambulance || false,
+        bloodBank: hospitalDetails.services?.bloodBank || false,
+        pharmacy: hospitalDetails.services?.pharmacy || false,
+        diagnostics: hospitalDetails.services?.diagnostics || false,
+
+        // Specializations
+        specializations: hospitalDetails.specialties || [],
+
+        // Settings
+        settings: hospitalDetails.settings || {},
+        timezone: 'Asia/Kolkata',
+        currency: 'INR',
+        defaultLanguage: 'en',
+
+        // User info
+        adminFirstName: user.firstName,
+        adminLastName: user.lastName,
+        adminEmail: user.email,
+
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+      };
+    } finally {
+      await connection.end();
     }
-
-    // Merge updates
-    Object.assign(hospital, updateDto);
-
-    return await this.hospitalRepository.save(hospital);
   }
 
   /**
-   * Get integration settings
-   * Stored in a separate JSON field or table for flexibility
+   * Update hospital profile in master_user table
    */
-  async getIntegrations(): Promise<any> {
-    const hospital = await this.getHospitalProfile();
+  async updateHospitalProfile(userId: string, updateDto: any): Promise<any> {
+    const connection = await this.getSuperAdminConnection();
 
-    // Integrations can be stored in hospital.settings.integrations
-    // or in a separate Integrations entity - this is a simplified approach
-    return hospital.settings?.integrations || {};
+    try {
+      // Get current user
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE id = ? AND hasHospitalAccess = 1',
+        [userId]
+      );
+
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        throw new NotFoundException('Hospital configuration not found');
+      }
+
+      const user = users[0];
+      const existingHospitalDetails = this.parseHospitalDetails(user);
+      const existingAddressDetails = this.parseAddressDetails(user);
+
+      // Build updated hospitalDetails JSON
+      const newHospitalDetails: HospitalDetails = {
+        ...existingHospitalDetails,
+        hospital: {
+          ...existingHospitalDetails.hospital,
+          name: updateDto.name ?? existingHospitalDetails.hospital?.name,
+          email: updateDto.email ?? existingHospitalDetails.hospital?.email,
+          phone: updateDto.phone ?? existingHospitalDetails.hospital?.phone,
+          type: updateDto.facilityType ?? existingHospitalDetails.hospital?.type,
+          registrationNumber: updateDto.registrationNumber ?? existingHospitalDetails.hospital?.registrationNumber,
+          taxId: updateDto.taxId ?? existingHospitalDetails.hospital?.taxId,
+          accreditation: updateDto.accreditation ?? existingHospitalDetails.hospital?.accreditation,
+          accreditationNumber: updateDto.accreditationNumber ?? existingHospitalDetails.hospital?.accreditationNumber,
+          yearEstablished: updateDto.yearEstablished ?? existingHospitalDetails.hospital?.yearEstablished,
+          website: updateDto.website ?? existingHospitalDetails.hospital?.website,
+        },
+        infrastructure: {
+          ...existingHospitalDetails.infrastructure,
+          totalBeds: updateDto.bedCapacity ?? updateDto.totalBeds ?? existingHospitalDetails.infrastructure?.totalBeds,
+          icuBeds: updateDto.icuBeds ?? existingHospitalDetails.infrastructure?.icuBeds,
+          operationTheaters: updateDto.operationTheaters ?? existingHospitalDetails.infrastructure?.operationTheaters,
+        },
+        staff: {
+          ...existingHospitalDetails.staff,
+          doctors: updateDto.numberOfDoctors ?? existingHospitalDetails.staff?.doctors,
+          nurses: updateDto.numberOfNurses ?? existingHospitalDetails.staff?.nurses,
+        },
+        services: {
+          ...existingHospitalDetails.services,
+          emergency: updateDto.emergencyServices ?? existingHospitalDetails.services?.emergency,
+          emergency24x7: updateDto.emergency24x7 ?? existingHospitalDetails.services?.emergency24x7,
+          ambulance: updateDto.ambulanceService ?? existingHospitalDetails.services?.ambulance,
+          bloodBank: updateDto.bloodBank ?? existingHospitalDetails.services?.bloodBank,
+          pharmacy: updateDto.pharmacy ?? existingHospitalDetails.services?.pharmacy,
+          diagnostics: updateDto.diagnostics ?? existingHospitalDetails.services?.diagnostics,
+        },
+        specialties: updateDto.specializations ?? existingHospitalDetails.specialties,
+        settings: existingHospitalDetails.settings || {},
+      };
+
+      // Build updated addressDetails JSON if address fields provided
+      const newAddressDetails = {
+        ...existingAddressDetails,
+        address: updateDto.address ?? existingAddressDetails.address,
+        city: updateDto.city ?? existingAddressDetails.city,
+        state: updateDto.state ?? existingAddressDetails.state,
+        country: updateDto.country ?? existingAddressDetails.country,
+        pincode: updateDto.postalCode ?? existingAddressDetails.pincode,
+      };
+
+      // Update the database
+      await connection.execute(
+        `UPDATE master_user SET
+          hospitalDetails = ?,
+          addressDetails = ?,
+          updatedAt = NOW()
+        WHERE id = ?`,
+        [JSON.stringify(newHospitalDetails), JSON.stringify(newAddressDetails), userId]
+      );
+
+      return this.getHospitalProfile(userId);
+    } finally {
+      await connection.end();
+    }
+  }
+
+  /**
+   * Get integration settings from hospitalDetails.settings
+   */
+  async getIntegrations(userId: string): Promise<any> {
+    const profile = await this.getHospitalProfile(userId);
+    return profile.settings?.integrations || {};
   }
 
   /**
    * Update integration settings
-   * Stores integration configurations securely
    */
-  async updateIntegrations(updateDto: UpdateIntegrationsDto): Promise<any> {
-    const hospital = await this.getHospitalProfile();
+  async updateIntegrations(userId: string, updateDto: any): Promise<any> {
+    const connection = await this.getSuperAdminConnection();
 
-    // Initialize settings if not exists
-    if (!hospital.settings) {
-      hospital.settings = {};
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE id = ? AND hasHospitalAccess = 1',
+        [userId]
+      );
+
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        throw new NotFoundException('Hospital configuration not found');
+      }
+
+      const user = users[0];
+      const hospitalDetails = this.parseHospitalDetails(user);
+
+      // Initialize settings if not exists
+      if (!hospitalDetails.settings) {
+        hospitalDetails.settings = {};
+      }
+
+      // Merge integration settings
+      hospitalDetails.settings.integrations = {
+        ...(hospitalDetails.settings.integrations || {}),
+        ...updateDto,
+      };
+
+      await connection.execute(
+        'UPDATE master_user SET hospitalDetails = ?, updatedAt = NOW() WHERE id = ?',
+        [JSON.stringify(hospitalDetails), userId]
+      );
+
+      return hospitalDetails.settings.integrations;
+    } finally {
+      await connection.end();
     }
-
-    // Merge integration settings
-    hospital.settings.integrations = {
-      ...(hospital.settings.integrations || {}),
-      ...updateDto,
-    };
-
-    await this.hospitalRepository.save(hospital);
-
-    return hospital.settings.integrations;
   }
 
   /**
    * Get notification preferences
-   * Default preferences if not set
    */
-  async getNotificationPreferences(): Promise<any> {
-    const hospital = await this.getHospitalProfile();
+  async getNotificationPreferences(userId: string): Promise<any> {
+    const profile = await this.getHospitalProfile(userId);
 
     // Return preferences or default settings
     return (
-      hospital.settings?.notificationPreferences || {
+      profile.settings?.notificationPreferences || {
         enabled: true,
         preferences: {
           patientAdmission: { inApp: true, email: true, sms: false, push: true },
@@ -126,41 +337,59 @@ export class SettingsService {
   /**
    * Update notification preferences
    */
-  async updateNotificationPreferences(
-    updateDto: UpdateNotificationPreferencesDto,
-  ): Promise<any> {
-    const hospital = await this.getHospitalProfile();
+  async updateNotificationPreferences(userId: string, updateDto: any): Promise<any> {
+    const connection = await this.getSuperAdminConnection();
 
-    // Initialize settings if not exists
-    if (!hospital.settings) {
-      hospital.settings = {};
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE id = ? AND hasHospitalAccess = 1',
+        [userId]
+      );
+
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        throw new NotFoundException('Hospital configuration not found');
+      }
+
+      const user = users[0];
+      const hospitalDetails = this.parseHospitalDetails(user);
+
+      // Initialize settings if not exists
+      if (!hospitalDetails.settings) {
+        hospitalDetails.settings = {};
+      }
+
+      // Get current preferences
+      const currentPreferences = await this.getNotificationPreferences(userId);
+
+      // Merge notification preferences
+      hospitalDetails.settings.notificationPreferences = {
+        ...currentPreferences,
+        ...updateDto,
+        preferences: {
+          ...currentPreferences.preferences,
+          ...(updateDto.preferences || {}),
+        },
+      };
+
+      await connection.execute(
+        'UPDATE master_user SET hospitalDetails = ?, updatedAt = NOW() WHERE id = ?',
+        [JSON.stringify(hospitalDetails), userId]
+      );
+
+      return hospitalDetails.settings.notificationPreferences;
+    } finally {
+      await connection.end();
     }
-
-    // Get current preferences
-    const currentPreferences = await this.getNotificationPreferences();
-
-    // Merge notification preferences
-    hospital.settings.notificationPreferences = {
-      ...currentPreferences,
-      ...updateDto,
-      preferences: {
-        ...currentPreferences.preferences,
-        ...(updateDto.preferences || {}),
-      },
-    };
-
-    await this.hospitalRepository.save(hospital);
-
-    return hospital.settings.notificationPreferences;
   }
 
   /**
    * Get all settings (combined view)
    */
-  async getAllSettings(): Promise<any> {
-    const hospital = await this.getHospitalProfile();
-    const integrations = await this.getIntegrations();
-    const notifications = await this.getNotificationPreferences();
+  async getAllSettings(userId: string): Promise<any> {
+    const hospital = await this.getHospitalProfile(userId);
+    const integrations = await this.getIntegrations(userId);
+    const notifications = await this.getNotificationPreferences(userId);
 
     return {
       hospital: {
@@ -170,7 +399,6 @@ export class SettingsService {
         phone: hospital.phone,
         website: hospital.website,
         address: hospital.address,
-        logo: hospital.logo,
         timezone: hospital.timezone,
         currency: hospital.currency,
         defaultLanguage: hospital.defaultLanguage,
@@ -184,36 +412,55 @@ export class SettingsService {
   /**
    * Reset settings to default
    */
-  async resetSettings(section: 'integrations' | 'notifications' | 'all'): Promise<any> {
-    const hospital = await this.getHospitalProfile();
+  async resetSettings(userId: string, section: 'integrations' | 'notifications' | 'all'): Promise<any> {
+    const connection = await this.getSuperAdminConnection();
 
-    if (!hospital.settings) {
-      hospital.settings = {};
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE id = ? AND hasHospitalAccess = 1',
+        [userId]
+      );
+
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        throw new NotFoundException('Hospital configuration not found');
+      }
+
+      const user = users[0];
+      const hospitalDetails = this.parseHospitalDetails(user);
+
+      if (!hospitalDetails.settings) {
+        hospitalDetails.settings = {};
+      }
+
+      switch (section) {
+        case 'integrations':
+          hospitalDetails.settings.integrations = {};
+          break;
+        case 'notifications':
+          delete hospitalDetails.settings.notificationPreferences;
+          break;
+        case 'all':
+          hospitalDetails.settings = {};
+          break;
+      }
+
+      await connection.execute(
+        'UPDATE master_user SET hospitalDetails = ?, updatedAt = NOW() WHERE id = ?',
+        [JSON.stringify(hospitalDetails), userId]
+      );
+
+      return { message: `${section} settings reset to default` };
+    } finally {
+      await connection.end();
     }
-
-    switch (section) {
-      case 'integrations':
-        hospital.settings.integrations = {};
-        break;
-      case 'notifications':
-        delete hospital.settings.notificationPreferences;
-        break;
-      case 'all':
-        hospital.settings = {};
-        break;
-    }
-
-    await this.hospitalRepository.save(hospital);
-
-    return { message: `${section} settings reset to default` };
   }
 
   /**
    * Validate integration credentials
-   * Can be expanded to actually test connections
    */
-  async validateIntegration(integrationType: string): Promise<any> {
-    const integrations = await this.getIntegrations();
+  async validateIntegration(userId: string, integrationType: string): Promise<any> {
+    const integrations = await this.getIntegrations(userId);
     const integration = integrations[integrationType];
 
     if (!integration) {
@@ -223,9 +470,6 @@ export class SettingsService {
     if (!integration.enabled) {
       throw new BadRequestException(`Integration ${integrationType} is not enabled`);
     }
-
-    // Here you would implement actual validation logic for each integration type
-    // For example, test API connection, validate credentials, etc.
 
     return {
       valid: true,

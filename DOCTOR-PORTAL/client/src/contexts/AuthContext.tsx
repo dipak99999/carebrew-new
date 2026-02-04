@@ -11,17 +11,43 @@ interface Doctor {
   avatar?: string;
   type?: string;
   status?: string;
+  // Personal details
+  dateOfBirth?: string;
+  gender?: string;
+  // Credentials
   primarySpecialization?: string;
   subSpecialization?: string;
   medicalLicenseNumber?: string;
   licenseExpiryDate?: string;
+  medicalCouncilRegistration?: string;
+  npiNumber?: string;
+  deaNumber?: string;
   yearsOfExperience?: number;
+  // Education
   highestDegree?: string;
   university?: string;
+  graduationYear?: string;
+  additionalCertifications?: string;
+  // Practice
   currentHospital?: string;
   consultationFee?: string;
+  consultationHours?: string;
+  languagesSpoken?: string;
   availableForTeleconsultation?: boolean;
   professionalBio?: string;
+  // Address
+  address?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  pincode?: string;
+  // Account
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
+  twoFactorEnabled?: boolean;
+  lastLoginAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
   doctorId?: string;
   roleId?: string;
   roleName?: string;

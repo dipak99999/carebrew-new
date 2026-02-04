@@ -37,18 +37,27 @@ export class AddressesService {
     });
   }
 
-  // Convert master_user fields to address object
+  // Parse addressDetails JSON
+  private parseAddressDetails(user: any): any {
+    if (!user.addressDetails) return {};
+    return typeof user.addressDetails === 'string'
+      ? JSON.parse(user.addressDetails)
+      : user.addressDetails;
+  }
+
+  // Convert master_user addressDetails JSON to address object
   private userToAddress(user: any): UserAddress | null {
-    if (!user.address && !user.city) return null;
+    const addressDetails = this.parseAddressDetails(user);
+    if (!addressDetails.address && !addressDetails.city) return null;
 
     return {
       id: 'primary',
-      street: user.address || '',
+      street: addressDetails.address || '',
       apartment: '',
-      city: user.city || '',
-      state: user.state || '',
-      country: user.country || '',
-      zipCode: user.pincode || '',
+      city: addressDetails.city || '',
+      state: addressDetails.state || '',
+      country: addressDetails.country || '',
+      zipCode: addressDetails.pincode || '',
       type: 'home',
       isDefault: true,
       label: 'Primary Address',
@@ -60,8 +69,8 @@ export class AddressesService {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+        'SELECT * FROM master_user WHERE id = ? AND hasPatientAccess = 1',
+        [userId]
       );
 
       const users = rows as any[];
@@ -69,23 +78,19 @@ export class AddressesService {
         throw new NotFoundException('User not found');
       }
 
-      // Update the user's address fields
+      // Build addressDetails JSON
+      const addressDetails = {
+        address: createAddressDto.street,
+        city: createAddressDto.city,
+        state: createAddressDto.state,
+        country: createAddressDto.country,
+        pincode: createAddressDto.zipCode,
+      };
+
+      // Update the user's addressDetails JSON
       await connection.execute(
-        `UPDATE master_user SET
-          address = ?,
-          city = ?,
-          state = ?,
-          country = ?,
-          pincode = ?
-        WHERE id = ?`,
-        [
-          createAddressDto.street,
-          createAddressDto.city,
-          createAddressDto.state,
-          createAddressDto.country,
-          createAddressDto.zipCode,
-          userId
-        ]
+        'UPDATE master_user SET addressDetails = ?, updatedAt = NOW() WHERE id = ?',
+        [JSON.stringify(addressDetails), userId]
       );
 
       return {
@@ -112,8 +117,8 @@ export class AddressesService {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+        'SELECT * FROM master_user WHERE id = ? AND hasPatientAccess = 1',
+        [userId]
       );
 
       const users = rows as any[];
@@ -135,8 +140,8 @@ export class AddressesService {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+        'SELECT * FROM master_user WHERE id = ? AND hasPatientAccess = 1',
+        [userId]
       );
 
       const users = rows as any[];
@@ -162,8 +167,8 @@ export class AddressesService {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+        'SELECT * FROM master_user WHERE id = ? AND hasPatientAccess = 1',
+        [userId]
       );
 
       const users = rows as any[];
@@ -183,8 +188,8 @@ export class AddressesService {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+        'SELECT * FROM master_user WHERE id = ? AND hasPatientAccess = 1',
+        [userId]
       );
 
       const users = rows as any[];
@@ -194,56 +199,32 @@ export class AddressesService {
 
       const user = users[0];
 
-      // Build update query
-      const updates: string[] = [];
-      const values: any[] = [];
+      // Parse existing addressDetails
+      const existingAddressDetails = this.parseAddressDetails(user);
 
-      if (updateAddressDto.street !== undefined) {
-        updates.push('address = ?');
-        values.push(updateAddressDto.street);
-      }
-      if (updateAddressDto.city !== undefined) {
-        updates.push('city = ?');
-        values.push(updateAddressDto.city);
-      }
-      if (updateAddressDto.state !== undefined) {
-        updates.push('state = ?');
-        values.push(updateAddressDto.state);
-      }
-      if (updateAddressDto.country !== undefined) {
-        updates.push('country = ?');
-        values.push(updateAddressDto.country);
-      }
-      if (updateAddressDto.zipCode !== undefined) {
-        updates.push('pincode = ?');
-        values.push(updateAddressDto.zipCode);
-      }
+      // Merge with updates
+      const newAddressDetails = {
+        address: updateAddressDto.street ?? existingAddressDetails.address,
+        city: updateAddressDto.city ?? existingAddressDetails.city,
+        state: updateAddressDto.state ?? existingAddressDetails.state,
+        country: updateAddressDto.country ?? existingAddressDetails.country,
+        pincode: updateAddressDto.zipCode ?? existingAddressDetails.pincode,
+      };
 
-      if (updates.length > 0) {
-        values.push(userId);
-        await connection.execute(
-          `UPDATE master_user SET ${updates.join(', ')} WHERE id = ?`,
-          values
-        );
-      }
-
-      // Get updated address
-      const [updatedRows] = await connection.execute(
-        'SELECT * FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+      // Update addressDetails JSON
+      await connection.execute(
+        'UPDATE master_user SET addressDetails = ?, updatedAt = NOW() WHERE id = ?',
+        [JSON.stringify(newAddressDetails), userId]
       );
-
-      const updatedUsers = updatedRows as any[];
-      const updatedUser = updatedUsers[0];
 
       return {
         id: 'primary',
-        street: updatedUser.address || '',
+        street: newAddressDetails.address || '',
         apartment: '',
-        city: updatedUser.city || '',
-        state: updatedUser.state || '',
-        country: updatedUser.country || '',
-        zipCode: updatedUser.pincode || '',
+        city: newAddressDetails.city || '',
+        state: newAddressDetails.state || '',
+        country: newAddressDetails.country || '',
+        zipCode: newAddressDetails.pincode || '',
         type: updateAddressDto.type || 'home',
         isDefault: true,
         label: updateAddressDto.label || 'Primary Address',
@@ -258,8 +239,8 @@ export class AddressesService {
 
     try {
       const [rows] = await connection.execute(
-        'SELECT id FROM master_user WHERE id = ? AND type = ?',
-        [userId, 'patient']
+        'SELECT id FROM master_user WHERE id = ? AND hasPatientAccess = 1',
+        [userId]
       );
 
       const users = rows as any[];
@@ -267,15 +248,9 @@ export class AddressesService {
         throw new NotFoundException('User not found');
       }
 
-      // Clear address fields
+      // Clear addressDetails JSON
       await connection.execute(
-        `UPDATE master_user SET
-          address = NULL,
-          city = NULL,
-          state = NULL,
-          country = NULL,
-          pincode = NULL
-        WHERE id = ?`,
+        'UPDATE master_user SET addressDetails = NULL, updatedAt = NOW() WHERE id = ?',
         [userId]
       );
     } finally {

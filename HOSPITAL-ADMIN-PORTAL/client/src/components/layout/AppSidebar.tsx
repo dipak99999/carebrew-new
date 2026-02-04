@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { useAuth } from '@/contexts/AuthContext'
 import {
   Home,
   Users,
@@ -121,6 +122,7 @@ const bottomNavItems: NavItem[] = [
 
 export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
   const location = useLocation()
+  const { logout } = useAuth()
   const [openItems, setOpenItems] = useState<string[]>([])
 
   const isActive = (path: string) => {
@@ -296,6 +298,7 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
 
               {/* Logout */}
               <button
+                onClick={logout}
                 className={cn(
                   'flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 w-full',
                   'text-muted-foreground hover:text-destructive hover:bg-destructive/10',

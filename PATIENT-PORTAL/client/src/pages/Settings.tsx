@@ -3,12 +3,10 @@ import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { notificationsService } from '@/services/notifications.service'
 import { remindersService, ReminderType, Reminder } from '@/services/reminders.service'
-import { useAuth } from '@/contexts/AuthContext'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   Bell,
-  Globe,
   Lock,
   Mail,
   MessageSquare,
@@ -19,7 +17,6 @@ import {
   DollarSign,
   HelpCircle,
   FileText,
-  LogOut,
   Trash2,
   AlertCircle,
   Plus,
@@ -77,28 +74,8 @@ const notificationSettings: SettingToggle[] = [
   { id: 'marketing', enabled: false },
 ]
 
-const languages = [
-  { code: 'en', name: 'English', native: 'English' },
-  { code: 'es', name: 'Spanish', native: 'Español' },
-  { code: 'fr', name: 'French', native: 'Français' },
-  { code: 'de', name: 'German', native: 'Deutsch' },
-  { code: 'zh', name: 'Chinese', native: '中文' },
-  { code: 'ar', name: 'Arabic', native: 'العربية' },
-]
-
-const currencies = [
-  { code: 'USD', symbol: '$', name: 'US Dollar' },
-  { code: 'EUR', symbol: '€', name: 'Euro' },
-  { code: 'GBP', symbol: '£', name: 'British Pound' },
-  { code: 'INR', symbol: '₹', name: 'Indian Rupee' },
-  { code: 'THB', symbol: '฿', name: 'Thai Baht' },
-]
-
 export default function Settings() {
-  const { logout } = useAuth()
   const [notifications, setNotifications] = useState(notificationSettings)
-  const [selectedLanguage, setSelectedLanguage] = useState('en')
-  const [selectedCurrency, setSelectedCurrency] = useState('USD')
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [vibrationEnabled, setVibrationEnabled] = useState(true)
   const [loading, setLoading] = useState(true)
@@ -133,13 +110,9 @@ export default function Settings() {
         setNotifications(updatedNotifications)
       }
 
-      const savedLanguage = localStorage.getItem('language')
-      const savedCurrency = localStorage.getItem('currency')
       const savedSound = localStorage.getItem('soundEnabled')
       const savedVibration = localStorage.getItem('vibrationEnabled')
 
-      if (savedLanguage) setSelectedLanguage(savedLanguage)
-      if (savedCurrency) setSelectedCurrency(savedCurrency)
       if (savedSound) setSoundEnabled(savedSound === 'true')
       if (savedVibration) setVibrationEnabled(savedVibration === 'true')
 
@@ -248,18 +221,6 @@ export default function Settings() {
     }
   }
 
-  const handleLanguageChange = (lang: string) => {
-    setSelectedLanguage(lang)
-    localStorage.setItem('language', lang)
-    toast.success('Language preference saved')
-  }
-
-  const handleCurrencyChange = (curr: string) => {
-    setSelectedCurrency(curr)
-    localStorage.setItem('currency', curr)
-    toast.success('Currency preference saved')
-  }
-
   const handleSoundToggle = () => {
     const newValue = !soundEnabled
     setSoundEnabled(newValue)
@@ -270,10 +231,6 @@ export default function Settings() {
     const newValue = !vibrationEnabled
     setVibrationEnabled(newValue)
     localStorage.setItem('vibrationEnabled', String(newValue))
-  }
-
-  const handleLogout = async () => {
-    await logout()
   }
 
   const formatDate = (dateStr: string) => {
@@ -463,58 +420,6 @@ export default function Settings() {
         </div>
       )}
 
-      {/* Language & Region */}
-      <div className="card-dashboard p-6 rounded-xl">
-        <h2 className="text-lg font-semibold mb-6 flex items-center gap-2">
-          <div className="p-2 rounded-lg bg-primary/10">
-            <Globe className="h-5 w-5 text-primary" />
-          </div>
-          Language & Region
-        </h2>
-        <div className="space-y-6">
-          <div>
-            <label className="text-sm font-medium text-muted-foreground mb-3 block">Language</label>
-            <div className="grid grid-cols-3 gap-3">
-              {languages.slice(0, 6).map((lang) => (
-                <button
-                  key={lang.code}
-                  onClick={() => handleLanguageChange(lang.code)}
-                  className={cn(
-                    'p-3 rounded-xl border-2 text-sm text-center transition-all duration-200',
-                    selectedLanguage === lang.code
-                      ? 'border-primary bg-primary/5 shadow-sm'
-                      : 'border-border hover:border-primary/50 hover:bg-muted/50'
-                  )}
-                >
-                  <p className="font-semibold">{lang.native}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{lang.name}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <label className="text-sm font-medium text-muted-foreground mb-3 block">Currency</label>
-            <div className="grid grid-cols-5 gap-3">
-              {currencies.map((curr) => (
-                <button
-                  key={curr.code}
-                  onClick={() => handleCurrencyChange(curr.code)}
-                  className={cn(
-                    'p-3 rounded-xl border-2 text-center transition-all duration-200',
-                    selectedCurrency === curr.code
-                      ? 'border-primary bg-primary/5 shadow-sm'
-                      : 'border-border hover:border-primary/50 hover:bg-muted/50'
-                  )}
-                >
-                  <p className="text-xl font-bold">{curr.symbol}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{curr.code}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Quick Links */}
       <div className="card-dashboard rounded-xl overflow-hidden">
         <Link
@@ -530,32 +435,32 @@ export default function Settings() {
           </div>
           <ChevronRight className="h-5 w-5 text-muted-foreground" />
         </Link>
-        <a
-          href="#"
+        <Link
+          to="/help"
           className="flex items-center gap-4 p-4 hover:bg-muted/50 transition-colors border-b border-border/50"
         >
-          <div className="p-2.5 rounded-lg bg-muted">
-            <HelpCircle className="h-5 w-5 text-muted-foreground" />
+          <div className="p-2.5 rounded-lg bg-primary/10">
+            <HelpCircle className="h-5 w-5 text-primary" />
           </div>
           <div className="flex-1">
             <p className="font-medium">Help Center</p>
             <p className="text-sm text-muted-foreground">FAQs and support</p>
           </div>
           <ChevronRight className="h-5 w-5 text-muted-foreground" />
-        </a>
-        <a
-          href="#"
+        </Link>
+        <Link
+          to="/terms"
           className="flex items-center gap-4 p-4 hover:bg-muted/50 transition-colors"
         >
-          <div className="p-2.5 rounded-lg bg-muted">
-            <FileText className="h-5 w-5 text-muted-foreground" />
+          <div className="p-2.5 rounded-lg bg-primary/10">
+            <FileText className="h-5 w-5 text-primary" />
           </div>
           <div className="flex-1">
             <p className="font-medium">Terms & Privacy Policy</p>
             <p className="text-sm text-muted-foreground">Legal documents</p>
           </div>
           <ChevronRight className="h-5 w-5 text-muted-foreground" />
-        </a>
+        </Link>
       </div>
 
       {/* Danger Zone */}
@@ -567,14 +472,6 @@ export default function Settings() {
           <span className="text-destructive">Danger Zone</span>
         </h2>
         <div className="space-y-3">
-          <Button
-            variant="outline"
-            className="w-full justify-start gap-3 h-12"
-            onClick={handleLogout}
-          >
-            <LogOut className="h-4 w-4" />
-            Sign Out
-          </Button>
           <Button
             variant="outline"
             className="w-full justify-start gap-3 h-12 border-destructive/30 text-destructive hover:bg-destructive/10 hover:border-destructive"

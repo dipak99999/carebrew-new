@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -23,8 +23,28 @@ import {
   LogOut,
   HelpCircle,
   ChevronDown,
+  Globe,
+  Check,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
+
+const languages = [
+  { code: 'en', name: 'English', native: 'English', flag: '🇺🇸' },
+  { code: 'hi', name: 'Hindi', native: 'हिन्दी', flag: '🇮🇳' },
+  { code: 'es', name: 'Spanish', native: 'Español', flag: '🇪🇸' },
+  { code: 'fr', name: 'French', native: 'Français', flag: '🇫🇷' },
+  { code: 'de', name: 'German', native: 'Deutsch', flag: '🇩🇪' },
+  { code: 'zh', name: 'Chinese', native: '中文', flag: '🇨🇳' },
+  { code: 'ar', name: 'Arabic', native: 'العربية', flag: '🇸🇦' },
+]
+
+const currencies = [
+  { code: 'USD', symbol: '$', name: 'US Dollar' },
+  { code: 'EUR', symbol: '€', name: 'Euro' },
+  { code: 'GBP', symbol: '£', name: 'British Pound' },
+  { code: 'INR', symbol: '₹', name: 'Indian Rupee' },
+  { code: 'THB', symbol: '฿', name: 'Thai Baht' },
+]
 
 interface AppHeaderProps {
   sidebarCollapsed: boolean
@@ -63,6 +83,28 @@ export function AppHeader({ sidebarCollapsed }: AppHeaderProps) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
+  const [selectedLanguage, setSelectedLanguage] = useState('en')
+  const [selectedCurrency, setSelectedCurrency] = useState('USD')
+
+  useEffect(() => {
+    const savedLanguage = localStorage.getItem('language')
+    const savedCurrency = localStorage.getItem('currency')
+    if (savedLanguage) setSelectedLanguage(savedLanguage)
+    if (savedCurrency) setSelectedCurrency(savedCurrency)
+  }, [])
+
+  const handleLanguageChange = (code: string) => {
+    setSelectedLanguage(code)
+    localStorage.setItem('language', code)
+  }
+
+  const handleCurrencyChange = (code: string) => {
+    setSelectedCurrency(code)
+    localStorage.setItem('currency', code)
+  }
+
+  const currentLanguage = languages.find(l => l.code === selectedLanguage) || languages[0]
+  const currentCurrency = currencies.find(c => c.code === selectedCurrency) || currencies[0]
 
   const unreadCount = notifications.filter(n => n.unread).length
 
@@ -105,6 +147,63 @@ export function AppHeader({ sidebarCollapsed }: AppHeaderProps) {
 
         {/* Right Side Actions */}
         <div className="flex items-center gap-2">
+          {/* Language & Currency Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-10 gap-1.5 px-3">
+                <Globe className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm hidden sm:inline">{currentLanguage.flag} {currentLanguage.code.toUpperCase()}</span>
+                <span className="text-xs text-muted-foreground hidden sm:inline">/ {currentCurrency.symbol}</span>
+                <ChevronDown className="h-3 w-3 text-muted-foreground" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuLabel>Language</DropdownMenuLabel>
+              <div className="px-2 pb-2">
+                <div className="grid grid-cols-2 gap-1">
+                  {languages.map((lang) => (
+                    <DropdownMenuItem
+                      key={lang.code}
+                      className={cn(
+                        'flex items-center gap-2 cursor-pointer rounded-md',
+                        selectedLanguage === lang.code && 'bg-primary/10'
+                      )}
+                      onClick={() => handleLanguageChange(lang.code)}
+                    >
+                      <span>{lang.flag}</span>
+                      <span className="text-sm">{lang.native}</span>
+                      {selectedLanguage === lang.code && (
+                        <Check className="h-3 w-3 ml-auto text-primary" />
+                      )}
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              </div>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Currency</DropdownMenuLabel>
+              <div className="px-2 pb-2">
+                <div className="grid grid-cols-2 gap-1">
+                  {currencies.map((curr) => (
+                    <DropdownMenuItem
+                      key={curr.code}
+                      className={cn(
+                        'flex items-center gap-2 cursor-pointer rounded-md',
+                        selectedCurrency === curr.code && 'bg-primary/10'
+                      )}
+                      onClick={() => handleCurrencyChange(curr.code)}
+                    >
+                      <span className="font-medium">{curr.symbol}</span>
+                      <span className="text-sm">{curr.code}</span>
+                      {selectedCurrency === curr.code && (
+                        <Check className="h-3 w-3 ml-auto text-primary" />
+                      )}
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
           {/* Theme Toggle */}
           <Button
             variant="ghost"
