@@ -2,11 +2,13 @@ import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { MedicalRecord, VerificationStatus } from './entities/medical-record.entity';
-import { RecordShare } from './entities/record-share.entity';
+import { RecordShare, ShareStatus } from './entities/record-share.entity';
 import { ConsentLog } from './entities/consent-log.entity';
 import { BlockchainService } from '../blockchain/blockchain.service';
 import * as crypto from 'crypto';
 import { ethers } from 'ethers';
+import * as fs from 'fs';
+import * as path from 'path';
 
 @Injectable()
 export class HealthWalletService {
@@ -48,11 +50,26 @@ export class HealthWalletService {
     return crypto.createHash('sha256').update(content).digest('hex');
   }
 
-  async findAllRecords(patientId: string): Promise<MedicalRecord[]> {
-    return this.recordRepository.find({
-      where: { patientId },
-      order: { recordDate: 'DESC' },
-    });
+  async findAllRecords(
+    patientId: string,
+    filters?: { category?: string; verified?: string },
+  ): Promise<MedicalRecord[]> {
+    const query = this.recordRepository
+      .createQueryBuilder('record')
+      .where('record.patientId = :patientId', { patientId })
+      .orderBy('record.recordDate', 'DESC');
+
+    if (filters?.category && filters.category !== 'all') {
+      query.andWhere('record.category = :category', { category: filters.category });
+    }
+
+    if (filters?.verified === 'true') {
+      query.andWhere('record.verificationStatus = :status', {
+        status: VerificationStatus.VERIFIED,
+      });
+    }
+
+    return query.getMany();
   }
 
   async findOneRecord(id: string, patientId: string): Promise<MedicalRecord> {
@@ -65,25 +82,65 @@ export class HealthWalletService {
     return record;
   }
 
-  async uploadRecord(patientId: string, data: any): Promise<MedicalRecord> {
+  async uploadRecord(patientId: string, data: any, file?: Express.Multer.File): Promise<MedicalRecord> {
+    let fileUrl = data.fileUrl;
+    let fileType = data.fileType || 'application/pdf';
+    let fileSize = data.fileSize || 0;
+
+    // If file uploaded, save it
+    if (file) {
+      fileUrl = await this.saveFile(file);
+      fileType = file.mimetype;
+      fileSize = file.size;
+    }
+
     // Create record in database first
     const record = this.recordRepository.create({
-      ...data,
+      name: data.name,
+      description: data.description,
+      category: data.category,
+      provider: data.provider,
+      recordDate: data.recordDate || new Date(),
+      fileUrl,
+      fileType,
+      fileSize,
+      fileMimeType: fileType,
+      tags: data.tags ? (typeof data.tags === 'string' ? JSON.parse(data.tags) : data.tags) : [],
+      availableForInsurance: data.availableForInsurance === 'true' || data.availableForInsurance === true,
       patientId,
       verificationStatus: VerificationStatus.PENDING,
     });
 
     const savedRecord = await this.recordRepository.save(record) as unknown as MedicalRecord;
 
-    // Anchor to blockchain asynchronously (don't block user flow)
-    this.anchorRecordToBlockchain(savedRecord).catch((error) => {
-      this.logger.error(
-        `Failed to anchor record ${savedRecord.id} to blockchain:`,
-        error.message,
-      );
-    });
+    // Anchor to blockchain if requested
+    if (data.anchorOnBlockchain === 'true' || data.anchorOnBlockchain === true) {
+      this.anchorRecordToBlockchain(savedRecord).catch((error) => {
+        this.logger.error(
+          `Failed to anchor record ${savedRecord.id} to blockchain:`,
+          error.message,
+        );
+      });
+    }
 
     return savedRecord;
+  }
+
+  /**
+   * Save uploaded file to storage
+   */
+  private async saveFile(file: Express.Multer.File): Promise<string> {
+    const uploadDir = process.env.UPLOAD_PATH || './uploads';
+    const fileName = `${Date.now()}-${file.originalname}`;
+    const filePath = path.join(uploadDir, 'medical-records', fileName);
+
+    // Ensure directory exists
+    await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
+
+    // Save file
+    await fs.promises.writeFile(filePath, file.buffer);
+
+    return filePath;
   }
 
   /**
@@ -274,10 +331,201 @@ export class HealthWalletService {
     }
   }
 
-  async getConsentLogs(userId: string): Promise<ConsentLog[]> {
-    return this.consentLogRepository.find({
-      where: { userId },
-      order: { createdAt: 'DESC' },
-    });
+  async getConsentLogs(
+    userId: string,
+    filters?: { action?: string; limit?: number },
+  ): Promise<ConsentLog[]> {
+    const query = this.consentLogRepository
+      .createQueryBuilder('log')
+      .where('log.userId = :userId', { userId })
+      .orderBy('log.createdAt', 'DESC');
+
+    if (filters?.action) {
+      query.andWhere('log.action = :action', { action: filters.action });
+    }
+
+    if (filters?.limit) {
+      query.limit(filters.limit);
+    }
+
+    return query.getMany();
+  }
+
+  /**
+   * Get record download URL
+   */
+  async getRecordDownloadUrl(
+    recordId: string,
+    patientId: string,
+  ): Promise<{ url: string; filename: string }> {
+    const record = await this.findOneRecord(recordId, patientId);
+
+    return {
+      url: record.fileUrl,
+      filename: record.name,
+    };
+  }
+
+  /**
+   * Get blockchain verification status
+   */
+  async getBlockchainStatus(recordId: string, patientId: string) {
+    const record = await this.findOneRecord(recordId, patientId);
+
+    if (!record.blockchainHash) {
+      return {
+        status: 'not_anchored',
+        message: 'Record not yet anchored to blockchain',
+        blockchainHash: null,
+        transactionId: null,
+        verifiedAt: null,
+      };
+    }
+
+    const isValid = await this.blockchainService.verifyMedicalRecord(
+      recordId,
+      record.blockchainHash,
+    );
+
+    return {
+      status: isValid ? 'verified' : 'invalid',
+      message: isValid
+        ? 'Record verified on blockchain'
+        : 'Blockchain verification failed',
+      blockchainHash: record.blockchainHash,
+      transactionId: record.blockchainTransactionId,
+      verifiedAt: record.verifiedAt,
+      explorerUrl: `https://sepolia.etherscan.io/tx/${record.blockchainTransactionId}`,
+    };
+  }
+
+  /**
+   * Get all shares for user
+   */
+  async getShares(userId: string, status?: string): Promise<RecordShare[]> {
+    const query = this.shareRepository
+      .createQueryBuilder('share')
+      .leftJoinAndSelect('share.record', 'record')
+      .where('share.grantedById = :userId', { userId })
+      .orderBy('share.grantedAt', 'DESC');
+
+    if (status) {
+      query.andWhere('share.status = :status', { status });
+    }
+
+    return query.getMany();
+  }
+
+  /**
+   * Get single share details
+   */
+  async getShare(shareId: string, userId: string): Promise<RecordShare> {
+    const share = await this.shareRepository
+      .createQueryBuilder('share')
+      .leftJoinAndSelect('share.record', 'record')
+      .where('share.id = :shareId', { shareId })
+      .andWhere('share.grantedById = :userId', { userId })
+      .getOne();
+
+    if (!share) {
+      throw new NotFoundException('Share not found');
+    }
+
+    return share;
+  }
+
+  /**
+   * Get consent blockchain status
+   */
+  async getConsentBlockchainStatus(shareId: string, userId: string) {
+    const share = await this.getShare(shareId, userId);
+
+    if (!share.consentBlockchainHash) {
+      return {
+        status: 'not_anchored',
+        message: 'Consent not yet recorded on blockchain',
+        blockchainHash: null,
+        transactionId: null,
+      };
+    }
+
+    return {
+      status: 'verified',
+      message: 'Consent recorded on blockchain',
+      blockchainHash: share.consentBlockchainHash,
+      transactionId: share.consentTransactionId,
+      explorerUrl: `https://sepolia.etherscan.io/tx/${share.consentTransactionId}`,
+      grantedAt: share.grantedAt,
+      expiresAt: share.expiresAt,
+      revokedAt: share.revokedAt,
+    };
+  }
+
+  /**
+   * Log consent action
+   */
+  async logConsentAction(data: any): Promise<ConsentLog> {
+    const log = this.consentLogRepository.create(data);
+    return this.consentLogRepository.save(log);
+  }
+
+  /**
+   * Get health wallet statistics
+   */
+  async getStatistics(userId: string) {
+    const [
+      totalRecords,
+      verifiedRecords,
+      activeShares,
+      totalShares,
+    ] = await Promise.all([
+      this.recordRepository.count({ where: { patientId: userId } }),
+      this.recordRepository.count({
+        where: { patientId: userId, verificationStatus: VerificationStatus.VERIFIED },
+      }),
+      this.shareRepository.count({
+        where: { grantedById: userId, status: ShareStatus.ACTIVE },
+      }),
+      this.shareRepository.count({ where: { grantedById: userId } }),
+    ]);
+
+    // Get records by category
+    const recordsByCategory = await this.recordRepository
+      .createQueryBuilder('record')
+      .select('record.category', 'category')
+      .addSelect('COUNT(*)', 'count')
+      .where('record.patientId = :userId', { userId })
+      .groupBy('record.category')
+      .getRawMany();
+
+    return {
+      totalRecords,
+      verifiedRecords,
+      unverifiedRecords: totalRecords - verifiedRecords,
+      activeShares,
+      totalShares,
+      recordsByCategory,
+      verificationRate:
+        totalRecords > 0
+          ? Math.round((verifiedRecords / totalRecords) * 100)
+          : 0,
+    };
+  }
+
+  /**
+   * Get blockchain network info
+   */
+  async getBlockchainInfo() {
+    return {
+      network: process.env.BLOCKCHAIN_NETWORK || 'sepolia',
+      explorerUrl: 'https://sepolia.etherscan.io',
+      contracts: {
+        medicalRecord: process.env.CONTRACT_ADDRESS_MEDICAL_RECORD,
+        consent: process.env.CONTRACT_ADDRESS_CONSENT,
+        treatment: process.env.CONTRACT_ADDRESS_TREATMENT,
+        claim: process.env.CONTRACT_ADDRESS_CLAIM,
+      },
+      rpcUrl: process.env.SEPOLIA_RPC_URL,
+    };
   }
 }

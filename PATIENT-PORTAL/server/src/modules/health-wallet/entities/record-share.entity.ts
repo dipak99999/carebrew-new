@@ -49,7 +49,7 @@ export class RecordShare extends BaseEntity {
   })
   recipientType: RecipientType;
 
-  @Column({ type: 'timestamp' })
+  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   grantedAt: Date;
 
   @Column({ type: 'timestamp' })

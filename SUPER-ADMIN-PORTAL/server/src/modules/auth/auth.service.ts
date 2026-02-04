@@ -108,7 +108,7 @@ export class AuthService {
 
     const hospital = this.adminUserRepository.create({
       // Portal type
-      type: PortalType.HOSPITAL,
+      types: [PortalType.HOSPITAL],
       role: AdminRole.ADMIN,
 
       // Admin info
@@ -146,7 +146,7 @@ export class AuthService {
         hospitalName: registerDto.hospitalName,
         hospitalEmail: registerDto.hospitalEmail,
         adminEmail: hospital.email,
-        type: hospital.type,
+        types: hospital.types,
         status: hospital.status,
       },
     };
@@ -198,7 +198,7 @@ export class AuthService {
 
     const doctor = this.adminUserRepository.create({
       // Portal type
-      type: PortalType.DOCTOR,
+      types: [PortalType.DOCTOR],
       role: AdminRole.ADMIN,
 
       // Personal info
@@ -251,7 +251,7 @@ export class AuthService {
         email: doctor.email,
         primarySpecialization: registerDto.primarySpecialization,
         medicalLicenseNumber: registerDto.medicalLicenseNumber,
-        type: doctor.type,
+        types: doctor.types,
         status: doctor.status,
       },
     };

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { cn, formatDateTime, getRelativeTime } from '@/lib/utils'
+import { cn, formatDateTime, truncateHash } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -26,24 +26,23 @@ import {
   MoreVertical,
   Shield,
   AlertTriangle,
+  ExternalLink,
 } from 'lucide-react'
 import { healthWalletService } from '@/services/health-wallet.service'
 import { toast } from 'sonner'
 
 type ConsentStatus = 'active' | 'expired' | 'revoked'
-type ConsentType = 'viewed' | 'shared' | 'downloaded'
 
 interface ConsentEntry {
   id: string
   status: ConsentStatus
-  type: ConsentType
   recipientName: string
-  recipientType: 'doctor' | 'hospital'
-  records: string[]
+  recipientType: string
+  recordName: string
   grantedAt: string
   expiresAt: string
-  lastAccessedAt?: string
-  accessCount: number
+  consentBlockchainHash?: string
+  consentTransactionId?: string
 }
 
 const statusConfig = {
@@ -58,6 +57,20 @@ export default function ConsentLog() {
   const [consentLog, setConsentLog] = useState<ConsentEntry[]>([])
   const [loading, setLoading] = useState(true)
 
+  const handleRevokeAccess = async (shareId: string) => {
+    if (!confirm('Are you sure you want to revoke access to this record?')) {
+      return
+    }
+    try {
+      await healthWalletService.revokeShare(shareId, 'User revoked access')
+      toast.success('Access revoked successfully')
+      loadConsentLogs()
+    } catch (error: any) {
+      console.error('Failed to revoke access:', error)
+      toast.error(error.response?.data?.message || 'Failed to revoke access')
+    }
+  }
+
   useEffect(() => {
     loadConsentLogs()
   }, [])
@@ -65,8 +78,34 @@ export default function ConsentLog() {
   const loadConsentLogs = async () => {
     try {
       setLoading(true)
-      const data = await healthWalletService.getConsentLogs()
-      setConsentLog(data)
+      const shares = await healthWalletService.getShares()
+
+      // Map shares to consent entries with status calculation
+      const entries: ConsentEntry[] = shares.map((share: any) => {
+        let status: ConsentStatus = 'active'
+        const now = new Date()
+        const expiresAt = new Date(share.expiresAt)
+
+        if (share.status === 'revoked') {
+          status = 'revoked'
+        } else if (expiresAt < now) {
+          status = 'expired'
+        }
+
+        return {
+          id: share.id,
+          status,
+          recipientName: share.grantedToName,
+          recipientType: share.recipientType,
+          recordName: share.record?.name || 'Record',
+          grantedAt: share.grantedAt,
+          expiresAt: share.expiresAt,
+          consentBlockchainHash: share.consentBlockchainHash,
+          consentTransactionId: share.consentTransactionId,
+        }
+      })
+
+      setConsentLog(entries)
       setLoading(false)
     } catch (error: any) {
       console.error('Failed to load consent logs:', error)
@@ -77,7 +116,7 @@ export default function ConsentLog() {
 
   const filteredEntries = consentLog.filter(entry => {
     const matchesSearch = entry.recipientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         entry.records.some(r => r.toLowerCase().includes(searchQuery.toLowerCase()))
+                         entry.recordName.toLowerCase().includes(searchQuery.toLowerCase())
     const matchesStatus = statusFilter === 'all' || entry.status === statusFilter
     return matchesSearch && matchesStatus
   })
@@ -233,7 +272,10 @@ export default function ConsentLog() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem className="text-destructive">
+                            <DropdownMenuItem
+                              className="text-destructive"
+                              onClick={() => handleRevokeAccess(entry.id)}
+                            >
                               <XCircle className="h-4 w-4 mr-2" />
                               Revoke Access
                             </DropdownMenuItem>
@@ -242,30 +284,42 @@ export default function ConsentLog() {
                       )}
                     </div>
 
-                    {/* Records */}
+                    {/* Record */}
                     <div className="flex flex-wrap gap-2 mb-2">
-                      {entry.records.map((record, idx) => (
-                        <Badge key={idx} variant="outline" className="gap-1">
-                          <FileText className="h-3 w-3" />
-                          {record}
-                        </Badge>
-                      ))}
+                      <Badge variant="outline" className="gap-1">
+                        <FileText className="h-3 w-3" />
+                        {entry.recordName}
+                      </Badge>
                     </div>
 
-                    {/* Access Info */}
-                    <div className="flex items-center gap-4 text-sm">
-                      {entry.lastAccessedAt ? (
-                        <span className="text-muted-foreground">
-                          Last accessed: {getRelativeTime(entry.lastAccessedAt)}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">Never accessed</span>
-                      )}
-                      <span className="text-muted-foreground">|</span>
-                      <span className="text-muted-foreground">
-                        Total views: {entry.accessCount}
-                      </span>
-                    </div>
+                    {/* Blockchain Info */}
+                    {entry.consentBlockchainHash && (
+                      <div className="space-y-2 mt-2">
+                        <div className="flex items-center gap-2 text-xs">
+                          <Shield className="h-3 w-3 text-success" />
+                          <span className="font-medium text-success">Consent recorded on blockchain</span>
+                        </div>
+                        <div className="pl-5 space-y-1">
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <span>Hash:</span>
+                            <code className="text-primary">{truncateHash(entry.consentBlockchainHash, 8, 6)}</code>
+                          </div>
+                          {entry.consentTransactionId && (
+                            <div className="flex items-center gap-2 text-xs">
+                              <a
+                                href={`https://sepolia.etherscan.io/tx/${entry.consentTransactionId}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-1 text-primary hover:underline"
+                              >
+                                <ExternalLink className="h-3 w-3" />
+                                <span>View on Etherscan</span>
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

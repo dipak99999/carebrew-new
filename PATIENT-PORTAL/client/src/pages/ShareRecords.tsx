@@ -96,8 +96,8 @@ export default function ShareRecords() {
       setRecords(data.map((r: any) => ({
         id: r.id,
         name: r.name,
-        date: r.date,
-        verified: r.verified,
+        date: r.recordDate,
+        verified: r.verificationStatus === 'verified',
       })))
       setLoading(false)
     } catch (error: any) {
@@ -142,28 +142,41 @@ export default function ShareRecords() {
 
   const handleShare = async () => {
     try {
+      // Calculate expiration date
+      const expiresAt = new Date()
+      switch (accessDuration) {
+        case '24h':
+          expiresAt.setHours(expiresAt.getHours() + 24)
+          break
+        case '7d':
+          expiresAt.setDate(expiresAt.getDate() + 7)
+          break
+        case '30d':
+          expiresAt.setDate(expiresAt.getDate() + 30)
+          break
+        case 'custom':
+          expiresAt.setDate(expiresAt.getDate() + customDays)
+          break
+      }
+
       // Share each selected record
       for (const recordId of selectedRecords) {
-        await healthWalletService.shareRecord({
-          recordId,
-          recipientEmail: selectedRecipient ? selectedRecipient.name : customEmail,
+        await healthWalletService.shareRecord(recordId, {
+          grantedToId: selectedRecipient?.id || customEmail,
+          grantedToName: selectedRecipient ? selectedRecipient.name : customEmail,
           recipientType: selectedRecipient?.type || 'email',
-          duration: accessDuration === 'custom' ? customDays :
-                   accessDuration === '24h' ? 1 :
-                   accessDuration === '7d' ? 7 : 30,
-          permissions: {
-            canDownload: allowDownload,
-            canReshare: allowReshare,
-            notifyOnAccess: notifyOnAccess,
-          },
+          expiresAt: expiresAt.toISOString(),
+          accessType: allowDownload ? 'download' : 'view',
+          purpose: 'Medical record access',
+          notes: `Can download: ${allowDownload}, Can reshare: ${allowReshare}, Notify on access: ${notifyOnAccess}`,
         })
       }
 
-      toast.success('Records shared successfully!')
+      toast.success('Records shared successfully! Blockchain verification in progress...')
       navigate('/health-wallet')
     } catch (error: any) {
       console.error('Failed to share records:', error)
-      toast.error('Failed to share records')
+      toast.error(error.response?.data?.message || 'Failed to share records')
     }
   }
 
