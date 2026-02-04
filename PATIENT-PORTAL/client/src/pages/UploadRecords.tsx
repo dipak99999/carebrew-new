@@ -105,15 +105,27 @@ export default function UploadRecords() {
         return
       }
 
+      // Validate required fields
+      if (!provider || !documentDate) {
+        toast.error('Please fill in all required fields')
+        setUploading(false)
+        return
+      }
+
       setUploadProgress(30)
 
       // Upload each file
       for (let i = 0; i < fileInput.files.length; i++) {
         const file = fileInput.files[i]
         const formData = new FormData()
+
+        // Add file
         formData.append('file', file)
+
+        // Add metadata
+        formData.append('name', file.name.replace(/\.[^/.]+$/, '')) // Remove extension from name
         formData.append('category', documentType)
-        formData.append('documentDate', documentDate)
+        formData.append('recordDate', documentDate)
         formData.append('provider', provider)
         formData.append('description', description)
         formData.append('tags', JSON.stringify(tags))
@@ -126,14 +138,14 @@ export default function UploadRecords() {
       }
 
       setUploadProgress(100)
-      toast.success('Records uploaded successfully!')
+      toast.success('Records uploaded successfully! Blockchain verification in progress...')
 
       setTimeout(() => {
         navigate('/health-wallet')
       }, 500)
     } catch (error: any) {
       console.error('Failed to upload records:', error)
-      toast.error('Failed to upload records')
+      toast.error(error.response?.data?.message || 'Failed to upload records')
       setUploading(false)
       setUploadProgress(0)
     }

@@ -43,11 +43,11 @@ interface MedicalRecord {
   name: string
   category: RecordCategory
   provider: string
-  date: string
-  verified: boolean
+  recordDate: string
+  verificationStatus: 'pending' | 'verified' | 'failed'
   blockchainHash?: string
   fileType: string
-  fileSize: string
+  fileSize: number
 }
 
 const categories = [
@@ -78,12 +78,48 @@ const categoryColors: Record<string, string> = {
   vaccination: 'bg-success/10 text-success',
 }
 
+const formatFileSize = (bytes: number) => {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
 export default function HealthWallet() {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<RecordCategory>('all')
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list')
   const [records, setRecords] = useState<MedicalRecord[]>([])
   const [loading, setLoading] = useState(true)
+
+  const handleDownload = async (recordId: string) => {
+    try {
+      const { url, filename } = await healthWalletService.downloadRecord(recordId)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      toast.success('Download started')
+    } catch (error: any) {
+      console.error('Failed to download record:', error)
+      toast.error('Failed to download record')
+    }
+  }
+
+  const handleDelete = async (recordId: string) => {
+    if (!confirm('Are you sure you want to delete this record? This action cannot be undone.')) {
+      return
+    }
+    try {
+      await healthWalletService.deleteRecord(recordId)
+      toast.success('Record deleted successfully')
+      loadRecords()
+    } catch (error: any) {
+      console.error('Failed to delete record:', error)
+      toast.error('Failed to delete record')
+    }
+  }
 
   useEffect(() => {
     loadRecords()
@@ -244,7 +280,7 @@ export default function HealthWallet() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <h3 className="font-medium truncate">{record.name}</h3>
-                    {record.verified && (
+                    {record.verificationStatus === 'verified' && (
                       <Badge variant="verified" className="gap-1">
                         <CheckCircle className="h-3 w-3" />
                         Verified
@@ -253,8 +289,8 @@ export default function HealthWallet() {
                   </div>
                   <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">
                     <span>{record.provider}</span>
-                    <span>{formatDate(record.date)}</span>
-                    <span>{record.fileType} • {record.fileSize}</span>
+                    <span>{formatDate(record.recordDate)}</span>
+                    <span>{record.fileType} • {formatFileSize(record.fileSize)}</span>
                   </div>
                   {record.blockchainHash && (
                     <div className="flex items-center gap-1.5 mt-1 text-xs text-primary">
@@ -281,11 +317,14 @@ export default function HealthWallet() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleDownload(record.id)}>
                         <Download className="h-4 w-4 mr-2" />
                         Download
                       </DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive">
+                      <DropdownMenuItem
+                        className="text-destructive"
+                        onClick={() => handleDelete(record.id)}
+                      >
                         <Trash2 className="h-4 w-4 mr-2" />
                         Delete
                       </DropdownMenuItem>
@@ -325,11 +364,14 @@ export default function HealthWallet() {
                           Share
                         </Link>
                       </DropdownMenuItem>
-                      <DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleDownload(record.id)}>
                         <Download className="h-4 w-4 mr-2" />
                         Download
                       </DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive">
+                      <DropdownMenuItem
+                        className="text-destructive"
+                        onClick={() => handleDelete(record.id)}
+                      >
                         <Trash2 className="h-4 w-4 mr-2" />
                         Delete
                       </DropdownMenuItem>
@@ -339,8 +381,8 @@ export default function HealthWallet() {
                 <h3 className="font-medium mb-1 line-clamp-2">{record.name}</h3>
                 <p className="text-sm text-muted-foreground mb-2">{record.provider}</p>
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span>{formatDate(record.date)}</span>
-                  {record.verified && (
+                  <span>{formatDate(record.recordDate)}</span>
+                  {record.verificationStatus === 'verified' && (
                     <Badge variant="verified" className="gap-1 text-[10px]">
                       <CheckCircle className="h-2.5 w-2.5" />
                       Verified

@@ -168,8 +168,8 @@ export class BlockchainService implements OnModuleInit {
 
       this.logger.log(`🔗 Anchoring medical record ${recordId} to blockchain...`);
 
-      // Convert hash to bytes32
-      const hashBytes32 = ethers.encodeBytes32String(recordHash);
+      // Convert hex hash to bytes32 (hash is already 32 bytes in hex format)
+      const hashBytes32 = recordHash.startsWith('0x') ? recordHash : '0x' + recordHash;
 
       // Call smart contract
       const tx = await this.medicalRecordContract.anchorRecord(
@@ -204,7 +204,8 @@ export class BlockchainService implements OnModuleInit {
         throw new Error('MedicalRecordRegistry contract not initialized');
       }
 
-      const hashBytes32 = ethers.encodeBytes32String(recordHash);
+      // Convert hex hash to bytes32 (hash is already 32 bytes in hex format)
+      const hashBytes32 = recordHash.startsWith('0x') ? recordHash : '0x' + recordHash;
 
       // Call smart contract verify method
       const isValid = await this.medicalRecordContract.verifyRecord(recordId, hashBytes32);
@@ -245,7 +246,8 @@ export class BlockchainService implements OnModuleInit {
 
       this.logger.log(`🔗 Granting consent ${consentId} on blockchain...`);
 
-      const hashBytes32 = ethers.encodeBytes32String(consentHash);
+      // Convert hex hash to bytes32 (hash is already 32 bytes in hex format)
+      const hashBytes32 = consentHash.startsWith('0x') ? consentHash : '0x' + consentHash;
 
       const tx = await this.consentContract.grantConsent(
         consentId,
@@ -320,7 +322,8 @@ export class BlockchainService implements OnModuleInit {
 
       this.logger.log(`🔗 Anchoring treatment plan ${planId} to blockchain...`);
 
-      const hashBytes32 = ethers.encodeBytes32String(planHash);
+      // Convert hex hash to bytes32 (hash is already 32 bytes in hex format)
+      const hashBytes32 = planHash.startsWith('0x') ? planHash : '0x' + planHash;
 
       const tx = await this.treatmentContract.anchorPlan(
         planId,
@@ -368,8 +371,9 @@ export class BlockchainService implements OnModuleInit {
 
       this.logger.log(`🔗 Submitting claim ${claimId} to blockchain...`);
 
-      const claimHashBytes32 = ethers.encodeBytes32String(claimHash);
-      const proofHashBytes32 = ethers.encodeBytes32String(proofHash);
+      // Convert hex hashes to bytes32 (hashes are already 32 bytes in hex format)
+      const claimHashBytes32 = claimHash.startsWith('0x') ? claimHash : '0x' + claimHash;
+      const proofHashBytes32 = proofHash.startsWith('0x') ? proofHash : '0x' + proofHash;
 
       const tx = await this.claimContract.submitClaim(
         claimId,

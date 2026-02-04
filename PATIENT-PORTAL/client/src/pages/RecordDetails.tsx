@@ -23,6 +23,12 @@ import {
 import { healthWalletService } from '@/services/health-wallet.service'
 import { toast } from 'sonner'
 
+const formatFileSize = (bytes: number) => {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
 export default function RecordDetails() {
   const { id } = useParams()
   const [record, setRecord] = useState<any>(null)
@@ -47,6 +53,37 @@ export default function RecordDetails() {
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text)
+    toast.success('Copied to clipboard')
+  }
+
+  const handleDownload = async () => {
+    try {
+      const { url, filename } = await healthWalletService.downloadRecord(id!)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      toast.success('Download started')
+    } catch (error: any) {
+      console.error('Failed to download record:', error)
+      toast.error('Failed to download record')
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!confirm('Are you sure you want to delete this record? This action cannot be undone.')) {
+      return
+    }
+    try {
+      await healthWalletService.deleteRecord(id!)
+      toast.success('Record deleted successfully')
+      window.location.href = '/health-wallet'
+    } catch (error: any) {
+      console.error('Failed to delete record:', error)
+      toast.error('Failed to delete record')
+    }
   }
 
   if (loading) {
@@ -78,7 +115,7 @@ export default function RecordDetails() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-bold">{record.name}</h1>
-              {record.verified && (
+              {record.verificationStatus === 'verified' && (
                 <Badge variant="verified" className="gap-1">
                   <CheckCircle className="h-3 w-3" />
                   Verified
@@ -89,7 +126,7 @@ export default function RecordDetails() {
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" onClick={handleDownload}>
             <Download className="h-4 w-4 mr-2" />
             Download
           </Button>
@@ -99,7 +136,7 @@ export default function RecordDetails() {
               Share
             </Link>
           </Button>
-          <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
+          <Button variant="outline" size="sm" className="text-destructive hover:text-destructive" onClick={handleDelete}>
             <Trash2 className="h-4 w-4" />
           </Button>
         </div>
@@ -134,7 +171,7 @@ export default function RecordDetails() {
               </div>
             </div>
 
-            {record.verified ? (
+            {record.verificationStatus === 'verified' && record.blockchainHash ? (
               <div className="space-y-4">
                 <div className="p-4 rounded-xl bg-success/10 border border-success/20">
                   <div className="flex items-center gap-2 text-success mb-2">
@@ -155,66 +192,60 @@ export default function RecordDetails() {
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6"
-                        onClick={() => copyToClipboard(record.blockchainHash)}
+                        onClick={() => copyToClipboard(record.blockchainHash!)}
                       >
                         <Copy className="h-3 w-3" />
                       </Button>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                    <span className="text-sm text-muted-foreground">Transaction ID</span>
-                    <div className="flex items-center gap-2">
-                      <code className="text-xs">{truncateHash(record.transactionId, 8, 6)}</code>
-                      <Button variant="ghost" size="icon" className="h-6 w-6">
-                        <ExternalLink className="h-3 w-3" />
-                      </Button>
+                  {record.blockchainTransactionId && (
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                      <span className="text-sm text-muted-foreground">Transaction ID</span>
+                      <div className="flex items-center gap-2">
+                        <code className="text-xs">{truncateHash(record.blockchainTransactionId, 8, 6)}</code>
+                        <a
+                          href={`https://sepolia.etherscan.io/tx/${record.blockchainTransactionId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Button variant="ghost" size="icon" className="h-6 w-6">
+                            <ExternalLink className="h-3 w-3" />
+                          </Button>
+                        </a>
+                      </div>
                     </div>
-                  </div>
-
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                    <span className="text-sm text-muted-foreground">Block Number</span>
-                    <span className="text-sm font-mono">{record.blockNumber.toLocaleString()}</span>
-                  </div>
+                  )}
 
                   <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                     <span className="text-sm text-muted-foreground">Network</span>
-                    <span className="text-sm">{record.network}</span>
+                    <span className="text-sm">Sepolia Testnet</span>
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                    <span className="text-sm text-muted-foreground">Anchored At</span>
-                    <span className="text-sm">{formatDateTime(record.anchoredAt)}</span>
-                  </div>
+                  {record.verifiedAt && (
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                      <span className="text-sm text-muted-foreground">Verified At</span>
+                      <span className="text-sm">{formatDateTime(record.verifiedAt)}</span>
+                    </div>
+                  )}
                 </div>
+              </div>
+            ) : record.verificationStatus === 'pending' ? (
+              <div className="p-4 rounded-xl bg-muted border border-border">
+                <p className="text-muted-foreground">Blockchain verification is in progress...</p>
               </div>
             ) : (
               <div className="p-4 rounded-xl bg-muted border border-border">
                 <p className="text-muted-foreground">This document is not verified on blockchain.</p>
-                <Button className="mt-4">Verify Now</Button>
               </div>
             )}
           </div>
 
-          {/* Access History */}
-          <div className="card-dashboard p-6">
+          {/* Access History - Coming Soon */}
+          {/* <div className="card-dashboard p-6">
             <h2 className="text-lg font-semibold mb-4">Access History</h2>
-            <div className="space-y-4">
-              {record.accessHistory.map((event, index) => (
-                <div key={index} className="flex items-start gap-4">
-                  <div className="w-2 h-2 rounded-full bg-primary mt-2" />
-                  <div className="flex-1">
-                    <p className="font-medium">{event.event}</p>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <span>{formatDateTime(event.timestamp)}</span>
-                      <span>•</span>
-                      <span>{event.by}</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+            <p className="text-muted-foreground">Access history tracking coming soon</p>
+          </div> */}
         </div>
 
         {/* Right Column - Details */}
@@ -228,7 +259,6 @@ export default function RecordDetails() {
                 <div>
                   <p className="text-sm text-muted-foreground">Provider</p>
                   <p className="font-medium">{record.provider}</p>
-                  <p className="text-xs text-muted-foreground">{record.providerAddress}</p>
                 </div>
               </div>
               <Separator />
@@ -236,7 +266,7 @@ export default function RecordDetails() {
                 <Calendar className="h-4 w-4 text-muted-foreground" />
                 <div>
                   <p className="text-sm text-muted-foreground">Document Date</p>
-                  <p className="font-medium">{formatDate(record.date)}</p>
+                  <p className="font-medium">{formatDate(record.recordDate)}</p>
                 </div>
               </div>
               <Separator />
@@ -244,7 +274,7 @@ export default function RecordDetails() {
                 <Clock className="h-4 w-4 text-muted-foreground" />
                 <div>
                   <p className="text-sm text-muted-foreground">Uploaded</p>
-                  <p className="font-medium">{formatDateTime(record.uploadedAt)}</p>
+                  <p className="font-medium">{formatDateTime(record.createdAt)}</p>
                 </div>
               </div>
               <Separator />
@@ -252,27 +282,31 @@ export default function RecordDetails() {
                 <FileText className="h-4 w-4 text-muted-foreground" />
                 <div>
                   <p className="text-sm text-muted-foreground">File Details</p>
-                  <p className="font-medium">{record.fileType} • {record.fileSize}</p>
+                  <p className="font-medium">{record.fileType} • {formatFileSize(record.fileSize)}</p>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Description */}
-          <div className="card-dashboard p-6">
-            <h2 className="text-lg font-semibold mb-2">Description</h2>
-            <p className="text-muted-foreground">{record.description}</p>
-          </div>
+          {record.description && (
+            <div className="card-dashboard p-6">
+              <h2 className="text-lg font-semibold mb-2">Description</h2>
+              <p className="text-muted-foreground">{record.description}</p>
+            </div>
+          )}
 
           {/* Tags */}
-          <div className="card-dashboard p-6">
-            <h2 className="text-lg font-semibold mb-3">Tags</h2>
-            <div className="flex flex-wrap gap-2">
-              {record.tags.map((tag) => (
-                <Badge key={tag} variant="secondary">#{tag}</Badge>
-              ))}
+          {record.tags && record.tags.length > 0 && (
+            <div className="card-dashboard p-6">
+              <h2 className="text-lg font-semibold mb-3">Tags</h2>
+              <div className="flex flex-wrap gap-2">
+                {record.tags.map((tag) => (
+                  <Badge key={tag} variant="secondary">#{tag}</Badge>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

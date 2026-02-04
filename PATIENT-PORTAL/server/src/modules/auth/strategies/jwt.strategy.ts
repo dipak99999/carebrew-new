@@ -2,11 +2,18 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import * as mysql from 'mysql2/promise';
+import { User, UserStatus } from '../../users/entities/user.entity';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(private readonly configService: ConfigService) {
+  constructor(
+    private readonly configService: ConfigService,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
+  ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
@@ -32,15 +39,36 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
       const users = rows as any[];
       if (!users || users.length === 0) {
-        throw new UnauthorizedException('Patient not found');
+        throw new UnauthorizedException('User not found');
       }
 
-      const patient = users[0];
+      const masterUser = users[0];
 
-      if (patient.status !== 'active') {
+      if (masterUser.status !== 'active') {
         throw new UnauthorizedException(
           'Account is suspended or inactive. Please contact support.',
         );
+      }
+
+      // Ensure user exists in local database for foreign key relationships
+      let localUser = await this.userRepository.findOne({
+        where: { id: masterUser.id },
+      });
+
+      if (!localUser) {
+        // Create user in local database if doesn't exist
+        localUser = this.userRepository.create({
+          id: masterUser.id,
+          email: masterUser.email,
+          firstName: masterUser.firstName,
+          lastName: masterUser.lastName,
+          phone: masterUser.phone,
+          avatar: masterUser.avatar,
+          password: masterUser.password || '', // Dummy password, actual auth is in super admin
+          status: UserStatus.ACTIVE,
+          emailVerified: true,
+        });
+        await this.userRepository.save(localUser);
       }
 
       // Return user data for use in controllers

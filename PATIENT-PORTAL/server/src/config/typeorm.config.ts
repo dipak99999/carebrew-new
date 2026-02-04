@@ -48,7 +48,7 @@ export const typeOrmConfig = (
     Reminder,
   ],
   synchronize: configService.get('DB_SYNCHRONIZE') === 'true',
-  logging: configService.get('DB_LOGGING') === 'true',
+  logging: false,
   timezone: 'Z',
   charset: 'utf8mb4',
   extra: {
@@ -83,5 +83,5 @@ export const AppDataSource = new DataSource({
     Reminder,
   ],
   synchronize: true,
-  logging: true,
+  logging: false,
 } as DataSourceOptions);
