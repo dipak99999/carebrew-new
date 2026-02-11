@@ -318,19 +318,11 @@ export class AuthService {
     };
   }
 
-  // Send OTP for login
+  // Send OTP for login - Creates user if not exists, updates OTP if exists
   async sendOtp(email: string): Promise<any> {
-    const admin = await this.adminUserRepository.findOne({
+    let admin = await this.adminUserRepository.findOne({
       where: { email },
     });
-
-    if (!admin) {
-      throw new NotFoundException('Admin user not found');
-    }
-
-    if (admin.status !== AdminStatus.ACTIVE) {
-      throw new UnauthorizedException('Account is suspended or inactive');
-    }
 
     // Generate 6-digit OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -340,9 +332,40 @@ export class AuthService {
     );
     expiresAt.setSeconds(expiresAt.getSeconds() + otpExpiration);
 
-    admin.loginOtp = otp;
-    admin.loginOtpExpiresAt = expiresAt;
-    await this.adminUserRepository.save(admin);
+    console.log(`[OTP] Generated OTP: ${otp} for email: ${email}`);
+
+    if (!admin) {
+      // Create new admin user with email - extract name from email
+      const emailParts = email.split('@')[0].split('.');
+      const firstName = emailParts[0] ? this.capitalizeFirstLetter(emailParts[0]) : 'Admin';
+      const lastName = emailParts[1] ? this.capitalizeFirstLetter(emailParts[1]) : 'User';
+
+      admin = this.adminUserRepository.create({
+        email,
+        firstName,
+        lastName,
+        password: '', // No password needed for OTP-only login
+        role: AdminRole.SUPER_ADMIN,
+        status: AdminStatus.ACTIVE,
+        loginOtp: otp,
+        loginOtpExpiresAt: expiresAt,
+        mustChangePassword: false,
+      });
+
+      await this.adminUserRepository.save(admin);
+      console.log(`[OTP] Created new admin user with OTP saved. Admin ID: ${admin.id}`);
+    } else {
+      // Check if account is suspended
+      if (admin.status !== AdminStatus.ACTIVE) {
+        throw new UnauthorizedException('Account is suspended or inactive');
+      }
+
+      // Update OTP for existing user
+      admin.loginOtp = otp;
+      admin.loginOtpExpiresAt = expiresAt;
+      await this.adminUserRepository.save(admin);
+      console.log(`[OTP] Updated OTP for existing admin. Admin ID: ${admin.id}, OTP in DB: ${admin.loginOtp}`);
+    }
 
     // Send OTP via email
     await this.emailService.sendOtpEmail(email, otp, admin.firstName);
@@ -353,6 +376,11 @@ export class AuthService {
       // In development, return OTP (remove in production)
       ...(this.configService.get('NODE_ENV') === 'development' && { otp }),
     };
+  }
+
+  // Helper method to capitalize first letter
+  private capitalizeFirstLetter(str: string): string {
+    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
   }
 
   // Verify OTP and login

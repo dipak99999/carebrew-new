@@ -151,34 +151,34 @@ export function Register() {
     { icon: Building2, name: 'Hospital Portal', color: 'text-emerald-400' },
     { icon: FileText, name: 'Insurance Portal', color: 'text-purple-400' },
     { icon: Database, name: 'Hospital Admin', color: 'text-cyan-400' },
-    { icon: Settings, name: 'System Config', color: 'text-orange-400' },
+    { icon: Settings, name: 'System Config', color: 'text-teal-400' },
   ];
 
   return (
     <div className="flex min-h-screen">
       {/* Left Side - Branding */}
-      <div className="hidden lg:flex lg:w-[55%] bg-gradient-to-br from-[#1a1510] via-[#251c14] to-[#1a1510] p-12 flex-col justify-between relative overflow-hidden">
+      <div className="hidden lg:flex lg:w-[55%] bg-gradient-to-br from-[#0a1a0f] via-[#0f2518] to-[#0a1a0f] p-12 flex-col justify-between relative overflow-hidden">
         {/* Background Pattern */}
         <div className="absolute inset-0 opacity-5">
           <div className="absolute inset-0" style={{
-            backgroundImage: `radial-gradient(circle at 2px 2px, rgba(251, 191, 36, 0.3) 1px, transparent 0)`,
+            backgroundImage: `radial-gradient(circle at 2px 2px, rgba(34, 197, 94, 0.3) 1px, transparent 0)`,
             backgroundSize: '40px 40px'
           }} />
         </div>
 
         {/* Floating Elements */}
-        <div className="absolute top-20 right-20 w-72 h-72 bg-amber-500/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-40 left-10 w-96 h-96 bg-orange-500/10 rounded-full blur-3xl" />
+        <div className="absolute top-20 right-20 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-40 left-10 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl" />
 
         <div className="relative z-10">
           {/* Logo */}
           <div className="flex items-center gap-3 mb-16">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg shadow-amber-500/20">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
               <Crown className="w-7 h-7 text-white" />
             </div>
             <div>
               <span className="text-2xl font-bold text-white">CareBrew</span>
-              <span className="text-amber-400 text-sm block -mt-1">Super Admin</span>
+              <span className="text-emerald-400 text-sm block -mt-1">Super Admin</span>
             </div>
           </div>
 
@@ -186,7 +186,7 @@ export function Register() {
           <div className="space-y-6 mb-12">
             <h1 className="text-5xl font-bold text-white leading-tight">
               Join the Admin
-              <span className="text-amber-400 block">Control Team</span>
+              <span className="text-emerald-400 block">Control Team</span>
             </h1>
             <p className="text-gray-400 text-lg max-w-md">
               Request administrative access to manage the CareBrew healthcare platform ecosystem.
@@ -196,8 +196,8 @@ export function Register() {
           {/* Stats */}
           <div className="grid grid-cols-3 gap-6 mb-12">
             {stats.map((stat, index) => (
-              <div key={index} className="bg-[#2a2118]/50 backdrop-blur-sm rounded-xl p-4 border border-amber-900/30">
-                <stat.icon className="w-5 h-5 text-amber-400 mb-2" />
+              <div key={index} className="bg-[#122a1a]/50 backdrop-blur-sm rounded-xl p-4 border border-emerald-900/30">
+                <stat.icon className="w-5 h-5 text-emerald-400 mb-2" />
                 <div className="text-2xl font-bold text-white">{stat.value}</div>
                 <div className="text-gray-500 text-sm">{stat.label}</div>
               </div>
@@ -217,7 +217,7 @@ export function Register() {
                 'Audit Log Access',
               ].map((benefit, index) => (
                 <div key={index} className="flex items-center gap-2 text-gray-400 text-sm">
-                  <CheckCircle2 className="w-4 h-4 text-amber-400 flex-shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
                   {benefit}
                 </div>
               ))}
@@ -230,7 +230,7 @@ export function Register() {
           <p className="text-gray-500 text-sm mb-4">Platforms You'll Manage</p>
           <div className="grid grid-cols-6 gap-3">
             {portals.map((portal, index) => (
-              <div key={index} className="bg-[#2a2118]/50 backdrop-blur-sm rounded-xl p-3 border border-amber-900/30 flex flex-col items-center gap-2 hover:border-amber-500/50 transition-colors cursor-pointer group">
+              <div key={index} className="bg-[#122a1a]/50 backdrop-blur-sm rounded-xl p-3 border border-emerald-900/30 flex flex-col items-center gap-2 hover:border-emerald-500/50 transition-colors cursor-pointer group">
                 <portal.icon className={`w-5 h-5 ${portal.color} group-hover:scale-110 transition-transform`} />
                 <span className="text-gray-400 text-[10px] text-center leading-tight">{portal.name}</span>
               </div>
@@ -240,11 +240,11 @@ export function Register() {
       </div>
 
       {/* Right Side - Register Form */}
-      <div className="w-full lg:w-[45%] flex items-center justify-center p-8 bg-[#0F1410]">
+      <div className="w-full lg:w-[45%] flex items-center justify-center p-8 bg-[#0a1a0f]">
         <div className="w-full max-w-md">
           {/* Mobile Logo */}
           <div className="lg:hidden flex items-center gap-3 mb-8 justify-center">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center">
               <Crown className="w-6 h-6 text-white" />
             </div>
             <span className="text-xl font-bold text-white">CareBrew Admin</span>
@@ -263,14 +263,14 @@ export function Register() {
                 <div key={s} className="flex items-center gap-3">
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center font-medium transition-all ${
                     step >= s
-                      ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white'
-                      : 'bg-[#192A23] text-gray-500 border border-[#2a3f35]'
+                      ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white'
+                      : 'bg-[#122a1a] text-gray-500 border border-[#1e3d2a]'
                   }`}>
                     {step > s ? <Check className="w-5 h-5" /> : s}
                   </div>
                   {s < 2 && (
                     <div className={`w-16 h-1 rounded-full transition-all ${
-                      step > s ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-[#2a3f35]'
+                      step > s ? 'bg-gradient-to-r from-emerald-500 to-teal-500' : 'bg-[#1e3d2a]'
                     }`} />
                   )}
                 </div>
@@ -280,8 +280,8 @@ export function Register() {
 
           {/* Step Labels */}
           <div className="flex justify-between mb-8 px-2">
-            <span className={`text-sm ${step === 1 ? 'text-amber-400' : 'text-gray-500'}`}>Personal Info</span>
-            <span className={`text-sm ${step === 2 ? 'text-amber-400' : 'text-gray-500'}`}>Security</span>
+            <span className={`text-sm ${step === 1 ? 'text-emerald-400' : 'text-gray-500'}`}>Personal Info</span>
+            <span className={`text-sm ${step === 2 ? 'text-emerald-400' : 'text-gray-500'}`}>Security</span>
           </div>
 
           {/* Step 1: Personal Information */}
@@ -290,7 +290,7 @@ export function Register() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-2">
-                    First Name <span className="text-amber-400">*</span>
+                    First Name <span className="text-emerald-400">*</span>
                   </label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
@@ -298,7 +298,7 @@ export function Register() {
                       type="text"
                       value={formData.firstName}
                       onChange={(e) => updateFormData('firstName', e.target.value)}
-                      className="w-full bg-[#192A23] border border-[#2a3f35] rounded-xl py-3 pl-11 pr-4 text-white placeholder-gray-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+                      className="w-full bg-[#122a1a] border border-[#1e3d2a] rounded-xl py-3 pl-11 pr-4 text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors"
                       placeholder="John"
                       required
                     />
@@ -306,7 +306,7 @@ export function Register() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-2">
-                    Last Name <span className="text-amber-400">*</span>
+                    Last Name <span className="text-emerald-400">*</span>
                   </label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
@@ -314,7 +314,7 @@ export function Register() {
                       type="text"
                       value={formData.lastName}
                       onChange={(e) => updateFormData('lastName', e.target.value)}
-                      className="w-full bg-[#192A23] border border-[#2a3f35] rounded-xl py-3 pl-11 pr-4 text-white placeholder-gray-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+                      className="w-full bg-[#122a1a] border border-[#1e3d2a] rounded-xl py-3 pl-11 pr-4 text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors"
                       placeholder="Doe"
                       required
                     />
@@ -324,7 +324,7 @@ export function Register() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Email Address <span className="text-amber-400">*</span>
+                  Email Address <span className="text-emerald-400">*</span>
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
@@ -332,7 +332,7 @@ export function Register() {
                     type="email"
                     value={formData.email}
                     onChange={(e) => updateFormData('email', e.target.value)}
-                    className="w-full bg-[#192A23] border border-[#2a3f35] rounded-xl py-3 pl-11 pr-4 text-white placeholder-gray-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+                    className="w-full bg-[#122a1a] border border-[#1e3d2a] rounded-xl py-3 pl-11 pr-4 text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors"
                     placeholder="admin@company.com"
                     required
                   />
@@ -349,7 +349,7 @@ export function Register() {
                     type="tel"
                     value={formData.phone}
                     onChange={(e) => updateFormData('phone', e.target.value)}
-                    className="w-full bg-[#192A23] border border-[#2a3f35] rounded-xl py-3 pl-11 pr-4 text-white placeholder-gray-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+                    className="w-full bg-[#122a1a] border border-[#1e3d2a] rounded-xl py-3 pl-11 pr-4 text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors"
                     placeholder="+1 (555) 000-0000"
                   />
                 </div>
@@ -357,7 +357,7 @@ export function Register() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-3">
-                  Admin Role <span className="text-amber-400">*</span>
+                  Admin Role <span className="text-emerald-400">*</span>
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   {adminRoles.map((role) => (
@@ -367,11 +367,11 @@ export function Register() {
                       onClick={() => updateFormData('role', role.id)}
                       className={`p-4 rounded-xl border text-left transition-all ${
                         formData.role === role.id
-                          ? 'bg-amber-500/10 border-amber-500 ring-1 ring-amber-500'
-                          : 'bg-[#192A23] border-[#2a3f35] hover:border-amber-500/50'
+                          ? 'bg-emerald-500/10 border-emerald-500 ring-1 ring-emerald-500'
+                          : 'bg-[#122a1a] border-[#1e3d2a] hover:border-emerald-500/50'
                       }`}
                     >
-                      <role.icon className={`w-5 h-5 mb-2 ${formData.role === role.id ? 'text-amber-400' : 'text-gray-500'}`} />
+                      <role.icon className={`w-5 h-5 mb-2 ${formData.role === role.id ? 'text-emerald-400' : 'text-gray-500'}`} />
                       <h4 className={`font-medium text-sm ${formData.role === role.id ? 'text-white' : 'text-gray-300'}`}>
                         {role.name}
                       </h4>
@@ -384,7 +384,7 @@ export function Register() {
               <Button
                 type="button"
                 onClick={handleNext}
-                className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white py-3 rounded-xl font-medium transition-all shadow-lg shadow-amber-500/20"
+                className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white py-3 rounded-xl font-medium transition-all shadow-lg shadow-emerald-500/20"
               >
                 <span className="flex items-center justify-center gap-2">
                   Continue to Security
@@ -399,7 +399,7 @@ export function Register() {
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Password <span className="text-amber-400">*</span>
+                  Password <span className="text-emerald-400">*</span>
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
@@ -407,7 +407,7 @@ export function Register() {
                     type={showPassword ? 'text' : 'password'}
                     value={formData.password}
                     onChange={(e) => updateFormData('password', e.target.value)}
-                    className="w-full bg-[#192A23] border border-[#2a3f35] rounded-xl py-3 pl-11 pr-12 text-white placeholder-gray-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+                    className="w-full bg-[#122a1a] border border-[#1e3d2a] rounded-xl py-3 pl-11 pr-12 text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors"
                     placeholder="Create a strong password"
                     required
                   />
@@ -423,7 +423,7 @@ export function Register() {
 
               {/* Password Requirements */}
               {formData.password && (
-                <div className="bg-[#192A23] rounded-xl p-4 border border-[#2a3f35]">
+                <div className="bg-[#122a1a] rounded-xl p-4 border border-[#1e3d2a]">
                   <p className="text-sm text-gray-400 mb-3">Password Requirements</p>
                   <div className="grid grid-cols-2 gap-2">
                     {passwordRequirements.map((req, index) => (
@@ -444,7 +444,7 @@ export function Register() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Confirm Password <span className="text-amber-400">*</span>
+                  Confirm Password <span className="text-emerald-400">*</span>
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
@@ -452,7 +452,7 @@ export function Register() {
                     type={showConfirmPassword ? 'text' : 'password'}
                     value={formData.confirmPassword}
                     onChange={(e) => updateFormData('confirmPassword', e.target.value)}
-                    className="w-full bg-[#192A23] border border-[#2a3f35] rounded-xl py-3 pl-11 pr-12 text-white placeholder-gray-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors"
+                    className="w-full bg-[#122a1a] border border-[#1e3d2a] rounded-xl py-3 pl-11 pr-12 text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors"
                     placeholder="Confirm your password"
                     required
                   />
@@ -484,13 +484,13 @@ export function Register() {
                   type="checkbox"
                   id="terms"
                   required
-                  className="w-4 h-4 mt-0.5 rounded border-gray-600 bg-[#192A23] text-amber-500 focus:ring-amber-500 focus:ring-offset-0"
+                  className="w-4 h-4 mt-0.5 rounded border-gray-600 bg-[#122a1a] text-emerald-500 focus:ring-emerald-500 focus:ring-offset-0"
                 />
                 <label htmlFor="terms" className="text-sm text-gray-400">
                   I agree to the{' '}
-                  <Link to="/terms" className="text-amber-400 hover:text-amber-300">Terms of Service</Link>
+                  <Link to="/terms" className="text-emerald-400 hover:text-emerald-300">Terms of Service</Link>
                   {' '}and{' '}
-                  <Link to="/privacy" className="text-amber-400 hover:text-amber-300">Privacy Policy</Link>
+                  <Link to="/privacy" className="text-emerald-400 hover:text-emerald-300">Privacy Policy</Link>
                   , and understand my access will be reviewed by the security team.
                 </label>
               </div>
@@ -500,7 +500,7 @@ export function Register() {
                 <Button
                   type="button"
                   onClick={handleBack}
-                  className="flex-1 bg-[#192A23] hover:bg-[#243830] text-white py-3 rounded-xl font-medium transition-all border border-[#2a3f35]"
+                  className="flex-1 bg-[#122a1a] hover:bg-[#1a3d28] text-white py-3 rounded-xl font-medium transition-all border border-[#1e3d2a]"
                 >
                   <span className="flex items-center justify-center gap-2">
                     <ArrowLeft className="w-5 h-5" />
@@ -510,7 +510,7 @@ export function Register() {
                 <Button
                   type="submit"
                   disabled={isLoading}
-                  className="flex-1 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white py-3 rounded-xl font-medium transition-all shadow-lg shadow-amber-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white py-3 rounded-xl font-medium transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoading ? (
                     <span className="flex items-center justify-center gap-2">
@@ -532,18 +532,18 @@ export function Register() {
           <div className="mt-8 text-center">
             <p className="text-gray-400">
               Already have admin access?{' '}
-              <Link to="/login" className="text-amber-400 hover:text-amber-300 font-medium transition-colors">
+              <Link to="/login" className="text-emerald-400 hover:text-emerald-300 font-medium transition-colors">
                 Sign In
               </Link>
             </p>
           </div>
 
           {/* Security Notice */}
-          <div className="mt-8 p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl">
+          <div className="mt-8 p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
             <div className="flex items-start gap-3">
-              <Shield className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+              <Shield className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
               <div>
-                <p className="text-amber-400 text-sm font-medium">Access Review Required</p>
+                <p className="text-emerald-400 text-sm font-medium">Access Review Required</p>
                 <p className="text-gray-400 text-xs mt-1">
                   Your admin access request will be reviewed by the security team before approval.
                 </p>

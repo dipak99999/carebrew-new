@@ -20,7 +20,7 @@ export class AdminUser extends BaseEntity {
   @Column({ unique: true, length: 255 })
   email: string;
 
-  @Column({ type: 'text' })
+  @Column({ type: 'text', nullable: true })
   @Exclude()
   password: string;
 

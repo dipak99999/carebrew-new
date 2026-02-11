@@ -8,13 +8,13 @@ export const authService = {
   },
 
   async sendOTP(email: string): Promise<{ message: string; otp?: string }> {
-    const response = await apiClient.post<{ message: string; otp?: string }>('/auth/send-otp', { email });
-    return response.data;
+    const response = await apiClient.post<{ success: boolean; data: { message: string; otp?: string } }>('/auth/otp/send', { email });
+    return response.data.data;
   },
 
   async verifyOTP(email: string, otp: string): Promise<AuthResponse> {
-    const response = await apiClient.post<AuthResponse>('/auth/verify-otp', { email, otp });
-    return response.data;
+    const response = await apiClient.post<{ success: boolean; data: AuthResponse }>('/auth/otp/verify', { email, otp });
+    return response.data.data;
   },
 
   async register(data: {
@@ -37,8 +37,8 @@ export const authService = {
   },
 
   async getCurrentUser(): Promise<AdminUser> {
-    const response = await apiClient.get<AdminUser>('/auth/me');
-    return response.data;
+    const response = await apiClient.get<{ success: boolean; data: AdminUser }>('/auth/me');
+    return response.data.data;
   },
 
   async refreshToken(refreshToken: string): Promise<{ accessToken: string }> {
@@ -52,12 +52,23 @@ export const authService = {
   },
 
   setUser(user: AdminUser): void {
-    localStorage.setItem('user', JSON.stringify(user));
+    if (user) {
+      localStorage.setItem('user', JSON.stringify(user));
+    }
   },
 
   getStoredUser(): AdminUser | null {
-    const userStr = localStorage.getItem('user');
-    return userStr ? JSON.parse(userStr) : null;
+    try {
+      const userStr = localStorage.getItem('user');
+      if (!userStr || userStr === 'undefined') {
+        return null;
+      }
+      return JSON.parse(userStr);
+    } catch (error) {
+      console.error('Error parsing stored user:', error);
+      localStorage.removeItem('user');
+      return null;
+    }
   },
 
   clearAuth(): void {

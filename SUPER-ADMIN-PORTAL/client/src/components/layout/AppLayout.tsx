@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Outlet, Link, useNavigate } from 'react-router-dom';
+import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import {
   LayoutDashboard,
   Users,
@@ -12,6 +13,9 @@ import {
   LogOut,
   Menu,
   X,
+  Settings2,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -22,13 +26,16 @@ const navigation = [
   { name: 'Treatments', href: '/treatments', icon: Stethoscope },
   { name: 'Content', href: '/content', icon: FileText },
   { name: 'Analytics', href: '/analytics', icon: BarChart3 },
+  { name: 'Management', href: '/management', icon: Settings2 },
   { name: 'Settings', href: '/settings', icon: Settings },
 ];
 
 export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, logout } = useAdminAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogout = async () => {
     try {
@@ -40,12 +47,12 @@ export function AppLayout() {
     }
   };
 
-  const sidebarClasses = `fixed inset-y-0 left-0 z-50 w-64 transform bg-gray-900 transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
+  const sidebarClasses = `fixed inset-y-0 left-0 z-50 w-64 transform bg-[#0a1a0f] transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
     sidebarOpen ? 'translate-x-0' : '-translate-x-full'
   }`;
 
   return (
-    <div className="flex h-screen bg-gray-100">
+    <div className="flex h-screen bg-gray-100 dark:bg-[#0a1a0f]">
       <div className={sidebarClasses}>
         <div className="flex h-full flex-col">
           <div className="flex h-16 items-center justify-between px-4">
@@ -63,7 +70,11 @@ export function AppLayout() {
               <Link
                 key={item.name}
                 to={item.href}
-                className="group flex items-center rounded-md px-2 py-2 text-sm font-medium text-gray-300 hover:bg-gray-800 hover:text-white"
+                className={`group flex items-center rounded-md px-2 py-2 text-sm font-medium transition-colors ${
+                  location.pathname.startsWith(item.href)
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-gray-300 hover:bg-[#122a1a] hover:text-white'
+                }`}
                 onClick={() => setSidebarOpen(false)}
               >
                 <item.icon className="mr-3 h-5 w-5" />
@@ -72,10 +83,37 @@ export function AppLayout() {
             ))}
           </nav>
 
-          <div className="border-t border-gray-800 p-4">
+          {/* Theme Toggle */}
+          <div className="px-4 py-3 border-t border-emerald-900/50">
+            <button
+              onClick={toggleTheme}
+              className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-[#122a1a] hover:bg-emerald-900/50 transition-colors"
+            >
+              <span className="text-sm text-gray-300">
+                {theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
+              </span>
+              <div className="relative w-12 h-6 rounded-full bg-[#0f2518] transition-colors">
+                <div
+                  className={`absolute top-1 w-4 h-4 rounded-full transition-all duration-300 flex items-center justify-center ${
+                    theme === 'dark'
+                      ? 'left-7 bg-emerald-500'
+                      : 'left-1 bg-yellow-400'
+                  }`}
+                >
+                  {theme === 'dark' ? (
+                    <Moon className="w-2.5 h-2.5 text-white" />
+                  ) : (
+                    <Sun className="w-2.5 h-2.5 text-yellow-900" />
+                  )}
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <div className="border-t border-emerald-900/50 p-4">
             <div className="flex items-center">
               <div className="flex-shrink-0">
-                <div className="h-10 w-10 rounded-full bg-gray-700 flex items-center justify-center text-white font-semibold">
+                <div className="h-10 w-10 rounded-full bg-emerald-600 flex items-center justify-center text-white font-semibold">
                   {user?.firstName?.[0]}{user?.lastName?.[0]}
                 </div>
               </div>
@@ -105,23 +143,34 @@ export function AppLayout() {
       )}
 
       <div className="flex flex-1 flex-col overflow-hidden">
-        <header className="bg-white shadow-sm">
+        <header className="bg-white dark:bg-[#0f2518] shadow-sm dark:shadow-emerald-900/20">
           <div className="flex h-16 items-center justify-between px-4">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="text-gray-500 hover:text-gray-700 lg:hidden"
+              className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 lg:hidden"
             >
               <Menu className="h-6 w-6" />
             </button>
             <div className="flex-1 lg:ml-0">
-              <h2 className="text-xl font-semibold text-gray-900">
+              <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
                 {navigation.find((item) => location.pathname.startsWith(item.href))?.name || 'Dashboard'}
               </h2>
             </div>
+            {/* Header Theme Toggle for Mobile */}
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-lg bg-gray-100 dark:bg-emerald-900/30 hover:bg-gray-200 dark:hover:bg-emerald-900/50 transition-colors lg:hidden"
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-5 h-5 text-yellow-500" />
+              ) : (
+                <Moon className="w-5 h-5 text-gray-600" />
+              )}
+            </button>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-6 bg-gray-100 dark:bg-[#0a1a0f]">
           <Outlet />
         </main>
       </div>
