@@ -172,6 +172,7 @@ export class MenusService {
   }
 
   // Add or update a menu item in the structure (supports deep nesting)
+  // Path is saved directly in menu_structure JSON along with label, icon, features
   async addMenuItem(
     portal: string,
     itemKey: string,
@@ -181,49 +182,36 @@ export class MenusService {
     const menuWithPaths = await this.findByPortal(portal);
     const structure = menuWithPaths.menu_structure || {};
 
-    // Extract path from itemData and store separately
-    const { path, ...menuItemWithoutPath } = itemData;
+    // Keep path in the menu item (save in menu_structure JSON)
+    const menuItemToSave: MenuItemNode = {
+      label: itemData.label,
+      icon: itemData.icon,
+      path: itemData.path, // Save path directly in menu_structure
+      features: itemData.features,
+      children: itemData.children,
+    };
 
-    // Build the path key (e.g., "parent.child.grandchild" for nested items)
-    const pathKey = parentKey ? `${parentKey}.${itemKey}` : itemKey;
-
-    // Store path in separate menu_paths table if provided
-    if (path) {
-      // Check if path already exists for this menu key
-      const existingPath = await this.menuPathRepository.findOne({
-        where: { menuId: menuWithPaths.id, menuKey: pathKey },
-      });
-
-      if (existingPath) {
-        // Update existing path
-        existingPath.path = path;
-        await this.menuPathRepository.save(existingPath);
-      } else {
-        // Create new path record
-        const newPath = this.menuPathRepository.create({
-          menuId: menuWithPaths.id,
-          menuKey: pathKey,
-          path: path,
-        });
-        await this.menuPathRepository.save(newPath);
-      }
-    }
+    // Clean up undefined values
+    if (!menuItemToSave.icon) delete menuItemToSave.icon;
+    if (!menuItemToSave.path) delete menuItemToSave.path;
+    if (!menuItemToSave.features || menuItemToSave.features.length === 0) delete menuItemToSave.features;
+    if (!menuItemToSave.children || Object.keys(menuItemToSave.children).length === 0) delete menuItemToSave.children;
 
     if (parentKey) {
       // Check if it's a deep nested path (contains dots)
       if (parentKey.includes('.')) {
         // Deep nested - use helper to set the item
-        this.setNestedItem(structure, parentKey, itemKey, menuItemWithoutPath);
+        this.setNestedItem(structure, parentKey, itemKey, menuItemToSave);
       } else {
         // First level child - add directly to parent's children
         if (structure[parentKey]) {
           structure[parentKey].children = structure[parentKey].children || {};
-          structure[parentKey].children[itemKey] = menuItemWithoutPath;
+          structure[parentKey].children[itemKey] = menuItemToSave;
         }
       }
     } else {
       // Add at root level
-      structure[itemKey] = menuItemWithoutPath;
+      structure[itemKey] = menuItemToSave;
     }
 
     // Update menu structure

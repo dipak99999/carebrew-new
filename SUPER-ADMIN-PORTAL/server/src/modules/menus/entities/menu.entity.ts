@@ -2,10 +2,11 @@ import { Entity, Column, Index, OneToMany } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { MenuPath } from './menu-path.entity';
 
-// Interface for menu item with nested children structure (path stored separately in menu_paths table)
+// Interface for menu item with nested children structure (path stored in menu_structure JSON)
 export interface MenuItemNode {
   label: string;
   icon?: string;
+  path?: string; // Path stored directly in menu_structure JSON
   features?: string[];
   children?: { [key: string]: MenuItemNode };
 }

@@ -11,14 +11,13 @@ import {
   Grid3X3,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { menusService, PortalMenu, MenuStructure, MenuItemNode, MenuPaths } from '@/services/menus.service';
+import { menusService, PortalMenu, MenuStructure, MenuItemNode } from '@/services/menus.service';
 
 export function Management() {
   const [portals, setPortals] = useState<string[]>([]);
   const [selectedPortal, setSelectedPortal] = useState<string>('');
   const [portalData, setPortalData] = useState<PortalMenu | null>(null);
   const [menuStructure, setMenuStructure] = useState<MenuStructure>({});
-  const [menuPaths, setMenuPaths] = useState<MenuPaths>({});
   const [isLoading, setIsLoading] = useState(true);
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
 
@@ -55,7 +54,6 @@ export function Management() {
     } else {
       setPortalData(null);
       setMenuStructure({});
-      setMenuPaths({});
     }
   }, [selectedPortal]);
 
@@ -79,11 +77,9 @@ export function Management() {
       const data = await menusService.getByPortal(portal);
       setPortalData(data);
       setMenuStructure(data.menu_structure || {});
-      setMenuPaths(data.paths || {});
     } catch (error) {
       console.error('Failed to fetch portal data:', error);
       setMenuStructure({});
-      setMenuPaths({});
     } finally {
       setIsLoading(false);
     }
@@ -105,10 +101,9 @@ export function Management() {
   };
 
   const openEditModal = (key: string, item: MenuItemNode, parentKey?: string) => {
-    const fullKey = parentKey ? `${parentKey}.${key}` : key;
     setFormData({
       label: item.label,
-      path: menuPaths[fullKey] || '',
+      path: item.path || '', // Path is now directly in the menu item
       icon: item.icon || '',
       parentKey: parentKey || '',
     });
@@ -188,8 +183,8 @@ export function Management() {
       // Get the current menu item using the nested helper
       const item = getNestedItem(fullKey) || { label: '' };
 
-      // Get the path
-      const path = menuPaths[fullKey] || '';
+      // Get the path from the item directly (path is now in menu_structure)
+      const path = item.path || '';
 
       // Save with updated features
       const menuItemToSave: MenuItemNode = {
@@ -300,11 +295,6 @@ export function Management() {
     setExpandedItems(newExpanded);
   };
 
-  const getPath = (itemKey: string, parentKey?: string): string => {
-    const pathKey = parentKey ? `${parentKey}.${itemKey}` : itemKey;
-    return menuPaths[pathKey] || '';
-  };
-
   // Helper to get nested item by dot-notation path
   const getNestedItem = (path: string): MenuItemNode | undefined => {
     const keys = path.split('.');
@@ -352,7 +342,7 @@ export function Management() {
   const renderChildren = (children: { [key: string]: MenuItemNode }, parentKey: string, depth: number = 1) => {
     return Object.entries(children).map(([key, child]) => {
       const fullKey = `${parentKey}.${key}`;
-      const childPath = getPath(key, parentKey);
+      const childPath = child.path || ''; // Path is now directly in menu_structure
       const hasChildren = child.children && Object.keys(child.children).length > 0;
       const childCount = hasChildren ? Object.keys(child.children!).length : 0;
       const featureCount = child.features?.length || 0;
@@ -560,7 +550,7 @@ export function Management() {
               ) : (
                 <div className="space-y-1">
                   {Object.entries(menuStructure).map(([key, item]) => {
-                    const itemPath = getPath(key);
+                    const itemPath = item.path || ''; // Path is now directly in menu_structure
                     const hasChildren = item.children && Object.keys(item.children).length > 0;
                     const childCount = hasChildren ? Object.keys(item.children!).length : 0;
                     const featureCount = item.features?.length || 0;
