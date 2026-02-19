@@ -6,17 +6,8 @@ interface AdminAuthContextType {
   user: AdminUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
   sendOtp: (email: string) => Promise<{ message: string; otp?: string }>;
   verifyOtp: (email: string, otp: string) => Promise<void>;
-  register: (data: {
-    email: string;
-    password: string;
-    firstName: string;
-    lastName: string;
-    phone?: string;
-    role?: string;
-  }) => Promise<void>;
   logout: () => Promise<void>;
   hasRole: (roles: AdminRole[]) => boolean;
 }
@@ -47,36 +38,25 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     initAuth();
   }, []);
 
-  const login = async (email: string, password: string) => {
-    const response = await authService.login({ email, password });
-    authService.setTokens(response.accessToken, response.refreshToken);
-    authService.setUser(response.user);
-    setUser(response.user);
-  };
-
   const sendOtp = async (email: string): Promise<{ message: string; otp?: string }> => {
     return await authService.sendOTP(email);
   };
 
   const verifyOtp = async (email: string, otp: string) => {
     const response = await authService.verifyOTP(email, otp);
-    authService.setTokens(response.accessToken, response.refreshToken);
-    authService.setUser(response.user);
-    setUser(response.user);
-  };
+    console.log('OTP verify response:', response);
 
-  const register = async (data: {
-    email: string;
-    password: string;
-    firstName: string;
-    lastName: string;
-    phone?: string;
-    role?: string;
-  }) => {
-    const response = await authService.register(data);
-    authService.setTokens(response.accessToken, response.refreshToken);
-    authService.setUser(response.user);
-    setUser(response.user);
+    if (response.accessToken && response.refreshToken) {
+      authService.setTokens(response.accessToken, response.refreshToken);
+    }
+
+    if (response.admin) {
+      authService.setUser(response.admin);
+      setUser(response.admin);
+    } else {
+      console.error('No admin data in response:', response);
+      throw new Error('Invalid response from server');
+    }
   };
 
   const logout = async () => {
@@ -100,10 +80,8 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
         user,
         isAuthenticated: !!user,
         isLoading,
-        login,
         sendOtp,
         verifyOtp,
-        register,
         logout,
         hasRole,
       }}

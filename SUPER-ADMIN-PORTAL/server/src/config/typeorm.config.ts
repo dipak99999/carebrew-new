@@ -11,6 +11,8 @@ import { Accreditation } from '../modules/content/entities/accreditation.entity'
 import { SystemSetting } from '../modules/settings/entities/system-setting.entity';
 import { EmailTemplate } from '../modules/settings/entities/email-template.entity';
 import { RolePermission } from '../modules/roles/entities/role-permission.entity';
+import { Menu } from '../modules/menus/entities/menu.entity';
+import { MenuPath } from '../modules/menus/entities/menu-path.entity';
 
 // Super Admin Database Configuration
 export const typeOrmConfig = (
@@ -31,6 +33,8 @@ export const typeOrmConfig = (
     SystemSetting,
     EmailTemplate,
     RolePermission,
+    Menu,
+    MenuPath,
   ],
   synchronize: configService.get('DB_SYNCHRONIZE') === 'true',
   logging: configService.get('DB_LOGGING') === 'true',
@@ -76,6 +80,8 @@ export const AppDataSource = new DataSource({
     SystemSetting,
     EmailTemplate,
     RolePermission,
+    Menu,
+    MenuPath,
   ],
   migrations: ['src/migrations/*.ts'],
   synchronize: true,

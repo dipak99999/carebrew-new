@@ -53,6 +53,7 @@ function App() {
         <Route element={<AppLayout />}>
           {/* Home */}
           <Route path="/" element={<Dashboard />} />
+          <Route path="/home" element={<Dashboard />} />
           <Route path="/notifications" element={<Notifications />} />
 
           {/* Health Wallet */}

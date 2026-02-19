@@ -466,7 +466,8 @@ export class HealthWalletService {
    */
   async logConsentAction(data: any): Promise<ConsentLog> {
     const log = this.consentLogRepository.create(data);
-    return this.consentLogRepository.save(log);
+    const saved = await this.consentLogRepository.save(log);
+    return Array.isArray(saved) ? saved[0] : saved;
   }
 
   /**

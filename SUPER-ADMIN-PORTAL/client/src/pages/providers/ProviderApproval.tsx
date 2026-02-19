@@ -68,16 +68,16 @@ export function ProviderApproval() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Provider Approval</h1>
-          <p className="mt-2 text-gray-600">Review and approve provider registrations</p>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Provider Approval</h1>
+          <p className="mt-2 text-gray-600 dark:text-gray-400">Review and approve provider registrations</p>
         </div>
         <div className="flex items-center gap-4">
-          <div className="text-sm text-gray-600">
-            <span className="font-semibold">{providers.length}</span> pending approval
+          <div className="text-sm text-gray-600 dark:text-gray-400">
+            <span className="font-semibold text-gray-900 dark:text-white">{providers.length}</span> pending approval
           </div>
           <button
             onClick={fetchPendingProviders}
-            className="flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+            className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 px-4 py-2 text-white shadow-lg shadow-emerald-500/20 transition-all"
           >
             <RefreshCw className="h-4 w-4" />
             Refresh
@@ -88,29 +88,29 @@ export function ProviderApproval() {
       {isLoading ? (
         <div className="flex items-center justify-center py-12">
           <div className="text-center">
-            <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent"></div>
-            <p className="mt-4 text-gray-600">Loading pending providers...</p>
+            <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-emerald-500 border-r-transparent"></div>
+            <p className="mt-4 text-gray-600 dark:text-gray-400">Loading pending providers...</p>
           </div>
         </div>
       ) : providers.length === 0 ? (
-        <div className="rounded-lg border bg-white p-12 text-center shadow-sm">
-          <Building2 className="mx-auto h-12 w-12 text-gray-400" />
-          <h3 className="mt-4 text-lg font-semibold text-gray-900">No pending providers</h3>
-          <p className="mt-2 text-gray-600">All provider applications have been reviewed.</p>
+        <div className="rounded-xl border border-gray-200 dark:border-emerald-900/50 bg-white dark:bg-[#0f2518] p-12 text-center shadow-sm">
+          <Building2 className="mx-auto h-12 w-12 text-gray-400 dark:text-gray-500" />
+          <h3 className="mt-4 text-lg font-semibold text-gray-900 dark:text-white">No pending providers</h3>
+          <p className="mt-2 text-gray-600 dark:text-gray-400">All provider applications have been reviewed.</p>
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {providers.map((provider) => (
-            <div key={provider.id} className="rounded-lg border bg-white shadow-sm hover:shadow-md transition-shadow">
+            <div key={provider.id} className="rounded-xl border border-gray-200 dark:border-emerald-900/50 bg-white dark:bg-[#0f2518] shadow-sm hover:shadow-md transition-shadow">
               <div className="p-6">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="rounded-full bg-blue-100 p-3">
-                      <Building2 className="h-6 w-6 text-blue-600" />
+                    <div className="rounded-full bg-emerald-100 dark:bg-emerald-900/50 p-3">
+                      <Building2 className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-gray-900">{provider.name}</h3>
-                      <span className="inline-block rounded-full bg-yellow-100 px-2 py-1 text-xs font-semibold text-yellow-800 mt-1">
+                      <h3 className="font-semibold text-gray-900 dark:text-white">{provider.name}</h3>
+                      <span className="inline-block rounded-full bg-yellow-100 dark:bg-yellow-900/50 px-2 py-1 text-xs font-semibold text-yellow-800 dark:text-yellow-400 mt-1">
                         {provider.type}
                       </span>
                     </div>
@@ -118,21 +118,21 @@ export function ProviderApproval() {
                 </div>
 
                 <div className="mt-4 space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                     <Mail className="h-4 w-4" />
                     <span>{provider.email}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                     <Phone className="h-4 w-4" />
                     <span>{provider.phone}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                     <MapPin className="h-4 w-4" />
                     <span>{provider.country}</span>
                   </div>
                 </div>
 
-                <div className="mt-4 text-xs text-gray-500">
+                <div className="mt-4 text-xs text-gray-500 dark:text-gray-400">
                   Applied on {formatDate(provider.createdAt)}
                 </div>
 
@@ -142,7 +142,7 @@ export function ProviderApproval() {
                       setSelectedProvider(provider);
                       setShowApproveModal(true);
                     }}
-                    className="flex-1 flex items-center justify-center gap-2 rounded-md bg-green-600 px-4 py-2 text-white hover:bg-green-700"
+                    className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-700 transition-colors"
                   >
                     <CheckCircle className="h-4 w-4" />
                     Approve
@@ -152,7 +152,7 @@ export function ProviderApproval() {
                       setSelectedProvider(provider);
                       setShowRejectModal(true);
                     }}
-                    className="flex-1 flex items-center justify-center gap-2 rounded-md bg-red-600 px-4 py-2 text-white hover:bg-red-700"
+                    className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700 transition-colors"
                   >
                     <XCircle className="h-4 w-4" />
                     Reject
@@ -167,19 +167,19 @@ export function ProviderApproval() {
       {/* Approve Modal */}
       {showApproveModal && selectedProvider && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-semibold text-gray-900">Approve Provider</h3>
-            <p className="mt-2 text-sm text-gray-600">
-              You are about to approve <span className="font-semibold">{selectedProvider.name}</span>.
+          <div className="w-full max-w-md rounded-xl bg-white dark:bg-[#0f2518] p-6 shadow-xl border dark:border-emerald-900/50">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Approve Provider</h3>
+            <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+              You are about to approve <span className="font-semibold text-gray-900 dark:text-white">{selectedProvider.name}</span>.
             </p>
 
             <div className="mt-4">
-              <label className="block text-sm font-medium text-gray-700">Notes (Optional)</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Notes (Optional)</label>
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-green-500 focus:outline-none focus:ring-1 focus:ring-green-500"
+                className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-emerald-900/50 bg-white dark:bg-[#122a1a] px-3 py-2 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500"
                 placeholder="Add any notes about this approval..."
               />
             </div>
@@ -191,13 +191,13 @@ export function ProviderApproval() {
                   setSelectedProvider(null);
                   setNotes('');
                 }}
-                className="flex-1 rounded-md border border-gray-300 px-4 py-2 hover:bg-gray-50"
+                className="flex-1 rounded-lg border border-gray-300 dark:border-emerald-900/50 px-4 py-2 hover:bg-gray-50 dark:hover:bg-emerald-900/30 text-gray-700 dark:text-gray-300 transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleApprove}
-                className="flex-1 rounded-md bg-green-600 px-4 py-2 text-white hover:bg-green-700"
+                className="flex-1 rounded-lg bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-700 transition-colors"
               >
                 Approve Provider
               </button>
@@ -209,31 +209,31 @@ export function ProviderApproval() {
       {/* Reject Modal */}
       {showRejectModal && selectedProvider && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-semibold text-gray-900">Reject Provider</h3>
-            <p className="mt-2 text-sm text-gray-600">
-              Please provide a reason for rejecting <span className="font-semibold">{selectedProvider.name}</span>.
+          <div className="w-full max-w-md rounded-xl bg-white dark:bg-[#0f2518] p-6 shadow-xl border dark:border-emerald-900/50">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Reject Provider</h3>
+            <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+              Please provide a reason for rejecting <span className="font-semibold text-gray-900 dark:text-white">{selectedProvider.name}</span>.
             </p>
 
             <div className="mt-4">
-              <label className="block text-sm font-medium text-gray-700">Reason for Rejection *</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Reason for Rejection *</label>
               <textarea
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
                 rows={3}
                 required
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500"
+                className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-emerald-900/50 bg-white dark:bg-[#122a1a] px-3 py-2 focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500"
                 placeholder="e.g., Invalid credentials, incomplete documents..."
               />
             </div>
 
             <div className="mt-4">
-              <label className="block text-sm font-medium text-gray-700">Additional Notes (Optional)</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Additional Notes (Optional)</label>
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={2}
-                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500"
+                className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-emerald-900/50 bg-white dark:bg-[#122a1a] px-3 py-2 focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500"
                 placeholder="Any additional information..."
               />
             </div>
@@ -246,13 +246,13 @@ export function ProviderApproval() {
                   setRejectReason('');
                   setNotes('');
                 }}
-                className="flex-1 rounded-md border border-gray-300 px-4 py-2 hover:bg-gray-50"
+                className="flex-1 rounded-lg border border-gray-300 dark:border-emerald-900/50 px-4 py-2 hover:bg-gray-50 dark:hover:bg-emerald-900/30 text-gray-700 dark:text-gray-300 transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleReject}
-                className="flex-1 rounded-md bg-red-600 px-4 py-2 text-white hover:bg-red-700"
+                className="flex-1 rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700 transition-colors"
               >
                 Reject Provider
               </button>
