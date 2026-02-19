@@ -73,18 +73,18 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
       // Return user data for use in controllers
       return {
-        id: patient.id,
-        email: patient.email,
-        firstName: patient.firstName,
-        lastName: patient.lastName,
+        id: masterUser.id,
+        email: masterUser.email,
+        firstName: masterUser.firstName,
+        lastName: masterUser.lastName,
         type: 'patient',
-        status: patient.status,
-        phone: patient.phone,
-        avatar: patient.avatar,
+        status: masterUser.status,
+        phone: masterUser.phone,
+        avatar: masterUser.avatar,
         isPatient: true,
         hasPatientAccess: true,
-        hasDoctorAccess: patient.hasDoctorAccess || false,
-        hasHospitalAccess: patient.hasHospitalAccess || false,
+        hasDoctorAccess: masterUser.hasDoctorAccess || false,
+        hasHospitalAccess: masterUser.hasHospitalAccess || false,
       };
     } finally {
       await connection.end();

@@ -5,7 +5,7 @@ import { APP_GUARD, APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 
 // Configuration
-import { typeOrmConfig } from './config/typeorm.config';
+import { typeOrmConfig, patientPortalDbConfig } from './config/typeorm.config';
 
 // Common
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
@@ -17,11 +17,10 @@ import { EmailModule } from './common/services/email.module';
 // Modules (will be added as we create them)
 import { AuthModule } from './modules/auth/auth.module';
 import { AuditModule } from './modules/audit/audit.module';
-// TODO: Re-enable these modules when patient portal DB is configured
-// import { PatientsModule } from './modules/patients/patients.module';
-// import { ProvidersModule } from './modules/providers/providers.module';
-// import { TreatmentsModule } from './modules/treatments/treatments.module';
-// import { AnalyticsModule } from './modules/analytics/analytics.module';
+import { PatientsModule } from './modules/patients/patients.module';
+import { ProvidersModule } from './modules/providers/providers.module';
+import { TreatmentsModule } from './modules/treatments/treatments.module';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { ContentModule } from './modules/content/content.module';
 import { SettingsModule } from './modules/settings/settings.module';
 
@@ -40,14 +39,13 @@ import { SettingsModule } from './modules/settings/settings.module';
       inject: [ConfigService],
     }),
 
-    // TODO: Re-enable when patient portal DB is configured
     // Database - Patient Portal DB (read-only)
-    // TypeOrmModule.forRootAsync({
-    //   name: 'patientPortal',
-    //   imports: [ConfigModule],
-    //   useFactory: patientPortalDbConfig,
-    //   inject: [ConfigService],
-    // }),
+    TypeOrmModule.forRootAsync({
+      name: 'patientPortal',
+      imports: [ConfigModule],
+      useFactory: patientPortalDbConfig,
+      inject: [ConfigService],
+    }),
 
     // Rate Limiting
     ThrottlerModule.forRootAsync({
@@ -67,11 +65,10 @@ import { SettingsModule } from './modules/settings/settings.module';
     // Feature modules
     AuthModule,
     AuditModule,
-    // TODO: Re-enable these modules when patient portal DB is configured
-    // PatientsModule,
-    // ProvidersModule,
-    // TreatmentsModule,
-    // AnalyticsModule,
+    PatientsModule,
+    ProvidersModule,
+    TreatmentsModule,
+    AnalyticsModule,
     ContentModule,
     SettingsModule,
   ],

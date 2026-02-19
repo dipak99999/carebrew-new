@@ -528,8 +528,23 @@ export function Register() {
             </form>
           )}
 
+          {/* Other Registration Options */}
+          <div className="mt-8 p-4 bg-[#192A23] border border-[#2a3f35] rounded-xl">
+            <p className="text-gray-300 text-sm font-medium mb-3">Register as a Provider?</p>
+            <div className="grid grid-cols-2 gap-3">
+              <Link to="/register/hospital" className="flex items-center gap-2 p-3 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-400 hover:bg-blue-500/20 transition-colors text-sm">
+                <Building2 className="w-4 h-4" />
+                Hospital
+              </Link>
+              <Link to="/register/doctor" className="flex items-center gap-2 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 transition-colors text-sm">
+                <Stethoscope className="w-4 h-4" />
+                Doctor
+              </Link>
+            </div>
+          </div>
+
           {/* Login Link */}
-          <div className="mt-8 text-center">
+          <div className="mt-6 text-center">
             <p className="text-gray-400">
               Already have admin access?{' '}
               <Link to="/login" className="text-amber-400 hover:text-amber-300 font-medium transition-colors">
@@ -539,7 +554,7 @@ export function Register() {
           </div>
 
           {/* Security Notice */}
-          <div className="mt-8 p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl">
+          <div className="mt-6 p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl">
             <div className="flex items-start gap-3">
               <Shield className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
               <div>

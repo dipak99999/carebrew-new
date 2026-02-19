@@ -29,6 +29,16 @@ export const authService = {
     return response.data;
   },
 
+  async registerHospital(data: Record<string, any>): Promise<any> {
+    const response = await apiClient.post('/auth/register/hospital', data);
+    return response.data;
+  },
+
+  async registerDoctor(data: Record<string, any>): Promise<any> {
+    const response = await apiClient.post('/auth/register/doctor', data);
+    return response.data;
+  },
+
   async logout(): Promise<void> {
     await apiClient.post('/auth/logout');
     localStorage.removeItem('accessToken');

@@ -402,13 +402,19 @@ export function Login() {
             </form>
           )}
 
-          {/* Register Link */}
-          <div className="mt-8 text-center">
+          {/* Register Links */}
+          <div className="mt-8 text-center space-y-2">
             <p className="text-gray-400">
               Need admin access?{' '}
               <Link to="/register" className="text-amber-400 hover:text-amber-300 font-medium transition-colors">
                 Request Access
               </Link>
+            </p>
+            <p className="text-gray-500 text-sm">
+              Register as{' '}
+              <Link to="/register/hospital" className="text-blue-400 hover:text-blue-300 transition-colors">Hospital</Link>
+              {' or '}
+              <Link to="/register/doctor" className="text-emerald-400 hover:text-emerald-300 transition-colors">Doctor</Link>
             </p>
           </div>
 
