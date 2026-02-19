@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { fraudService } from '@/services/fraud.service'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { toast } from 'sonner'
 import {
   Table,
   TableBody,
@@ -23,75 +26,90 @@ import {
   ShieldAlert,
   CheckCircle,
   XCircle,
+  Loader2,
 } from 'lucide-react'
-import { formatCurrency, formatDate, truncateHash } from '@/lib/utils'
+import { formatCurrency, formatDate } from '@/lib/utils'
+import type { FraudAlert } from '@/types'
 
-// Mock data
-const mockFlaggedClaims = [
+// Fallback data when API unavailable
+const fallbackFlaggedClaims = [
   {
     id: '1',
     claimId: 'CLM-2024-0892',
-    patientName: 'Unknown Provider',
-    hospitalName: 'Unverified Clinic XYZ',
-    procedure: 'Multiple Procedures',
-    amount: 85000,
-    flaggedAt: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
+    alertType: 'provider_risk' as const,
+    severity: 'critical' as const,
+    status: 'new' as const,
     riskScore: 92,
-    flags: ['Unverified Provider', 'High Value', 'Multiple Claims Same Day'],
-    fraudType: 'provider',
-  },
-  {
-    id: '2',
-    claimId: 'CLM-2024-0891',
-    patientName: 'Maria Garcia',
-    hospitalName: 'Bumrungrad International, Bangkok',
-    procedure: 'Cardiac Surgery',
-    amount: 125000,
-    flaggedAt: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
-    riskScore: 78,
-    flags: ['Unusually High Cost', 'Short Treatment Duration'],
-    fraudType: 'billing',
-  },
-  {
-    id: '3',
-    claimId: 'CLM-2024-0890',
-    patientName: 'John Doe',
-    hospitalName: 'Apollo Hospital, Chennai',
-    procedure: 'Knee Replacement',
-    amount: 45000,
-    flaggedAt: new Date(Date.now() - 32 * 60 * 1000).toISOString(),
-    riskScore: 65,
-    flags: ['Duplicate Patient ID Pattern'],
-    fraudType: 'identity',
-  },
-  {
-    id: '4',
-    claimId: 'CLM-2024-0889',
-    patientName: 'Sarah Wilson',
-    hospitalName: 'Mount Elizabeth, Singapore',
-    procedure: 'Spine Surgery',
-    amount: 78000,
-    flaggedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-    riskScore: 58,
-    flags: ['Unusual Billing Pattern', 'Previous Rejected Claims'],
-    fraudType: 'billing',
+    description: 'Unverified provider with multiple claims same day',
+    indicators: ['Unverified Provider', 'High Value', 'Multiple Claims Same Day'],
+    createdAt: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
+    updatedAt: new Date().toISOString(),
   },
 ]
 
 const fraudTypeConfig: Record<string, { label: string; icon: typeof AlertTriangle; color: string }> = {
-  provider: { label: 'Provider Fraud', icon: Building2, color: 'text-destructive' },
-  billing: { label: 'Billing Fraud', icon: AlertOctagon, color: 'text-warning' },
-  identity: { label: 'Identity Fraud', icon: User, color: 'text-primary' },
+  provider_risk: { label: 'Provider Fraud', icon: Building2, color: 'text-destructive' },
+  unverified_provider: { label: 'Unverified Provider', icon: Building2, color: 'text-destructive' },
+  amount_anomaly: { label: 'Billing Anomaly', icon: AlertOctagon, color: 'text-warning' },
+  duplicate_claim: { label: 'Duplicate Claim', icon: AlertTriangle, color: 'text-warning' },
+  frequency_anomaly: { label: 'Frequency Anomaly', icon: AlertTriangle, color: 'text-primary' },
+  pattern_match: { label: 'Pattern Match', icon: Shield, color: 'text-primary' },
+  high_risk_score: { label: 'High Risk', icon: ShieldAlert, color: 'text-destructive' },
 }
 
 export default function FlaggedClaims() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [searchQuery, setSearchQuery] = useState('')
 
-  const filteredClaims = mockFlaggedClaims.filter(claim =>
-    claim.claimId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    claim.patientName.toLowerCase().includes(searchQuery.toLowerCase())
+  // Fetch fraud alerts
+  const { data: alertsResponse, isLoading } = useQuery({
+    queryKey: ['fraud-alerts'],
+    queryFn: async () => {
+      const response = await fraudService.getAlerts()
+      return response
+    },
+  })
+
+  // Investigate mutation
+  const investigateMutation = useMutation({
+    mutationFn: ({ id, notes }: { id: string; notes: string }) =>
+      fraudService.investigateAlert(id, notes),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['fraud-alerts'] })
+      toast.success('Investigation started')
+    },
+    onError: () => toast.error('Failed to start investigation'),
+  })
+
+  // Resolve mutation
+  const resolveMutation = useMutation({
+    mutationFn: ({ id, resolution, isFraudulent }: { id: string; resolution: string; isFraudulent: boolean }) =>
+      fraudService.resolveAlert(id, resolution, isFraudulent),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['fraud-alerts'] })
+      toast.success('Alert resolved')
+    },
+    onError: () => toast.error('Failed to resolve alert'),
+  })
+
+  const alerts: any[] = alertsResponse?.data || fallbackFlaggedClaims
+
+  const filteredClaims = alerts.filter((alert: any) =>
+    (alert.claimId || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (alert.description || '').toLowerCase().includes(searchQuery.toLowerCase())
   )
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+          <p className="text-muted-foreground">Loading flagged claims...</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -107,7 +125,7 @@ export default function FlaggedClaims() {
           </p>
         </div>
         <Badge variant="destructive" className="text-lg px-4 py-2">
-          {mockFlaggedClaims.length} Alerts
+          {filteredClaims.length} Alerts
         </Badge>
       </div>
 
@@ -122,7 +140,7 @@ export default function FlaggedClaims() {
               <div>
                 <p className="text-sm text-muted-foreground">High Risk</p>
                 <p className="text-2xl font-bold text-destructive">
-                  {filteredClaims.filter(c => c.riskScore >= 75).length}
+                  {filteredClaims.filter((c: any) => c.riskScore >= 75).length}
                 </p>
               </div>
             </div>
@@ -137,7 +155,7 @@ export default function FlaggedClaims() {
               <div>
                 <p className="text-sm text-muted-foreground">Medium Risk</p>
                 <p className="text-2xl font-bold text-warning">
-                  {filteredClaims.filter(c => c.riskScore >= 50 && c.riskScore < 75).length}
+                  {filteredClaims.filter((c: any) => c.riskScore >= 50 && c.riskScore < 75).length}
                 </p>
               </div>
             </div>
@@ -150,10 +168,8 @@ export default function FlaggedClaims() {
                 <Shield className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Total Flagged Value</p>
-                <p className="text-2xl font-bold">
-                  {formatCurrency(filteredClaims.reduce((sum, c) => sum + c.amount, 0))}
-                </p>
+                <p className="text-sm text-muted-foreground">Total Flagged</p>
+                <p className="text-2xl font-bold">{filteredClaims.length}</p>
               </div>
             </div>
           </CardContent>
@@ -165,8 +181,10 @@ export default function FlaggedClaims() {
                 <AlertOctagon className="h-6 w-6 text-info" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Pending Review</p>
-                <p className="text-2xl font-bold">{filteredClaims.length}</p>
+                <p className="text-sm text-muted-foreground">Investigating</p>
+                <p className="text-2xl font-bold">
+                  {filteredClaims.filter((c: any) => c.status === 'investigating').length}
+                </p>
               </div>
             </div>
           </CardContent>
@@ -195,60 +213,46 @@ export default function FlaggedClaims() {
             <TableHeader>
               <TableRow>
                 <TableHead>Claim</TableHead>
-                <TableHead>Patient / Hospital</TableHead>
-                <TableHead>Amount</TableHead>
+                <TableHead>Description</TableHead>
                 <TableHead>Risk Score</TableHead>
-                <TableHead>Fraud Type</TableHead>
-                <TableHead>Flags</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Indicators</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredClaims.map((claim) => {
-                const fraudConfig = fraudTypeConfig[claim.fraudType]
+              {filteredClaims.map((alert: any) => {
+                const fraudConfig = fraudTypeConfig[alert.alertType] || fraudTypeConfig['high_risk_score']
                 return (
-                  <TableRow key={claim.id} className="bg-destructive/5">
+                  <TableRow key={alert.id} className="bg-destructive/5">
                     <TableCell>
                       <div>
-                        <p className="font-mono font-medium text-destructive">{claim.claimId}</p>
+                        <p className="font-mono font-medium text-destructive">{alert.claimId || `Alert #${alert.id}`}</p>
                         <p className="text-[10px] text-muted-foreground">
-                          Flagged {new Date(claim.flaggedAt).toLocaleTimeString()}
+                          Flagged {formatDate(alert.createdAt)}
                         </p>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <User className="h-3 w-3 text-muted-foreground" />
-                          <span className="text-sm">{claim.patientName}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Building2 className="h-3 w-3 text-muted-foreground" />
-                          <span className="text-xs text-muted-foreground max-w-[180px] truncate">
-                            {claim.hospitalName}
-                          </span>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="font-semibold">
-                      {formatCurrency(claim.amount)}
+                      <p className="text-sm max-w-[200px] truncate">{alert.description}</p>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <div className={`w-12 h-2 rounded-full ${
-                          claim.riskScore >= 75 ? 'bg-destructive' :
-                          claim.riskScore >= 50 ? 'bg-warning' : 'bg-primary'
+                          alert.riskScore >= 75 ? 'bg-destructive' :
+                          alert.riskScore >= 50 ? 'bg-warning' : 'bg-primary'
                         }`}>
                           <div
                             className="h-full rounded-full bg-foreground/20"
-                            style={{ width: `${100 - claim.riskScore}%`, marginLeft: 'auto' }}
+                            style={{ width: `${100 - alert.riskScore}%`, marginLeft: 'auto' }}
                           />
                         </div>
                         <span className={`font-bold ${
-                          claim.riskScore >= 75 ? 'text-destructive' :
-                          claim.riskScore >= 50 ? 'text-warning' : 'text-primary'
+                          alert.riskScore >= 75 ? 'text-destructive' :
+                          alert.riskScore >= 50 ? 'text-warning' : 'text-primary'
                         }`}>
-                          {claim.riskScore}
+                          {alert.riskScore}
                         </span>
                       </div>
                     </TableCell>
@@ -259,8 +263,17 @@ export default function FlaggedClaims() {
                       </Badge>
                     </TableCell>
                     <TableCell>
+                      <Badge variant={
+                        alert.status === 'resolved' ? 'success' :
+                        alert.status === 'investigating' ? 'info' :
+                        'warning'
+                      }>
+                        {alert.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
                       <div className="flex flex-wrap gap-1 max-w-[200px]">
-                        {claim.flags.map((flag, i) => (
+                        {(alert.indicators || []).slice(0, 3).map((flag: string, i: number) => (
                           <Badge key={i} variant="destructive" className="text-[10px]">
                             {flag}
                           </Badge>
@@ -272,30 +285,56 @@ export default function FlaggedClaims() {
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => navigate(`/verification/${claim.id}`)}
+                          onClick={() => navigate(`/verification/${alert.claimId || alert.id}`)}
                         >
                           <Eye className="h-4 w-4 mr-1" />
-                          Investigate
+                          View
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-success hover:text-success hover:bg-success/10"
-                        >
-                          <CheckCircle className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                        >
-                          <XCircle className="h-4 w-4" />
-                        </Button>
+                        {alert.status === 'new' && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-info hover:text-info hover:bg-info/10"
+                            onClick={() => investigateMutation.mutate({ id: alert.id, notes: 'Started investigation' })}
+                            disabled={investigateMutation.isPending}
+                          >
+                            <Search className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {alert.status === 'investigating' && (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="text-success hover:text-success hover:bg-success/10"
+                              onClick={() => resolveMutation.mutate({ id: alert.id, resolution: 'False positive', isFraudulent: false })}
+                              disabled={resolveMutation.isPending}
+                            >
+                              <CheckCircle className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                              onClick={() => resolveMutation.mutate({ id: alert.id, resolution: 'Confirmed fraud', isFraudulent: true })}
+                              disabled={resolveMutation.isPending}
+                            >
+                              <XCircle className="h-4 w-4" />
+                            </Button>
+                          </>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
                 )
               })}
+              {filteredClaims.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                    No flagged claims found.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>

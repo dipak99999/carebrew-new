@@ -1,0 +1,2310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediBridge - Insurance Portal Journey End-to-End Code Flow</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --patient: #10b981;
+            --doctor: #8b5cf6;
+            --hospital: #f59e0b;
+            --agency: #ec4899;
+            --insurance: #06b6d4;
+            --superadmin: #ef4444;
+            --blockchain: #6366f1;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            padding: 3rem 0;
+            background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-dark) 100%);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--insurance) 0%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* Portal Legend */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+            padding: 1.5rem;
+            background: var(--bg-card);
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            font-size: 0.875rem;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.patient { background: var(--patient); }
+        .legend-dot.doctor { background: var(--doctor); }
+        .legend-dot.hospital { background: var(--hospital); }
+        .legend-dot.agency { background: var(--agency); }
+        .legend-dot.insurance { background: var(--insurance); }
+        .legend-dot.superadmin { background: var(--superadmin); }
+        .legend-dot.blockchain { background: var(--blockchain); }
+
+        /* Journey Section */
+        .journey-section {
+            position: relative;
+            margin-bottom: 3rem;
+        }
+
+        /* Stage Card */
+        .stage {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        .stage::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            bottom: -2rem;
+            width: 4px;
+            height: 2rem;
+            background: linear-gradient(to bottom, var(--insurance), transparent);
+        }
+
+        .stage:last-child::before {
+            display: none;
+        }
+
+        .stage-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stage-number {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--insurance) 0%, var(--primary-dark) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .stage-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .stage-subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Portal Interaction */
+        .portal-interactions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .portal-card {
+            background: var(--bg-dark);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border-left: 4px solid;
+        }
+
+        .portal-card.patient { border-left-color: var(--patient); }
+        .portal-card.doctor { border-left-color: var(--doctor); }
+        .portal-card.hospital { border-left-color: var(--hospital); }
+        .portal-card.agency { border-left-color: var(--agency); }
+        .portal-card.insurance { border-left-color: var(--insurance); }
+        .portal-card.superadmin { border-left-color: var(--superadmin); }
+        .portal-card.blockchain { border-left-color: var(--blockchain); }
+
+        .portal-card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .portal-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .portal-icon.patient { background: rgba(16, 185, 129, 0.2); }
+        .portal-icon.doctor { background: rgba(139, 92, 246, 0.2); }
+        .portal-icon.hospital { background: rgba(245, 158, 11, 0.2); }
+        .portal-icon.agency { background: rgba(236, 72, 153, 0.2); }
+        .portal-icon.insurance { background: rgba(6, 182, 212, 0.2); }
+        .portal-icon.superadmin { background: rgba(239, 68, 68, 0.2); }
+        .portal-icon.blockchain { background: rgba(99, 102, 241, 0.2); }
+
+        .portal-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .actions-list {
+            list-style: none;
+            margin-bottom: 1rem;
+        }
+
+        .actions-list li {
+            padding: 0.5rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .actions-list li::before {
+            content: '>';
+            position: absolute;
+            left: 0;
+            color: var(--insurance);
+            font-weight: bold;
+        }
+
+        /* Code Reference */
+        .code-ref {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            border: 1px solid #30363d;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.8rem;
+            overflow-x: auto;
+        }
+
+        .code-ref-title {
+            color: var(--insurance);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .code-ref-title::before {
+            content: '</>';
+            font-family: monospace;
+        }
+
+        .file-path {
+            color: #58a6ff;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .api-endpoint {
+            color: #7ee787;
+        }
+
+        .method {
+            color: #ff7b72;
+            font-weight: bold;
+        }
+
+        .component {
+            color: #d2a8ff;
+        }
+
+        .ws-event {
+            color: #ffa657;
+        }
+
+        /* Data Flow Arrow */
+        .data-flow {
+            background: linear-gradient(90deg, var(--bg-dark) 0%, var(--bg-card) 50%, var(--bg-dark) 100%);
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .data-flow-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .data-flow-arrow {
+            color: var(--insurance);
+            font-size: 1.25rem;
+        }
+
+        /* Database Section */
+        .db-section {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px dashed var(--blockchain);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .db-section-title {
+            color: var(--blockchain);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .db-tables {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .db-table {
+            background: var(--bg-dark);
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-family: monospace;
+            color: var(--blockchain);
+        }
+
+        /* Flow Diagram */
+        .flow-diagram {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 2rem 0;
+            border: 1px solid var(--border);
+        }
+
+        .flow-diagram h3 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            color: var(--insurance);
+        }
+
+        .flow-steps {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .flow-step {
+            background: var(--bg-dark);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 120px;
+            border: 2px solid;
+        }
+
+        .flow-step.patient { border-color: var(--patient); }
+        .flow-step.doctor { border-color: var(--doctor); }
+        .flow-step.hospital { border-color: var(--hospital); }
+        .flow-step.agency { border-color: var(--agency); }
+        .flow-step.insurance { border-color: var(--insurance); }
+        .flow-step.blockchain { border-color: var(--blockchain); }
+        .flow-step.superadmin { border-color: var(--superadmin); }
+
+        .flow-arrow {
+            font-size: 1.5rem;
+            color: var(--insurance);
+        }
+
+        /* Status Flow */
+        .status-flow {
+            background: var(--bg-dark);
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin: 1rem 0;
+            border: 1px solid var(--border);
+        }
+
+        .status-flow-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--insurance);
+            margin-bottom: 0.75rem;
+        }
+
+        .status-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(6, 182, 212, 0.15);
+            color: var(--insurance);
+            border: 1px solid rgba(6, 182, 212, 0.3);
+        }
+
+        .status-arrow {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* Summary Section */
+        .summary {
+            background: linear-gradient(135deg, var(--bg-card) 0%, rgba(6, 182, 212, 0.1) 100%);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-top: 3rem;
+            border: 1px solid var(--insurance);
+        }
+
+        .summary h2 {
+            color: var(--insurance);
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .summary-item {
+            background: var(--bg-dark);
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .summary-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--insurance);
+        }
+
+        .summary-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Architecture Diagram */
+        .architecture {
+            margin: 3rem 0;
+        }
+
+        .architecture h2 {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .arch-layers {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .arch-layer {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .arch-layer-title {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--insurance);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .arch-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .arch-item {
+            background: var(--bg-dark);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            border: 1px solid var(--border);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            header h1 {
+                font-size: 1.75rem;
+            }
+
+            .portal-interactions {
+                grid-template-columns: 1fr;
+            }
+
+            .legend {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                background: white;
+                color: black;
+            }
+
+            .stage, .portal-card, .code-ref {
+                break-inside: avoid;
+            }
+        }
+
+        /* Collapsible sections */
+        .collapsible-header {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .collapsible-header::after {
+            content: '[ - ]';
+            font-family: monospace;
+            color: var(--text-muted);
+        }
+
+        .collapsible-header.collapsed::after {
+            content: '[ + ]';
+        }
+
+        .collapsible-content.hidden {
+            display: none;
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+        }
+
+        .tooltip:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-dark);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            border: 1px solid var(--border);
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>MediBridge Insurance Portal Journey</h1>
+            <p>End-to-End Code Flow Documentation &mdash; Insurance Portal Across All Interactions</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Legend -->
+        <div class="legend">
+            <div class="legend-item">
+                <span class="legend-dot insurance"></span>
+                <span>Insurance Portal</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot patient"></span>
+                <span>Patient Portal</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot doctor"></span>
+                <span>Doctor Portal</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot hospital"></span>
+                <span>Hospital Admin Portal</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot agency"></span>
+                <span>Agency Portal</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot superadmin"></span>
+                <span>Super Admin Portal</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot blockchain"></span>
+                <span>Blockchain Layer</span>
+            </div>
+        </div>
+
+        <!-- Overview Flow Diagram -->
+        <div class="flow-diagram">
+            <h3>High-Level Insurance Claim Lifecycle Flow</h3>
+            <div class="flow-steps">
+                <div class="flow-step insurance">Login &amp; Auth</div>
+                <span class="flow-arrow">&rarr;</span>
+                <div class="flow-step insurance">Dashboard KPIs</div>
+                <span class="flow-arrow">&rarr;</span>
+                <div class="flow-step hospital">Claim Submitted</div>
+                <span class="flow-arrow">&rarr;</span>
+                <div class="flow-step insurance">Fraud Scan</div>
+                <span class="flow-arrow">&rarr;</span>
+                <div class="flow-step insurance">Review &amp; Verify</div>
+                <span class="flow-arrow">&rarr;</span>
+                <div class="flow-step insurance">Approve / Reject</div>
+                <span class="flow-arrow">&rarr;</span>
+                <div class="flow-step blockchain">Blockchain Log</div>
+                <span class="flow-arrow">&rarr;</span>
+                <div class="flow-step insurance">Payment Process</div>
+            </div>
+        </div>
+
+        <!-- ========== STAGES ========== -->
+        <section class="journey-section">
+
+            <!-- ==================== STAGE 1 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div style="display:flex;align-items:center;gap:1rem">
+                        <div class="stage-number">1</div>
+                        <div>
+                            <div class="stage-title">Authentication &amp; User Management</div>
+                            <div class="stage-subtitle">Login, Registration, OTP Verification &amp; Role-Based Access Control</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+                    <!-- Status Flow: User Roles -->
+                    <div class="status-flow">
+                        <div class="status-flow-title">5 User Roles</div>
+                        <div class="status-badges">
+                            <span class="status-badge">ADMIN</span>
+                            <span class="status-badge">CLAIMS_REVIEWER</span>
+                            <span class="status-badge">ANALYST</span>
+                            <span class="status-badge">COMPLIANCE_OFFICER</span>
+                            <span class="status-badge">PAYMENT_PROCESSOR</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <!-- Insurance Portal Card -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x1F3E2;</div>
+                                <span class="portal-name">Insurance Portal (Frontend)</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>User navigates to <strong>/login</strong> or <strong>/register</strong> page</li>
+                                <li>Login form accepts email + password, or OTP-based login</li>
+                                <li>Registration form collects firstName, lastName, email, password, phoneNumber, role</li>
+                                <li>AuthContext stores user state, tokens in localStorage</li>
+                                <li>ProtectedRoute component guards all authenticated routes</li>
+                                <li>On successful login, WebSocket connection is established</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Code References</div>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/pages/Login.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/pages/Register.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/contexts/AuthContext.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/components/auth/ProtectedRoute.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/services/auth.service.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- Backend Auth Card -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x1F510;</div>
+                                <span class="portal-name">Insurance Portal (Backend)</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>AuthController handles register, login, logout, OTP send/verify, token refresh</li>
+                                <li>JWT strategy validates tokens; LocalAuthGuard validates credentials</li>
+                                <li>RolesGuard enforces role-based access on every endpoint</li>
+                                <li>User entity stores password hash, 2FA secrets, login OTP, account lock status</li>
+                                <li>UsersController provides CRUD for user management (admin only)</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">API Endpoints</div>
+                                <span class="api-endpoint"><span class="method">POST</span> /auth/register</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /auth/login</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /auth/logout</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /auth/send-otp</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /auth/verify-otp</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /auth/refresh</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /auth/me</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /users</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /users/:id</span><br>
+                                <span class="api-endpoint"><span class="method">PATCH</span> /users/:id</span><br>
+                                <span class="api-endpoint"><span class="method">DELETE</span> /users/:id</span>
+                            </div>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Server Files</div>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/auth/auth.controller.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/auth/auth.service.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/auth/strategies/jwt.strategy.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/auth/strategies/local.strategy.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/users/users.controller.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/users/users.service.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/users/entities/user.entity.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/common/guards/jwt-auth.guard.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/common/guards/roles.guard.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- SuperAdmin Card -->
+                        <div class="portal-card superadmin">
+                            <div class="portal-card-header">
+                                <div class="portal-icon superadmin">&#x1F6E1;</div>
+                                <span class="portal-name">Super Admin Portal</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>SuperAdmin can manage insurance portal users across the platform</li>
+                                <li>Role assignment and account activation/deactivation</li>
+                                <li>Platform-wide user audit and access control oversight</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Data Flow -->
+                    <div class="data-flow">
+                        <div class="data-flow-item">Login Form</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">authService.login()</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">POST /auth/login</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">LocalAuthGuard</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">JWT Tokens</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">AuthContext + WebSocket</div>
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#x1F4BE; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">users</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 2 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div style="display:flex;align-items:center;gap:1rem">
+                        <div class="stage-number">2</div>
+                        <div>
+                            <div class="stage-title">Dashboard &amp; KPIs</div>
+                            <div class="stage-subtitle">Real-time metrics, claims statistics, fraud alerts, payment summaries</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+                    <div class="portal-interactions">
+                        <!-- Insurance Dashboard Card -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x1F4CA;</div>
+                                <span class="portal-name">Insurance Dashboard (Frontend)</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Dashboard page at route <strong>/</strong> displays KPI cards with key metrics</li>
+                                <li>KPICards component: pendingClaims, approvedThisMonth, rejectedThisMonth, fraudAlerts</li>
+                                <li>ClaimsChart component: visual trends of claims over time</li>
+                                <li>RecentClaims component: latest claim submissions in a table</li>
+                                <li>AlertsPanel component: active fraud alerts and system notifications</li>
+                                <li>QuickActions component: shortcuts to common workflows</li>
+                                <li>Real-time updates via WebSocket invalidate dashboard queries</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Code References</div>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/pages/Dashboard.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/components/dashboard/KPICards.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/components/dashboard/ClaimsChart.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/components/dashboard/RecentClaims.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/components/dashboard/AlertsPanel.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/components/dashboard/QuickActions.tsx</span>
+                            </div>
+                        </div>
+
+                        <!-- Backend Analytics Card -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x2699;</div>
+                                <span class="portal-name">Analytics Backend</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>GET /analytics/dashboard returns DashboardStats aggregate</li>
+                                <li>Computes: avgProcessingTime, approvalRate, disputeRate, totalClaimValue</li>
+                                <li>claimsByStatus and claimsByType breakdowns</li>
+                                <li>fraudAlertsSummary grouped by type and severity</li>
+                                <li>Snapshot generation via cron or manual POST trigger</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">API Endpoints</div>
+                                <span class="api-endpoint"><span class="method">GET</span> /analytics/dashboard</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /analytics/trends</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /analytics/generate-snapshot</span>
+                            </div>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Server Files</div>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/analytics/analytics.controller.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/analytics/analytics.service.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/analytics/entities/analytics-snapshot.entity.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- Hospital Portal Interaction -->
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#x1F3E5;</div>
+                                <span class="portal-name">Hospital Admin Portal</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Hospital submits claims that appear on insurance dashboard</li>
+                                <li>Claim counts and amounts feed into dashboard KPIs</li>
+                                <li>Provider statistics contribute to dashboard metrics</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#x1F4BE; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">claims</span>
+                            <span class="db-table">fraud_alerts</span>
+                            <span class="db-table">payments</span>
+                            <span class="db-table">analytics_snapshots</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 3 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div style="display:flex;align-items:center;gap:1rem">
+                        <div class="stage-number">3</div>
+                        <div>
+                            <div class="stage-title">Claims Processing Pipeline</div>
+                            <div class="stage-subtitle">7-state claim lifecycle, filtering, verification, multi-tab detail view</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+                    <!-- Claim Status Lifecycle -->
+                    <div class="status-flow">
+                        <div class="status-flow-title">7-State Claim Lifecycle</div>
+                        <div class="status-badges">
+                            <span class="status-badge">PENDING</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">UNDER_REVIEW</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">VERIFIED</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">APPROVED</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">PAID</span>
+                        </div>
+                        <div class="status-badges" style="margin-top:0.5rem">
+                            <span class="status-arrow" style="margin-left:10rem">&darr;</span>
+                            <span class="status-badge">REJECTED</span>
+                            <span class="status-arrow">&harr;</span>
+                            <span class="status-badge">DISPUTED</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <!-- Claims List Pages -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x1F4CB;</div>
+                                <span class="portal-name">Claims List Pages (Frontend)</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>AllClaims page at <strong>/claims</strong> with filter by status, type, priority, amount range</li>
+                                <li>PendingClaims at <strong>/claims/pending</strong> -- pre-filtered view</li>
+                                <li>ApprovedClaims at <strong>/claims/approved</strong> -- approved claims only</li>
+                                <li>RejectedClaims at <strong>/claims/rejected</strong> -- rejection reasons visible</li>
+                                <li>DisputedClaims at <strong>/claims/disputed</strong> -- dispute resolution workflow</li>
+                                <li>ClaimDetails at <strong>/verification/:id</strong> -- multi-tab detail view</li>
+                                <li>Claim types: inpatient, outpatient, emergency, dental, vision, pharmacy, lab_test</li>
+                                <li>Priority levels: low, medium, high, urgent</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Code References</div>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/pages/AllClaims.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/pages/PendingClaims.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/pages/ApprovedClaims.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/pages/RejectedClaims.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/pages/DisputedClaims.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/pages/ClaimDetails.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/services/claims.service.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- Claims Backend -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x2699;</div>
+                                <span class="portal-name">Claims Backend Module</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>ClaimsController handles full CRUD + workflow transitions</li>
+                                <li>Submit, Verify, Approve, Reject, Assign workflow endpoints</li>
+                                <li>Timeline endpoint returns full claim history audit trail</li>
+                                <li>Document upload/download with multipart form-data support</li>
+                                <li>Role-based access: admin, claims_reviewer for write; analyst for read</li>
+                                <li>Claim entity tracks: claimedAmount, approvedAmount, blockchainHash, blockchainVerified</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">API Endpoints</div>
+                                <span class="api-endpoint"><span class="method">POST</span> /claims</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /claims</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /claims/:id</span><br>
+                                <span class="api-endpoint"><span class="method">PATCH</span> /claims/:id</span><br>
+                                <span class="api-endpoint"><span class="method">DELETE</span> /claims/:id</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /claims/:id/submit</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /claims/:id/verify</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /claims/:id/approve</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /claims/:id/reject</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /claims/:id/assign</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /claims/:id/timeline</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /claims/:id/documents</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /claims/:id/documents</span><br>
+                                <span class="api-endpoint"><span class="method">DELETE</span> /claims/documents/:documentId</span>
+                            </div>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Server Files</div>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/claims/claims.controller.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/claims/claims.service.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/claims/entities/claim.entity.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/claims/entities/claim-document.entity.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/documents/documents.service.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- Hospital Interaction -->
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#x1F3E5;</div>
+                                <span class="portal-name">Hospital Admin Portal</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Hospital submits claims with patient details, diagnosis, procedure codes</li>
+                                <li>Uploads supporting documents: medical_bill, prescription, lab_report, discharge_summary</li>
+                                <li>Hospital claim includes: patientId, patientName, patientDob, policyNumber</li>
+                            </ul>
+                        </div>
+
+                        <!-- Patient Interaction -->
+                        <div class="portal-card patient">
+                            <div class="portal-card-header">
+                                <div class="portal-icon patient">&#x1F464;</div>
+                                <span class="portal-name">Patient Portal</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Patient can track their claim status in real-time</li>
+                                <li>Patient receives notifications on claim approval/rejection</li>
+                                <li>Patient can dispute rejected claims, triggering DISPUTED status</li>
+                            </ul>
+                        </div>
+
+                        <!-- Doctor Interaction -->
+                        <div class="portal-card doctor">
+                            <div class="portal-card-header">
+                                <div class="portal-icon doctor">&#x1FA7A;</div>
+                                <span class="portal-name">Doctor Portal</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Doctor provides diagnosis codes (ICD) and procedure codes (CPT)</li>
+                                <li>Treatment records referenced during claim verification</li>
+                                <li>Doctor credentials verified against provider network</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Data Flow -->
+                    <div class="data-flow">
+                        <div class="data-flow-item">Hospital Submits Claim</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">PENDING</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Reviewer Picks Up</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">UNDER_REVIEW</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">VERIFIED</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">APPROVED / REJECTED</div>
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#x1F4BE; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">claims</span>
+                            <span class="db-table">claim_documents</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 4 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div style="display:flex;align-items:center;gap:1rem">
+                        <div class="stage-number">4</div>
+                        <div>
+                            <div class="stage-title">Fraud Detection &amp; Risk Analysis</div>
+                            <div class="stage-subtitle">5 detection rules, flagged claims management, investigation workflow, risk scoring</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+                    <!-- Fraud Detection Rules -->
+                    <div class="status-flow">
+                        <div class="status-flow-title">5 Fraud Detection Rules</div>
+                        <div class="status-badges">
+                            <span class="status-badge">duplicate-detection</span>
+                            <span class="status-badge">billing-anomaly</span>
+                            <span class="status-badge">provider-collusion</span>
+                            <span class="status-badge">timeline-inconsistency</span>
+                            <span class="status-badge">threshold-breach</span>
+                        </div>
+                    </div>
+
+                    <div class="status-flow">
+                        <div class="status-flow-title">Fraud Alert Lifecycle</div>
+                        <div class="status-badges">
+                            <span class="status-badge">PENDING</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">INVESTIGATING</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">RESOLVED</span>
+                        </div>
+                        <div class="status-badges" style="margin-top:0.5rem">
+                            <span class="status-arrow" style="margin-left:14rem">&darr;</span>
+                            <span class="status-badge">FALSE_POSITIVE</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <!-- Fraud Frontend -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x1F6A8;</div>
+                                <span class="portal-name">Flagged Claims (Frontend)</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>FlaggedClaims page at <strong>/fraud</strong> displays all fraud alerts</li>
+                                <li>Routes: /fraud/flagged, /fraud/duplicates, /fraud/anomalies, /fraud/investigation</li>
+                                <li>Each alert shows: riskScore (0-100), riskLevel (low/medium/high/critical)</li>
+                                <li>Individual rule scores: duplicateScore, billingScore, collusionScore, timelineScore, thresholdScore</li>
+                                <li>Investigation workflow: assign investigator, add notes, resolve with fraud/false-positive determination</li>
+                                <li>Fraud patterns view: analysis by provider, procedure, detection type</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Code References</div>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/pages/FlaggedClaims.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/services/fraud.service.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- Fraud Backend -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x1F50D;</div>
+                                <span class="portal-name">Fraud Detection Backend</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>FraudDetectionService runs all 5 rules against each claim</li>
+                                <li>Weighted risk score (0-100) computed from individual rule scores</li>
+                                <li>Risk levels: low (0-25), medium (25-50), high (50-75), critical (75-100)</li>
+                                <li>Manual scan trigger via POST /fraud-detection/scan/:claimId</li>
+                                <li>Patterns analysis: byProvider, byProcedure, byDetectionType, recentTrends</li>
+                                <li>Alert details stored as JSON with rule-specific findings</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">API Endpoints</div>
+                                <span class="api-endpoint"><span class="method">GET</span> /fraud-detection/alerts</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /fraud-detection/alerts/:id</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /fraud-detection/risk-score/:claimId</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /fraud-detection/scan/:claimId</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /fraud-detection/alerts/:id/investigate</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /fraud-detection/alerts/:id/resolve</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /fraud-detection/patterns</span>
+                            </div>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Server Files</div>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/fraud-detection/fraud-detection.controller.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/fraud-detection/fraud-detection.service.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/fraud-detection/entities/fraud-alert.entity.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/fraud-detection/rules/duplicate-detection.rule.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/fraud-detection/rules/billing-anomaly.rule.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/fraud-detection/rules/provider-collusion.rule.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/fraud-detection/rules/timeline-inconsistency.rule.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/fraud-detection/rules/threshold-breach.rule.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- Agency Interaction -->
+                        <div class="portal-card agency">
+                            <div class="portal-card-header">
+                                <div class="portal-icon agency">&#x1F575;</div>
+                                <span class="portal-name">Agency Portal</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Investigation agencies receive referrals for high-risk fraud alerts</li>
+                                <li>Provider collusion patterns shared with regulatory agencies</li>
+                                <li>Agency investigation findings feed back into alert resolution</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Data Flow -->
+                    <div class="data-flow">
+                        <div class="data-flow-item">Claim Submitted</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">5 Rules Scan</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Risk Score</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Alert Created</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Investigation</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Resolution</div>
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#x1F4BE; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">fraud_alerts</span>
+                            <span class="db-table">claims</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 5 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div style="display:flex;align-items:center;gap:1rem">
+                        <div class="stage-number">5</div>
+                        <div>
+                            <div class="stage-title">Pre-Authorization Processing</div>
+                            <div class="stage-subtitle">Pre-auth requests, coverage analysis, medical necessity checks, approval/denial</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+                    <div class="status-flow">
+                        <div class="status-flow-title">Pre-Authorization Status Lifecycle</div>
+                        <div class="status-badges">
+                            <span class="status-badge">PENDING</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">APPROVED</span>
+                        </div>
+                        <div class="status-badges" style="margin-top:0.5rem">
+                            <span class="status-arrow" style="margin-left:4rem">&darr;</span>
+                            <span class="status-badge">DENIED</span>
+                            <span class="status-badge">EXPIRED</span>
+                            <span class="status-badge">CANCELLED</span>
+                        </div>
+                    </div>
+
+                    <div class="status-flow">
+                        <div class="status-flow-title">Urgency Levels</div>
+                        <div class="status-badges">
+                            <span class="status-badge">ROUTINE</span>
+                            <span class="status-badge">URGENT</span>
+                            <span class="status-badge">EMERGENCY</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <!-- PreAuth Frontend -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x1F4DD;</div>
+                                <span class="portal-name">Pre-Authorization (Frontend)</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Pre-auth service handles create, list, approve, deny requests</li>
+                                <li>Coverage analysis: isWithinCoverage, coverageLimit, usedCoverage, remainingCoverage</li>
+                                <li>Medical necessity check returns score and contributing factors</li>
+                                <li>Filters by: status, patientId, providerId, date range</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Code References</div>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/services/preauth.service.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- PreAuth Backend -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x2699;</div>
+                                <span class="portal-name">Pre-Authorization Backend</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>PreAuthorizationController with full CRUD + approve/deny workflow</li>
+                                <li>Coverage analysis: checks policy limits, exclusions, remaining coverage</li>
+                                <li>Medical necessity: validates diagnosis against procedure requirement</li>
+                                <li>Links to Claim entity via optional claimId foreign key</li>
+                                <li>Entity stores: authNumber, estimatedCost, approvedAmount, urgencyLevel</li>
+                                <li>Roles: admin, claims_reviewer can create and manage pre-auths</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">API Endpoints</div>
+                                <span class="api-endpoint"><span class="method">POST</span> /pre-authorization</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /pre-authorization</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /pre-authorization/:id</span><br>
+                                <span class="api-endpoint"><span class="method">PATCH</span> /pre-authorization/:id</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /pre-authorization/:id/approve</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /pre-authorization/:id/deny</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /pre-authorization/:id/analyze-coverage</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /pre-authorization/:id/medical-necessity</span>
+                            </div>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Server Files</div>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/pre-authorization/pre-authorization.controller.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/pre-authorization/pre-authorization.service.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/pre-authorization/entities/pre-authorization.entity.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- Hospital Pre-Auth -->
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#x1F3E5;</div>
+                                <span class="portal-name">Hospital Admin Portal</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Hospital initiates pre-authorization before treatment</li>
+                                <li>Provides procedure, diagnosis, estimated cost details</li>
+                                <li>Receives approved/denied decision with coverage details</li>
+                            </ul>
+                        </div>
+
+                        <!-- Patient Pre-Auth -->
+                        <div class="portal-card patient">
+                            <div class="portal-card-header">
+                                <div class="portal-icon patient">&#x1F464;</div>
+                                <span class="portal-name">Patient Portal</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Patient notified of pre-authorization approval/denial</li>
+                                <li>Coverage analysis shared: estimated patient cost vs. insurance cost</li>
+                                <li>Pre-auth linked to subsequent claim submission</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="data-flow">
+                        <div class="data-flow-item">Hospital Request</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Coverage Analysis</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Medical Necessity Check</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Reviewer Decision</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Approved / Denied</div>
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#x1F4BE; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">pre_authorizations</span>
+                            <span class="db-table">providers</span>
+                            <span class="db-table">claims</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 6 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div style="display:flex;align-items:center;gap:1rem">
+                        <div class="stage-number">6</div>
+                        <div>
+                            <div class="stage-title">Payment Processing</div>
+                            <div class="stage-subtitle">Payment queue, 7-state lifecycle, batch processing, reconciliation</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+                    <div class="status-flow">
+                        <div class="status-flow-title">7-State Payment Lifecycle</div>
+                        <div class="status-badges">
+                            <span class="status-badge">PENDING</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">SCHEDULED</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">PROCESSING</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">COMPLETED</span>
+                        </div>
+                        <div class="status-badges" style="margin-top:0.5rem">
+                            <span class="status-arrow" style="margin-left:12rem">&darr;</span>
+                            <span class="status-badge">FAILED</span>
+                            <span class="status-badge">CANCELLED</span>
+                            <span class="status-badge">REFUNDED</span>
+                        </div>
+                    </div>
+
+                    <div class="status-flow">
+                        <div class="status-flow-title">Payment Methods</div>
+                        <div class="status-badges">
+                            <span class="status-badge">BANK_TRANSFER</span>
+                            <span class="status-badge">CHECK</span>
+                            <span class="status-badge">ACH</span>
+                            <span class="status-badge">WIRE_TRANSFER</span>
+                            <span class="status-badge">CREDIT_CARD</span>
+                            <span class="status-badge">OTHER</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <!-- Payment Queue Frontend -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x1F4B3;</div>
+                                <span class="portal-name">Payment Queue (Frontend)</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>PaymentQueue page at <strong>/payments</strong> and <strong>/payments/queue</strong></li>
+                                <li>Payment history at <strong>/payments/history</strong></li>
+                                <li>Queue view: pending payments awaiting processing</li>
+                                <li>Scheduled payments view with future dates</li>
+                                <li>Process individual or batch payments</li>
+                                <li>Reconcile payments with confirmation numbers</li>
+                                <li>Cancel payments with reason tracking</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Code References</div>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/pages/PaymentQueue.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/services/payments.service.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- Payment Backend -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x2699;</div>
+                                <span class="portal-name">Payments Backend Module</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>PaymentsController with queue, scheduled, process, reconcile, batch endpoints</li>
+                                <li>Payment entity linked to Claim via OneToOne relation</li>
+                                <li>Tracks: paymentNumber, amount, currency, recipientName, recipientAccount, recipientBank</li>
+                                <li>Transaction tracking: transactionId, confirmationNumber</li>
+                                <li>Blockchain verification: blockchainHash, transactionHash, blockchainVerified</li>
+                                <li>Roles: admin, payment_processor for processing; claims_reviewer for read access</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">API Endpoints</div>
+                                <span class="api-endpoint"><span class="method">POST</span> /payments</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /payments</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /payments/queue</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /payments/scheduled</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /payments/:id</span><br>
+                                <span class="api-endpoint"><span class="method">PATCH</span> /payments/:id</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /payments/:id/process</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /payments/:id/schedule</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /payments/:id/reconcile</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /payments/batch-process</span>
+                            </div>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Server Files</div>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/payments/payments.controller.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/payments/payments.service.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/payments/entities/payment.entity.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- Hospital Payment -->
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#x1F3E5;</div>
+                                <span class="portal-name">Hospital Admin Portal</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Hospital is the payment recipient for approved claims</li>
+                                <li>Receives payment via configured method (bank transfer, check, ACH)</li>
+                                <li>Payment confirmation details shared with provider</li>
+                            </ul>
+                        </div>
+
+                        <!-- Blockchain Payment -->
+                        <div class="portal-card blockchain">
+                            <div class="portal-card-header">
+                                <div class="portal-icon blockchain">&#x26D3;</div>
+                                <span class="portal-name">Blockchain Layer</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Payment transactions logged on blockchain for immutability</li>
+                                <li>blockchainHash and transactionHash stored on payment record</li>
+                                <li>Verification status tracked via blockchainVerified flag</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="data-flow">
+                        <div class="data-flow-item">Claim Approved</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Payment Created</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Scheduled</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Processing</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Completed</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Reconciled</div>
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#x1F4BE; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">payments</span>
+                            <span class="db-table">claims</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 7 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div style="display:flex;align-items:center;gap:1rem">
+                        <div class="stage-number">7</div>
+                        <div>
+                            <div class="stage-title">Provider Network Management</div>
+                            <div class="stage-subtitle">Verified hospitals, provider verification, credentials, network status management</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+                    <div class="status-flow">
+                        <div class="status-flow-title">Provider Types</div>
+                        <div class="status-badges">
+                            <span class="status-badge">HOSPITAL</span>
+                            <span class="status-badge">CLINIC</span>
+                            <span class="status-badge">PHARMACY</span>
+                            <span class="status-badge">LAB</span>
+                            <span class="status-badge">INDIVIDUAL_DOCTOR</span>
+                        </div>
+                    </div>
+
+                    <div class="status-flow">
+                        <div class="status-flow-title">Network Status</div>
+                        <div class="status-badges">
+                            <span class="status-badge">IN_NETWORK</span>
+                            <span class="status-badge">OUT_OF_NETWORK</span>
+                            <span class="status-badge">PREFERRED</span>
+                            <span class="status-badge">SUSPENDED</span>
+                        </div>
+                    </div>
+
+                    <div class="status-flow">
+                        <div class="status-flow-title">Verification Status</div>
+                        <div class="status-badges">
+                            <span class="status-badge">PENDING</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">VERIFIED</span>
+                        </div>
+                        <div class="status-badges" style="margin-top:0.5rem">
+                            <span class="status-arrow" style="margin-left:4rem">&darr;</span>
+                            <span class="status-badge">REJECTED</span>
+                            <span class="status-badge">EXPIRED</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <!-- Provider Frontend -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x1F3E5;</div>
+                                <span class="portal-name">Verified Hospitals (Frontend)</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>VerifiedHospitals page at <strong>/providers</strong>, <strong>/providers/hospitals</strong>, <strong>/providers/doctors</strong>, <strong>/providers/network</strong></li>
+                                <li>Provider listing with search, filter by type, network status, verification</li>
+                                <li>Provider detail: statistics (totalClaims, approvedClaims, rejectedClaims, approvalRate)</li>
+                                <li>Credentials management: add, update, delete credentials</li>
+                                <li>Verify provider with blockchain or manual verification method</li>
+                                <li>Update network status with reason tracking</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Code References</div>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/pages/VerifiedHospitals.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/services/providers.service.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- Provider Backend -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x2699;</div>
+                                <span class="portal-name">Providers Backend Module</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>ProvidersController with full CRUD, verification, network status, credentials</li>
+                                <li>Provider entity: providerId, name, email, phone, country, providerType</li>
+                                <li>Statistics endpoint: totalClaims, approvedClaims, rejectedClaims, totalClaimValue, approvalRate</li>
+                                <li>ProviderCredential entity: credentialType, issuer, number, issuedDate, expiryDate, isVerified</li>
+                                <li>Flagging system: isFlagged flag with flagReason for suspicious providers</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">API Endpoints</div>
+                                <span class="api-endpoint"><span class="method">POST</span> /providers</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /providers</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /providers/:id</span><br>
+                                <span class="api-endpoint"><span class="method">PATCH</span> /providers/:id</span><br>
+                                <span class="api-endpoint"><span class="method">DELETE</span> /providers/:id</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /providers/:id/verify</span><br>
+                                <span class="api-endpoint"><span class="method">PATCH</span> /providers/:id/network-status</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /providers/:id/credentials</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /providers/:id/credentials</span><br>
+                                <span class="api-endpoint"><span class="method">PATCH</span> /providers/:id/credentials/:credentialId</span><br>
+                                <span class="api-endpoint"><span class="method">DELETE</span> /providers/:id/credentials/:credentialId</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /providers/:id/statistics</span>
+                            </div>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Server Files</div>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/providers/providers.controller.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/providers/providers.service.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/providers/entities/provider.entity.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/providers/entities/provider-credential.entity.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- Blockchain Verification -->
+                        <div class="portal-card blockchain">
+                            <div class="portal-card-header">
+                                <div class="portal-icon blockchain">&#x26D3;</div>
+                                <span class="portal-name">Blockchain Layer</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Provider verification can use blockchain verification method</li>
+                                <li>Blockchain address stored on verified providers</li>
+                                <li>Credential verification hashes stored on-chain</li>
+                            </ul>
+                        </div>
+
+                        <!-- Hospital Interaction -->
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#x1F3E5;</div>
+                                <span class="portal-name">Hospital Admin Portal</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Hospital registers as a provider in the insurance network</li>
+                                <li>Submits credentials for verification (licenses, accreditations)</li>
+                                <li>Network status affects claim processing and reimbursement rates</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#x1F4BE; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">providers</span>
+                            <span class="db-table">provider_credentials</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 8 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div style="display:flex;align-items:center;gap:1rem">
+                        <div class="stage-number">8</div>
+                        <div>
+                            <div class="stage-title">Analytics &amp; Reporting</div>
+                            <div class="stage-subtitle">Claims analytics, fraud rates, processing times, financial summary, trend analysis</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+                    <div class="portal-interactions">
+                        <!-- Analytics Frontend -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x1F4C8;</div>
+                                <span class="portal-name">Analytics (Frontend)</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Analytics page at <strong>/analytics</strong> with sub-routes: /analytics/claims, /analytics/fraud, /analytics/processing, /analytics/cost</li>
+                                <li>Claims by type: medical, surgical, pharmacy, diagnostic, dental, emergency</li>
+                                <li>Claims by provider: count, amount, approval rates per provider</li>
+                                <li>Processing times: average, median, min, max, grouped by status</li>
+                                <li>Fraud rates: totalClaims, fraudulentClaims, fraudRate, amountSaved</li>
+                                <li>Approval rates: totalClaims, approvedClaims, rejectedClaims, approvalRate</li>
+                                <li>Financial summary: totalClaimed, totalApproved, totalPaid, savingsFromRejections, fraudPrevented</li>
+                                <li>Trends: daily submissions with week-over-week and month-over-month comparisons</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Code References</div>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/pages/Analytics.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/services/analytics.service.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- Analytics Backend -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x2699;</div>
+                                <span class="portal-name">Analytics Backend Module</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>AnalyticsController with 8 endpoints for different analytics views</li>
+                                <li>DateRangeDto and AnalyticsFilterDto for query parameters</li>
+                                <li>AnalyticsSnapshot entity stores daily snapshots for historical comparison</li>
+                                <li>Dashboard endpoint aggregates real-time metrics from claims, fraud, payments tables</li>
+                                <li>Admin-only snapshot generation endpoint (also runs via cron)</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">API Endpoints</div>
+                                <span class="api-endpoint"><span class="method">GET</span> /analytics/dashboard</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /analytics/claims-by-type</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /analytics/claims-by-provider</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /analytics/processing-times</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /analytics/fraud-rates</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /analytics/approval-rates</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /analytics/financial-summary</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /analytics/trends</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /analytics/generate-snapshot</span>
+                            </div>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Server Files</div>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/analytics/analytics.controller.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/analytics/analytics.service.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/analytics/entities/analytics-snapshot.entity.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/analytics/dto/date-range.dto.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/analytics/dto/analytics-filter.dto.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- SuperAdmin Reporting -->
+                        <div class="portal-card superadmin">
+                            <div class="portal-card-header">
+                                <div class="portal-icon superadmin">&#x1F6E1;</div>
+                                <span class="portal-name">Super Admin Portal</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>SuperAdmin accesses cross-portal analytics for platform-wide insights</li>
+                                <li>Insurance analytics data feeds into platform-wide reporting</li>
+                                <li>Financial summaries shared with platform governance</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#x1F4BE; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">claims</span>
+                            <span class="db-table">fraud_alerts</span>
+                            <span class="db-table">payments</span>
+                            <span class="db-table">providers</span>
+                            <span class="db-table">analytics_snapshots</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 9 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div style="display:flex;align-items:center;gap:1rem">
+                        <div class="stage-number">9</div>
+                        <div>
+                            <div class="stage-title">Blockchain Integration</div>
+                            <div class="stage-subtitle">Blockchain verification, transaction logging, immutable audit trail</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+                    <div class="portal-interactions">
+                        <!-- Blockchain in Claims -->
+                        <div class="portal-card blockchain">
+                            <div class="portal-card-header">
+                                <div class="portal-icon blockchain">&#x26D3;</div>
+                                <span class="portal-name">Blockchain Layer - Claims</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Claim entity has blockchainHash, transactionHash, blockchainVerified fields</li>
+                                <li>When a claim is verified/approved, its hash is stored on blockchain</li>
+                                <li>Provides immutable proof of claim processing decisions</li>
+                                <li>ClaimDetails page displays blockchain verification status</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Entity Fields (claim.entity.ts)</div>
+                                <span class="component">blockchainHash: string | null</span><br>
+                                <span class="component">transactionHash: string | null</span><br>
+                                <span class="component">blockchainVerified: boolean (default: false)</span>
+                            </div>
+                        </div>
+
+                        <!-- Blockchain in Payments -->
+                        <div class="portal-card blockchain">
+                            <div class="portal-card-header">
+                                <div class="portal-icon blockchain">&#x26D3;</div>
+                                <span class="portal-name">Blockchain Layer - Payments</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Payment entity has blockchainHash, transactionHash, blockchainVerified fields</li>
+                                <li>Payment transactions logged on blockchain for financial transparency</li>
+                                <li>Enables tamper-proof payment audit trail</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Entity Fields (payment.entity.ts)</div>
+                                <span class="component">blockchainHash: string | null</span><br>
+                                <span class="component">transactionHash: string | null</span><br>
+                                <span class="component">blockchainVerified: boolean (default: false)</span>
+                            </div>
+                        </div>
+
+                        <!-- Blockchain in Audit -->
+                        <div class="portal-card blockchain">
+                            <div class="portal-card-header">
+                                <div class="portal-icon blockchain">&#x26D3;</div>
+                                <span class="portal-name">Blockchain Layer - Audit</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>AuditLog entity has blockchainHash, transactionHash, blockchainVerified fields</li>
+                                <li>Critical audit events anchored to blockchain for regulatory compliance</li>
+                                <li>Audit controller provides lookup by blockchain transaction hash</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">API Endpoint</div>
+                                <span class="api-endpoint"><span class="method">GET</span> /audit/blockchain/:txHash</span>
+                            </div>
+                        </div>
+
+                        <!-- Blockchain in Providers -->
+                        <div class="portal-card blockchain">
+                            <div class="portal-card-header">
+                                <div class="portal-icon blockchain">&#x26D3;</div>
+                                <span class="portal-name">Blockchain Layer - Providers</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Provider verification supports &quot;blockchain&quot; method alongside manual/API</li>
+                                <li>Blockchain address stored for verified providers</li>
+                                <li>Credential hashes can be verified against on-chain records</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="data-flow">
+                        <div class="data-flow-item">Claim/Payment Action</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Hash Generated</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Smart Contract</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">TX Hash Returned</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Entity Updated</div>
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#x1F4BE; Database Tables (Blockchain Fields)</div>
+                        <div class="db-tables">
+                            <span class="db-table">claims (blockchainHash, transactionHash)</span>
+                            <span class="db-table">payments (blockchainHash, transactionHash)</span>
+                            <span class="db-table">audit_logs (blockchainHash, transactionHash)</span>
+                            <span class="db-table">providers (verificationMethod: blockchain)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 10 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div style="display:flex;align-items:center;gap:1rem">
+                        <div class="stage-number">10</div>
+                        <div>
+                            <div class="stage-title">Real-time WebSocket Updates</div>
+                            <div class="stage-subtitle">WebSocket gateway, 5 event types, live notifications, query invalidation</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+                    <div class="status-flow">
+                        <div class="status-flow-title">5 WebSocket Event Types</div>
+                        <div class="status-badges">
+                            <span class="status-badge">notification:new</span>
+                            <span class="status-badge">claim:status_changed</span>
+                            <span class="status-badge">fraud:alert</span>
+                            <span class="status-badge">payment:processed</span>
+                            <span class="status-badge">document:uploaded</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <!-- WebSocket Client -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x1F4E1;</div>
+                                <span class="portal-name">Socket Client (Frontend)</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>SocketClient singleton class connects on login, disconnects on logout</li>
+                                <li>Connection URL from VITE_WS_URL env var, defaults to ws://localhost:3001</li>
+                                <li>Transports: websocket (primary), polling (fallback)</li>
+                                <li>Auto-reconnection: 5 attempts with 1s delay</li>
+                                <li><span class="ws-event">notification:new</span> -- invalidates notifications query, shows toast</li>
+                                <li><span class="ws-event">claim:status_changed</span> -- invalidates claims, claim detail, dashboard queries</li>
+                                <li><span class="ws-event">fraud:alert</span> -- invalidates fraud alerts, dashboard queries</li>
+                                <li><span class="ws-event">payment:processed</span> -- invalidates payments, payment detail, dashboard queries</li>
+                                <li><span class="ws-event">document:uploaded</span> -- invalidates claim documents query</li>
+                                <li>Custom DOM events dispatched for UI components to react</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Code References</div>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/lib/socket-client.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/hooks/useSocket.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/contexts/AuthContext.tsx</span>
+                            </div>
+                        </div>
+
+                        <!-- WebSocket Gateway -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x2699;</div>
+                                <span class="portal-name">Notifications Gateway (Backend)</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>NotificationsGateway using @WebSocketGateway on /notifications namespace</li>
+                                <li>JWT token verification on connection (from auth header or handshake)</li>
+                                <li>User-specific rooms: client joins &quot;user:{userId}&quot; room on connect</li>
+                                <li>userSockets Map tracks userId to socketId mapping</li>
+                                <li>emitToUser(userId, event, data) -- sends to specific user room</li>
+                                <li>emitToAll(event, data) -- broadcasts to all connected clients</li>
+                                <li>Connection/disconnection logging with user email</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Server Files</div>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/notifications/notifications.gateway.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/notifications/notifications.service.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/notifications/notifications.controller.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/notifications/entities/notification.entity.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- Notifications REST -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x1F514;</div>
+                                <span class="portal-name">Notifications REST API</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>NotificationsController for reading and managing persisted notifications</li>
+                                <li>Notification types: claim_submitted, claim_approved, claim_rejected, fraud_alert, payment_processed, document_uploaded, assignment, system</li>
+                                <li>Mark as read (individual or all), delete notifications</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">API Endpoints</div>
+                                <span class="api-endpoint"><span class="method">GET</span> /notifications</span><br>
+                                <span class="api-endpoint"><span class="method">PATCH</span> /notifications/:id/read</span><br>
+                                <span class="api-endpoint"><span class="method">PATCH</span> /notifications/read-all</span><br>
+                                <span class="api-endpoint"><span class="method">DELETE</span> /notifications/:id</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="data-flow">
+                        <div class="data-flow-item">Backend Event</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">NotificationsGateway</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">Socket.io Emit</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">SocketClient Listener</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">React Query Invalidation</div>
+                        <span class="data-flow-arrow">&rarr;</span>
+                        <div class="data-flow-item">UI Refresh</div>
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#x1F4BE; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">notifications</span>
+                            <span class="db-table">users</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 11 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div style="display:flex;align-items:center;gap:1rem">
+                        <div class="stage-number">11</div>
+                        <div>
+                            <div class="stage-title">Audit &amp; Compliance</div>
+                            <div class="stage-subtitle">Audit logging, HIPAA/SOC2/GDPR compliance checks, violation tracking</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+                    <div class="status-flow">
+                        <div class="status-flow-title">Audit Actions</div>
+                        <div class="status-badges">
+                            <span class="status-badge">CREATED</span>
+                            <span class="status-badge">UPDATED</span>
+                            <span class="status-badge">DELETED</span>
+                            <span class="status-badge">APPROVED</span>
+                            <span class="status-badge">REJECTED</span>
+                            <span class="status-badge">VERIFIED</span>
+                            <span class="status-badge">PAID</span>
+                            <span class="status-badge">SUBMITTED</span>
+                            <span class="status-badge">ASSIGNED</span>
+                            <span class="status-badge">INVESTIGATED</span>
+                            <span class="status-badge">RESOLVED</span>
+                            <span class="status-badge">PROCESSED</span>
+                        </div>
+                    </div>
+
+                    <div class="status-flow">
+                        <div class="status-flow-title">Compliance Check Types</div>
+                        <div class="status-badges">
+                            <span class="status-badge">HIPAA</span>
+                            <span class="status-badge">SOC2</span>
+                            <span class="status-badge">GDPR</span>
+                            <span class="status-badge">OTHER</span>
+                        </div>
+                    </div>
+
+                    <div class="status-flow">
+                        <div class="status-flow-title">Compliance Status</div>
+                        <div class="status-badges">
+                            <span class="status-badge">COMPLIANT</span>
+                            <span class="status-badge">NON_COMPLIANT</span>
+                            <span class="status-badge">NEEDS_REVIEW</span>
+                            <span class="status-badge">N/A</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <!-- Audit Module -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x1F4DC;</div>
+                                <span class="portal-name">Audit Module (Backend)</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>AuditController restricted to ADMIN and COMPLIANCE_OFFICER roles</li>
+                                <li>AuditLog entity tracks: entityType, entityId, action, userId, changes (JSON diff), ipAddress, userAgent</li>
+                                <li>Query by entity (type + id), by user, by blockchain transaction hash</li>
+                                <li>All critical operations automatically logged via interceptors</li>
+                                <li>Blockchain anchoring for tamper-proof audit records</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">API Endpoints</div>
+                                <span class="api-endpoint"><span class="method">GET</span> /audit</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /audit/:id</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /audit/entity/:type/:id</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /audit/user/:userId</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /audit/blockchain/:txHash</span>
+                            </div>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Server Files</div>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/audit/audit.controller.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/audit/audit.service.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/audit/entities/audit-log.entity.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/audit/dto/create-audit-log.dto.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/audit/dto/query-audit-log.dto.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- Compliance Module -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x2705;</div>
+                                <span class="portal-name">Compliance Module (Backend)</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>ComplianceController restricted to ADMIN and COMPLIANCE_OFFICER roles</li>
+                                <li>Run compliance checks on any entity (claim, system, provider)</li>
+                                <li>HIPAA check: verifies PHI encryption, access controls, audit trails</li>
+                                <li>SOC2 check: system-wide security assessment</li>
+                                <li>Compliance reports by type with violation summaries</li>
+                                <li>ComplianceCheck entity: findings (JSON), violations (array), remediationNotes</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">API Endpoints</div>
+                                <span class="api-endpoint"><span class="method">GET</span> /compliance/checks</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /compliance/run/:entityType/:entityId</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /compliance/reports/:type</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /compliance/verify-hipaa/:claimId</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /compliance/verify-soc2</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /compliance/violations</span>
+                            </div>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Server Files</div>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/compliance/compliance.controller.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/compliance/compliance.service.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/compliance/entities/compliance-check.entity.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/compliance/dto/run-check.dto.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/compliance/dto/query-compliance-check.dto.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- SuperAdmin Compliance -->
+                        <div class="portal-card superadmin">
+                            <div class="portal-card-header">
+                                <div class="portal-icon superadmin">&#x1F6E1;</div>
+                                <span class="portal-name">Super Admin Portal</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Platform-wide compliance oversight and audit trail access</li>
+                                <li>Cross-portal compliance reporting and violation monitoring</li>
+                                <li>Regulatory reporting data aggregation</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#x1F4BE; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">audit_logs</span>
+                            <span class="db-table">compliance_checks</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 12 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div style="display:flex;align-items:center;gap:1rem">
+                        <div class="stage-number">12</div>
+                        <div>
+                            <div class="stage-title">Settings &amp; Configuration</div>
+                            <div class="stage-subtitle">Company profile, user management, notification preferences, API configuration</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+                    <div class="portal-interactions">
+                        <!-- Settings Frontend -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x2699;</div>
+                                <span class="portal-name">Settings Page (Frontend)</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Settings page at <strong>/settings</strong> with sub-routes: /settings/profile, /settings/users, /settings/rules, /settings/api</li>
+                                <li><strong>Profile tab:</strong> View and update company profile information</li>
+                                <li><strong>Users tab:</strong> User management -- add, edit, delete users (admin only)</li>
+                                <li><strong>Rules tab:</strong> Configure fraud detection rules and thresholds</li>
+                                <li><strong>API tab:</strong> API key management and webhook configuration</li>
+                                <li>User role assignment from 5 available roles</li>
+                                <li>Toggle user active/inactive status</li>
+                                <li>Email and SMS notification preferences per user</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Code References</div>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/pages/Settings.tsx</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/services/users.service.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/client/src/services/notifications.service.ts</span>
+                            </div>
+                        </div>
+
+                        <!-- User Management Backend -->
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#x1F465;</div>
+                                <span class="portal-name">User Management Backend</span>
+                            </div>
+                            <ul class="actions-list">
+                                <li>UsersController: findAll (admin), findOne (admin/claims_reviewer), update (admin), remove (admin)</li>
+                                <li>User entity fields: firstName, lastName, email, phone, department, employeeId</li>
+                                <li>Security: emailVerified, phoneVerified, twoFactorEnabled, loginAttempts, lockedUntil</li>
+                                <li>Preferences: emailNotifications, smsNotifications (boolean flags)</li>
+                                <li>Soft delete for user removal</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">API Endpoints</div>
+                                <span class="api-endpoint"><span class="method">GET</span> /users</span><br>
+                                <span class="api-endpoint"><span class="method">GET</span> /users/:id</span><br>
+                                <span class="api-endpoint"><span class="method">PATCH</span> /users/:id</span><br>
+                                <span class="api-endpoint"><span class="method">DELETE</span> /users/:id</span><br>
+                                <span class="api-endpoint"><span class="method">PATCH</span> /auth/profile</span><br>
+                                <span class="api-endpoint"><span class="method">POST</span> /auth/change-password</span>
+                            </div>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Server Files</div>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/users/users.controller.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/users/users.service.ts</span>
+                                <span class="file-path">INSURANCE-PORTAL/server/src/modules/users/entities/user.entity.ts</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#x1F4BE; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">users</span>
+                            <span class="db-table">notifications</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ========== ARCHITECTURE OVERVIEW ========== -->
+        <div class="architecture">
+            <h2>Architecture Overview</h2>
+            <div class="arch-layers">
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#x1F310; Frontend Layer (React + TypeScript + Vite)</div>
+                    <div class="arch-items">
+                        <div class="arch-item">Dashboard.tsx</div>
+                        <div class="arch-item">AllClaims.tsx</div>
+                        <div class="arch-item">PendingClaims.tsx</div>
+                        <div class="arch-item">ApprovedClaims.tsx</div>
+                        <div class="arch-item">RejectedClaims.tsx</div>
+                        <div class="arch-item">DisputedClaims.tsx</div>
+                        <div class="arch-item">ClaimDetails.tsx</div>
+                        <div class="arch-item">FlaggedClaims.tsx</div>
+                        <div class="arch-item">PaymentQueue.tsx</div>
+                        <div class="arch-item">Analytics.tsx</div>
+                        <div class="arch-item">VerifiedHospitals.tsx</div>
+                        <div class="arch-item">Settings.tsx</div>
+                        <div class="arch-item">Login.tsx</div>
+                        <div class="arch-item">Register.tsx</div>
+                        <div class="arch-item">AuthContext.tsx</div>
+                        <div class="arch-item">socket-client.ts</div>
+                        <div class="arch-item">api-client.ts</div>
+                        <div class="arch-item">ProtectedRoute.tsx</div>
+                    </div>
+                </div>
+
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#x1F517; API Service Layer (Frontend Services)</div>
+                    <div class="arch-items">
+                        <div class="arch-item">auth.service.ts</div>
+                        <div class="arch-item">claims.service.ts</div>
+                        <div class="arch-item">fraud.service.ts</div>
+                        <div class="arch-item">payments.service.ts</div>
+                        <div class="arch-item">providers.service.ts</div>
+                        <div class="arch-item">analytics.service.ts</div>
+                        <div class="arch-item">preauth.service.ts</div>
+                        <div class="arch-item">users.service.ts</div>
+                        <div class="arch-item">notifications.service.ts</div>
+                    </div>
+                </div>
+
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#x2699; Backend Modules (NestJS + TypeORM)</div>
+                    <div class="arch-items">
+                        <div class="arch-item">auth module</div>
+                        <div class="arch-item">users module</div>
+                        <div class="arch-item">claims module</div>
+                        <div class="arch-item">fraud-detection module</div>
+                        <div class="arch-item">payments module</div>
+                        <div class="arch-item">providers module</div>
+                        <div class="arch-item">pre-authorization module</div>
+                        <div class="arch-item">analytics module</div>
+                        <div class="arch-item">notifications module</div>
+                        <div class="arch-item">audit module</div>
+                        <div class="arch-item">compliance module</div>
+                        <div class="arch-item">documents module</div>
+                    </div>
+                </div>
+
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#x1F4BE; Database Layer (PostgreSQL + TypeORM Entities)</div>
+                    <div class="arch-items">
+                        <div class="arch-item">users</div>
+                        <div class="arch-item">claims</div>
+                        <div class="arch-item">claim_documents</div>
+                        <div class="arch-item">fraud_alerts</div>
+                        <div class="arch-item">payments</div>
+                        <div class="arch-item">providers</div>
+                        <div class="arch-item">provider_credentials</div>
+                        <div class="arch-item">pre_authorizations</div>
+                        <div class="arch-item">analytics_snapshots</div>
+                        <div class="arch-item">notifications</div>
+                        <div class="arch-item">audit_logs</div>
+                        <div class="arch-item">compliance_checks</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== SUMMARY ========== -->
+        <div class="summary">
+            <h2>Insurance Portal Summary Statistics</h2>
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <div class="summary-number">12</div>
+                    <div class="summary-label">Journey Stages</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">14</div>
+                    <div class="summary-label">Frontend Pages</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">9</div>
+                    <div class="summary-label">Frontend Services</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">12</div>
+                    <div class="summary-label">Backend Modules</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">70+</div>
+                    <div class="summary-label">API Endpoints</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">12</div>
+                    <div class="summary-label">Database Tables</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">5</div>
+                    <div class="summary-label">User Roles</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">5</div>
+                    <div class="summary-label">Fraud Detection Rules</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">7</div>
+                    <div class="summary-label">Claim States</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">7</div>
+                    <div class="summary-label">Payment States</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">5</div>
+                    <div class="summary-label">WebSocket Events</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">6</div>
+                    <div class="summary-label">Portal Integrations</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function toggleSection(header) {
+            header.classList.toggle('collapsed');
+            const content = header.nextElementSibling;
+            if (content && content.classList.contains('collapsible-content')) {
+                content.classList.toggle('hidden');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,10 +1,16 @@
+import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { claimsService } from '@/services/claims.service'
+import { fraudService } from '@/services/fraud.service'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Separator } from '@/components/ui/separator'
 import { Progress } from '@/components/ui/progress'
+import { Input } from '@/components/ui/input'
+import { toast } from 'sonner'
 import {
   ArrowLeft,
   FileText,
@@ -26,119 +32,113 @@ import {
   Mail,
   Award,
   Verified,
+  Loader2,
 } from 'lucide-react'
 import { formatCurrency, formatDate, truncateHash } from '@/lib/utils'
 
-// Mock claim data
-const mockClaim = {
-  id: '1',
-  claimId: 'CLM-2024-0893',
-  status: 'pending',
-  amount: 45000,
-  submittedAt: new Date().toISOString(),
-  blockchainHash: '0x8a7b3c4d5e6f7890abcd1234efgh5678ijkl9012',
-  transactionHash: '0xdef456789012345678901234567890123456789012345678901234567890abcd',
-
-  // Patient Info
-  patient: {
-    name: 'Ahmed Khalil',
-    id: 'PAT-2024-0156',
-    dateOfBirth: '1985-03-15',
-    nationality: 'UAE',
-    policyNumber: 'POL-GHI-2024-78956',
-    policyType: 'Premium International',
-    coverageLimit: 500000,
-    usedCoverage: 125000,
-  },
-
-  // Treatment Info
-  treatment: {
-    procedure: 'Cardiac Bypass Surgery',
-    procedureCode: 'CPT-33533',
-    diagnosis: 'Coronary Artery Disease',
-    diagnosisCode: 'ICD-10-I25.1',
-    treatmentDate: '2024-01-20',
-    dischargeDate: '2024-01-28',
-    lengthOfStay: 8,
-  },
-
-  // Hospital Info
-  hospital: {
-    name: 'Apollo Hospital, Chennai',
-    id: 'HOSP-APL-CHN-001',
-    address: 'Greams Road, Chennai 600006, India',
-    phone: '+91 44 2829 0200',
-    email: 'international@apollohospitals.com',
-    accreditations: ['JCI', 'NABH', 'ISO 9001'],
-    blockchainVerified: true,
-    verificationDate: '2023-06-15',
-    rating: 4.8,
-    totalClaims: 1250,
-    approvalRate: 92,
-  },
-
-  // Doctor Info
-  doctor: {
-    name: 'Dr. Rajesh Patel',
-    id: 'DOC-APL-4521',
-    specialty: 'Interventional Cardiologist',
-    qualifications: ['MD', 'DM Cardiology', 'FACC'],
-    experience: 22,
-    hospital: 'Apollo Hospital, Chennai',
-    blockchainVerified: true,
-    verificationDate: '2023-08-20',
-    licensesVerified: true,
-    totalProcedures: 3500,
-    successRate: 98.5,
-  },
-
-  // Cost Breakdown
-  costs: {
-    procedureCost: 32000,
-    roomCharges: 4800,
-    medication: 3200,
-    diagnostics: 2500,
-    doctorFees: 2500,
-    total: 45000,
-    marketAverage: 42000,
-    variance: 7.1,
-  },
-
-  // Risk Assessment
-  risk: {
-    score: 15,
-    level: 'low',
-    factors: [
-      { factor: 'Provider Verified', status: 'pass', weight: 20 },
-      { factor: 'Cost Within Range', status: 'pass', weight: 20 },
-      { factor: 'Documentation Complete', status: 'pass', weight: 25 },
-      { factor: 'No Duplicate Claims', status: 'pass', weight: 15 },
-      { factor: 'Treatment Timeline', status: 'warning', weight: 20 },
-    ],
-  },
-
-  // Documents
-  documents: [
-    { name: 'Medical Records', status: 'verified', hash: '0xabc123...' },
-    { name: 'Itemized Bill', status: 'verified', hash: '0xdef456...' },
-    { name: 'Discharge Summary', status: 'verified', hash: '0xghi789...' },
-    { name: 'Pre-authorization', status: 'pending', hash: null },
-  ],
-}
-
 const statusConfig: Record<string, { label: string; variant: 'pending' | 'info' | 'approved' | 'rejected' | 'warning'; icon: typeof Clock }> = {
+  'draft': { label: 'Draft', variant: 'pending', icon: Clock },
+  'submitted': { label: 'Submitted', variant: 'info', icon: FileText },
   'pending': { label: 'Pending Review', variant: 'pending', icon: Clock },
-  'under-review': { label: 'Under Review', variant: 'info', icon: FileText },
+  'under_review': { label: 'Under Review', variant: 'info', icon: FileText },
+  'pending_documents': { label: 'Pending Documents', variant: 'warning', icon: AlertTriangle },
+  'verified': { label: 'Verified', variant: 'approved', icon: CheckCircle },
   'approved': { label: 'Approved', variant: 'approved', icon: CheckCircle },
   'rejected': { label: 'Rejected', variant: 'rejected', icon: XCircle },
   'disputed': { label: 'Disputed', variant: 'warning', icon: AlertTriangle },
+  'paid': { label: 'Paid', variant: 'approved', icon: CheckCircle },
 }
 
 export default function ClaimDetails() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const claim = mockClaim // In real app, fetch by id
-  const status = statusConfig[claim.status]
+  const queryClient = useQueryClient()
+  const [approveAmount, setApproveAmount] = useState('')
+  const [rejectReason, setRejectReason] = useState('')
+  const [showApproveForm, setShowApproveForm] = useState(false)
+  const [showRejectForm, setShowRejectForm] = useState(false)
+
+  // Fetch claim data
+  const { data: claimResponse, isLoading: claimLoading } = useQuery({
+    queryKey: ['claim', id],
+    queryFn: async () => {
+      const response = await claimsService.getClaimById(id!)
+      return response.data
+    },
+    enabled: !!id,
+  })
+
+  // Fetch risk score
+  const { data: riskData } = useQuery({
+    queryKey: ['risk-score', id],
+    queryFn: async () => {
+      const response = await fraudService.getRiskScore(id!)
+      return response.data
+    },
+    enabled: !!id,
+  })
+
+  // Fetch documents
+  const { data: documentsData } = useQuery({
+    queryKey: ['claim-documents', id],
+    queryFn: async () => {
+      const response = await claimsService.getDocuments(id!)
+      return response.data
+    },
+    enabled: !!id,
+  })
+
+  // Approve mutation
+  const approveMutation = useMutation({
+    mutationFn: (data: { approvedAmount: number; notes?: string }) =>
+      claimsService.approveClaim(id!, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['claim', id] })
+      toast.success('Claim approved successfully')
+      setShowApproveForm(false)
+    },
+    onError: () => toast.error('Failed to approve claim'),
+  })
+
+  // Reject mutation
+  const rejectMutation = useMutation({
+    mutationFn: (data: { reason: string }) =>
+      claimsService.rejectClaim(id!, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['claim', id] })
+      toast.success('Claim rejected')
+      setShowRejectForm(false)
+    },
+    onError: () => toast.error('Failed to reject claim'),
+  })
+
+  if (claimLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+          <p className="text-muted-foreground">Loading claim details...</p>
+        </div>
+      </div>
+    )
+  }
+
+  const claim = claimResponse
+  if (!claim) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
+        <XCircle className="h-12 w-12 text-muted-foreground" />
+        <p className="text-muted-foreground">Claim not found</p>
+        <Button variant="outline" onClick={() => navigate(-1)}>Go Back</Button>
+      </div>
+    )
+  }
+
+  const status = statusConfig[claim.status] || statusConfig['pending']
+  const riskScore = riskData?.riskScore ?? claim.fraudScore ?? 0
+  const riskLevel = riskScore >= 75 ? 'critical' : riskScore >= 50 ? 'high' : riskScore >= 25 ? 'medium' : 'low'
+  const documents = documentsData || claim.documents || []
+  const claimedAmount = claim.claimedAmount || claim.amount || 0
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -150,7 +150,7 @@ export default function ClaimDetails() {
           </Button>
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold font-mono">{claim.claimId}</h1>
+              <h1 className="text-2xl font-bold font-mono">{claim.claimNumber || claim.claimId}</h1>
               <Badge variant={status.variant} className="gap-1">
                 <status.icon className="h-3 w-3" />
                 {status.label}
@@ -162,16 +162,74 @@ export default function ClaimDetails() {
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline">
-            <XCircle className="h-4 w-4 mr-2" />
-            Reject
-          </Button>
-          <Button>
-            <CheckCircle className="h-4 w-4 mr-2" />
-            Approve
-          </Button>
+          {!showRejectForm && !showApproveForm && (
+            <>
+              <Button variant="outline" onClick={() => setShowRejectForm(true)}>
+                <XCircle className="h-4 w-4 mr-2" />
+                Reject
+              </Button>
+              <Button onClick={() => { setShowApproveForm(true); setApproveAmount(String(claimedAmount)) }}>
+                <CheckCircle className="h-4 w-4 mr-2" />
+                Approve
+              </Button>
+            </>
+          )}
         </div>
       </div>
+
+      {/* Approve Form */}
+      {showApproveForm && (
+        <Card className="border-success/50">
+          <CardContent className="pt-6">
+            <div className="flex items-end gap-4">
+              <div className="flex-1 space-y-2">
+                <label className="text-sm font-medium">Approved Amount ($)</label>
+                <Input
+                  type="number"
+                  value={approveAmount}
+                  onChange={(e) => setApproveAmount(e.target.value)}
+                  placeholder="Enter approved amount"
+                />
+              </div>
+              <Button
+                onClick={() => approveMutation.mutate({ approvedAmount: Number(approveAmount) })}
+                disabled={approveMutation.isPending || !approveAmount}
+              >
+                {approveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                Confirm Approve
+              </Button>
+              <Button variant="outline" onClick={() => setShowApproveForm(false)}>Cancel</Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Reject Form */}
+      {showRejectForm && (
+        <Card className="border-destructive/50">
+          <CardContent className="pt-6">
+            <div className="flex items-end gap-4">
+              <div className="flex-1 space-y-2">
+                <label className="text-sm font-medium">Rejection Reason</label>
+                <Input
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                  placeholder="Enter reason for rejection"
+                />
+              </div>
+              <Button
+                variant="destructive"
+                onClick={() => rejectMutation.mutate({ reason: rejectReason })}
+                disabled={rejectMutation.isPending || !rejectReason}
+              >
+                {rejectMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                Confirm Reject
+              </Button>
+              <Button variant="outline" onClick={() => setShowRejectForm(false)}>Cancel</Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Claim Overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -183,7 +241,7 @@ export default function ClaimDetails() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Claim Amount</p>
-                <p className="text-xl font-bold">{formatCurrency(claim.amount)}</p>
+                <p className="text-xl font-bold">{formatCurrency(claimedAmount)}</p>
               </div>
             </div>
           </CardContent>
@@ -196,7 +254,7 @@ export default function ClaimDetails() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Patient</p>
-                <p className="text-lg font-semibold">{claim.patient.name}</p>
+                <p className="text-lg font-semibold">{claim.patientName || claim.patientId}</p>
               </div>
             </div>
           </CardContent>
@@ -209,7 +267,7 @@ export default function ClaimDetails() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Hospital</p>
-                <p className="text-lg font-semibold truncate max-w-[150px]">{claim.hospital.name}</p>
+                <p className="text-lg font-semibold truncate max-w-[150px]">{claim.hospitalName || claim.providerName || claim.providerId}</p>
               </div>
             </div>
           </CardContent>
@@ -217,12 +275,12 @@ export default function ClaimDetails() {
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
-              <div className={`p-2 rounded-lg ${claim.risk.level === 'low' ? 'bg-success/10' : claim.risk.level === 'medium' ? 'bg-warning/10' : 'bg-destructive/10'}`}>
-                <Shield className={`h-5 w-5 ${claim.risk.level === 'low' ? 'text-success' : claim.risk.level === 'medium' ? 'text-warning' : 'text-destructive'}`} />
+              <div className={`p-2 rounded-lg ${riskLevel === 'low' ? 'bg-success/10' : riskLevel === 'medium' ? 'bg-warning/10' : 'bg-destructive/10'}`}>
+                <Shield className={`h-5 w-5 ${riskLevel === 'low' ? 'text-success' : riskLevel === 'medium' ? 'text-warning' : 'text-destructive'}`} />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Risk Score</p>
-                <p className="text-xl font-bold">{claim.risk.score}/100</p>
+                <p className="text-xl font-bold">{riskScore}/100</p>
               </div>
             </div>
           </CardContent>
@@ -254,26 +312,34 @@ export default function ClaimDetails() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <p className="text-sm text-muted-foreground">Procedure</p>
-                    <p className="font-medium">{claim.treatment.procedure}</p>
-                    <p className="text-xs text-muted-foreground font-mono">{claim.treatment.procedureCode}</p>
+                    <p className="font-medium">{claim.procedureDescription || claim.procedure || 'N/A'}</p>
+                    {claim.procedureCode && <p className="text-xs text-muted-foreground font-mono">{claim.procedureCode}</p>}
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Diagnosis</p>
-                    <p className="font-medium">{claim.treatment.diagnosis}</p>
-                    <p className="text-xs text-muted-foreground font-mono">{claim.treatment.diagnosisCode}</p>
+                    <p className="font-medium">{claim.diagnosisDescription || 'N/A'}</p>
+                    <p className="text-xs text-muted-foreground font-mono">{claim.diagnosisCode}</p>
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Treatment Date</p>
-                    <p className="font-medium">{formatDate(claim.treatment.treatmentDate)}</p>
+                    <p className="font-medium">{formatDate(claim.treatmentDate)}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Discharge Date</p>
-                    <p className="font-medium">{formatDate(claim.treatment.dischargeDate)}</p>
+                    <p className="text-sm text-muted-foreground">Claim Type</p>
+                    <p className="font-medium capitalize">{claim.claimType?.replace('_', ' ')}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Length of Stay</p>
-                    <p className="font-medium">{claim.treatment.lengthOfStay} days</p>
+                    <p className="text-sm text-muted-foreground">Priority</p>
+                    <Badge variant={claim.priority === 'urgent' || claim.priority === 'high' ? 'warning' : 'outline'}>
+                      {claim.priority}
+                    </Badge>
                   </div>
+                  {claim.assignedToName && (
+                    <div>
+                      <p className="text-sm text-muted-foreground">Assigned To</p>
+                      <p className="font-medium">{claim.assignedToName}</p>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -286,21 +352,30 @@ export default function ClaimDetails() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {claim.risk.factors.map((factor, i) => (
+                <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                  <span className="font-medium">Overall Risk Score</span>
+                  <span className={`text-lg font-bold ${riskLevel === 'low' ? 'text-success' : riskLevel === 'medium' ? 'text-warning' : 'text-destructive'}`}>
+                    {riskScore}/100 ({riskLevel})
+                  </span>
+                </div>
+                {riskData?.factors && riskData.factors.map((factor: any, i: number) => (
                   <div key={i} className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      {factor.status === 'pass' ? (
+                      {(factor.score || factor.weight || 0) < 25 ? (
                         <CheckCircle className="h-4 w-4 text-success" />
-                      ) : factor.status === 'warning' ? (
+                      ) : (factor.score || factor.weight || 0) < 50 ? (
                         <AlertTriangle className="h-4 w-4 text-warning" />
                       ) : (
                         <XCircle className="h-4 w-4 text-destructive" />
                       )}
-                      <span className="text-sm">{factor.factor}</span>
+                      <span className="text-sm">{factor.name || factor.factor}</span>
                     </div>
-                    <span className="text-xs text-muted-foreground">{factor.weight}%</span>
+                    <span className="text-xs text-muted-foreground">{factor.score || factor.weight}%</span>
                   </div>
                 ))}
+                {!riskData?.factors && (
+                  <p className="text-sm text-muted-foreground">Detailed risk factors will appear after fraud scan.</p>
+                )}
               </CardContent>
             </Card>
 
@@ -308,30 +383,28 @@ export default function ClaimDetails() {
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <FileText className="h-5 w-5 text-primary" />
-                  Documents
+                  Documents ({documents.length})
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {claim.documents.map((doc, i) => (
-                    <div key={i} className="p-4 rounded-lg border border-border/50 hover:border-primary/30 transition-colors">
-                      <div className="flex items-center justify-between mb-2">
-                        <FileText className="h-5 w-5 text-muted-foreground" />
-                        {doc.status === 'verified' ? (
-                          <Badge variant="success" className="text-[10px]">Verified</Badge>
-                        ) : (
-                          <Badge variant="warning" className="text-[10px]">Pending</Badge>
-                        )}
-                      </div>
-                      <p className="font-medium text-sm">{doc.name}</p>
-                      {doc.hash && (
-                        <p className="text-[10px] text-muted-foreground font-mono mt-1">
-                          {truncateHash(doc.hash)}
+                {documents.length > 0 ? (
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {documents.map((doc: any, i: number) => (
+                      <div key={doc.id || i} className="p-4 rounded-lg border border-border/50 hover:border-primary/30 transition-colors">
+                        <div className="flex items-center justify-between mb-2">
+                          <FileText className="h-5 w-5 text-muted-foreground" />
+                          <Badge variant="success" className="text-[10px]">Uploaded</Badge>
+                        </div>
+                        <p className="font-medium text-sm">{doc.fileName || doc.documentType?.replace('_', ' ')}</p>
+                        <p className="text-[10px] text-muted-foreground mt-1">
+                          {doc.uploadedAt ? formatDate(doc.uploadedAt) : ''}
                         </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground text-sm">No documents uploaded yet.</p>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -354,19 +427,11 @@ export default function ClaimDetails() {
                   <div className="space-y-3">
                     <div>
                       <p className="text-sm text-muted-foreground">Full Name</p>
-                      <p className="font-medium">{claim.patient.name}</p>
+                      <p className="font-medium">{claim.patientName || 'N/A'}</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Patient ID</p>
-                      <p className="font-mono">{claim.patient.id}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">Date of Birth</p>
-                      <p className="font-medium">{formatDate(claim.patient.dateOfBirth)}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">Nationality</p>
-                      <p className="font-medium">{claim.patient.nationality}</p>
+                      <p className="font-mono">{claim.patientId}</p>
                     </div>
                   </div>
                 </div>
@@ -375,34 +440,34 @@ export default function ClaimDetails() {
                   <div className="space-y-3">
                     <div>
                       <p className="text-sm text-muted-foreground">Policy Number</p>
-                      <p className="font-mono">{claim.patient.policyNumber}</p>
+                      <p className="font-mono">{claim.policyNumber}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-muted-foreground">Policy Type</p>
-                      <Badge variant="verified">{claim.patient.policyType}</Badge>
+                      <p className="text-sm text-muted-foreground">Claim Type</p>
+                      <Badge variant="outline" className="capitalize">{claim.claimType?.replace('_', ' ')}</Badge>
                     </div>
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Coverage Status</h4>
+                  <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Claim Financials</h4>
                   <div className="space-y-3">
                     <div>
-                      <p className="text-sm text-muted-foreground">Coverage Limit</p>
-                      <p className="font-semibold text-lg">{formatCurrency(claim.patient.coverageLimit)}</p>
+                      <p className="text-sm text-muted-foreground">Claimed Amount</p>
+                      <p className="font-semibold text-lg">{formatCurrency(claimedAmount)}</p>
+                    </div>
+                    {claim.approvedAmount != null && (
+                      <div>
+                        <p className="text-sm text-muted-foreground">Approved Amount</p>
+                        <p className="font-medium text-success">{formatCurrency(claim.approvedAmount)}</p>
+                      </div>
+                    )}
+                    <div>
+                      <p className="text-sm text-muted-foreground">Deductible</p>
+                      <p className="font-medium">{formatCurrency(claim.deductible || 0)}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-muted-foreground">Used Coverage</p>
-                      <p className="font-medium">{formatCurrency(claim.patient.usedCoverage)}</p>
-                      <Progress
-                        value={(claim.patient.usedCoverage / claim.patient.coverageLimit) * 100}
-                        className="h-2 mt-2"
-                      />
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">Available</p>
-                      <p className="font-semibold text-success">
-                        {formatCurrency(claim.patient.coverageLimit - claim.patient.usedCoverage)}
-                      </p>
+                      <p className="text-sm text-muted-foreground">Co-Insurance</p>
+                      <p className="font-medium">{claim.coInsurance || 0}%</p>
                     </div>
                   </div>
                 </div>
@@ -422,53 +487,51 @@ export default function ClaimDetails() {
               <CardDescription>On-chain proof of treatment and records</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="p-4 rounded-lg bg-success/5 border border-success/20">
-                <div className="flex items-center gap-3">
-                  <CheckCircle className="h-6 w-6 text-success" />
-                  <div>
-                    <p className="font-semibold text-success">Blockchain Verified</p>
-                    <p className="text-sm text-muted-foreground">All records have been anchored on-chain</p>
+              {claim.blockchainVerified ? (
+                <div className="p-4 rounded-lg bg-success/5 border border-success/20">
+                  <div className="flex items-center gap-3">
+                    <CheckCircle className="h-6 w-6 text-success" />
+                    <div>
+                      <p className="font-semibold text-success">Blockchain Verified</p>
+                      <p className="text-sm text-muted-foreground">Records have been anchored on-chain</p>
+                    </div>
                   </div>
                 </div>
-              </div>
+              ) : (
+                <div className="p-4 rounded-lg bg-warning/5 border border-warning/20">
+                  <div className="flex items-center gap-3">
+                    <AlertTriangle className="h-6 w-6 text-warning" />
+                    <div>
+                      <p className="font-semibold text-warning">Not Yet Verified</p>
+                      <p className="text-sm text-muted-foreground">Blockchain verification pending</p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {claim.blockchainHash && (
                 <div className="space-y-4">
                   <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Claim Hash</h4>
                   <div className="p-4 rounded-lg bg-muted/50 font-mono text-sm break-all">
                     {claim.blockchainHash}
-                    <Button variant="ghost" size="sm" className="ml-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="ml-2"
+                      onClick={() => {
+                        navigator.clipboard.writeText(claim.blockchainHash!)
+                        toast.success('Hash copied!')
+                      }}
+                    >
                       <Copy className="h-3 w-3" />
                     </Button>
                   </div>
                 </div>
-                <div className="space-y-4">
-                  <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Transaction Hash</h4>
-                  <div className="p-4 rounded-lg bg-muted/50 font-mono text-sm break-all">
-                    {claim.transactionHash}
-                    <Button variant="ghost" size="sm" className="ml-2">
-                      <ExternalLink className="h-3 w-3" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
+              )}
 
-              <Separator />
-
-              <div>
-                <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide mb-4">Verified Records</h4>
-                <div className="space-y-3">
-                  {claim.documents.filter(d => d.status === 'verified').map((doc, i) => (
-                    <div key={i} className="flex items-center justify-between p-3 rounded-lg border border-border/50">
-                      <div className="flex items-center gap-3">
-                        <CheckCircle className="h-4 w-4 text-success" />
-                        <span className="font-medium">{doc.name}</span>
-                      </div>
-                      <span className="font-mono text-sm text-muted-foreground">{doc.hash}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              {!claim.blockchainHash && (
+                <p className="text-muted-foreground text-sm">No blockchain hash available for this claim.</p>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -479,101 +542,28 @@ export default function ClaimDetails() {
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Building2 className="h-5 w-5 text-primary" />
-                Hospital Verification
+                Hospital / Provider Information
               </CardTitle>
-              <CardDescription>Provider credentials and blockchain verification</CardDescription>
+              <CardDescription>Provider credentials and verification</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 space-y-6">
-                  <div className="flex items-start gap-4">
-                    <div className="p-3 rounded-xl bg-primary/10">
-                      <Building2 className="h-8 w-8 text-primary" />
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-xl font-bold">{claim.hospital.name}</h3>
-                        {claim.hospital.blockchainVerified && (
-                          <Badge variant="verified" className="gap-1">
-                            <Verified className="h-3 w-3" />
-                            Verified
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="text-muted-foreground font-mono text-sm">{claim.hospital.id}</p>
-                    </div>
+              <div className="space-y-6">
+                <div className="flex items-start gap-4">
+                  <div className="p-3 rounded-xl bg-primary/10">
+                    <Building2 className="h-8 w-8 text-primary" />
                   </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="flex items-start gap-3">
-                      <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Address</p>
-                        <p className="font-medium">{claim.hospital.address}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                      <Phone className="h-4 w-4 text-muted-foreground mt-0.5" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Phone</p>
-                        <p className="font-medium">{claim.hospital.phone}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                      <Mail className="h-4 w-4 text-muted-foreground mt-0.5" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Email</p>
-                        <p className="font-medium">{claim.hospital.email}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                      <Calendar className="h-4 w-4 text-muted-foreground mt-0.5" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Verified On</p>
-                        <p className="font-medium">{formatDate(claim.hospital.verificationDate)}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <p className="text-sm text-muted-foreground mb-2">Accreditations</p>
-                    <div className="flex gap-2">
-                      {claim.hospital.accreditations.map((acc, i) => (
-                        <Badge key={i} variant="outline" className="gap-1">
-                          <Award className="h-3 w-3" />
-                          {acc}
-                        </Badge>
-                      ))}
-                    </div>
+                  <div className="flex-1">
+                    <h3 className="text-xl font-bold">{claim.hospitalName || claim.providerName || 'Unknown Provider'}</h3>
+                    <p className="text-muted-foreground font-mono text-sm">{claim.providerId}</p>
                   </div>
                 </div>
-
-                <div className="space-y-4">
-                  <Card>
-                    <CardContent className="pt-6">
-                      <div className="text-center">
-                        <p className="text-3xl font-bold">{claim.hospital.rating}</p>
-                        <p className="text-sm text-muted-foreground">Rating</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  <Card>
-                    <CardContent className="pt-6">
-                      <div className="text-center">
-                        <p className="text-3xl font-bold">{claim.hospital.totalClaims}</p>
-                        <p className="text-sm text-muted-foreground">Total Claims</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  <Card>
-                    <CardContent className="pt-6">
-                      <div className="text-center">
-                        <p className="text-3xl font-bold text-success">{claim.hospital.approvalRate}%</p>
-                        <p className="text-sm text-muted-foreground">Approval Rate</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
+                <p className="text-sm text-muted-foreground">
+                  Detailed provider information is available in the Provider Network section.
+                </p>
+                <Button variant="outline" onClick={() => navigate('/providers')}>
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  View Provider Network
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -585,81 +575,29 @@ export default function ClaimDetails() {
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Stethoscope className="h-5 w-5 text-primary" />
-                Doctor Verification
+                Doctor Information
               </CardTitle>
-              <CardDescription>Physician credentials and license verification</CardDescription>
+              <CardDescription>Physician credentials and verification</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 space-y-6">
-                  <div className="flex items-start gap-4">
-                    <div className="p-3 rounded-xl bg-primary/10">
-                      <Stethoscope className="h-8 w-8 text-primary" />
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-xl font-bold">{claim.doctor.name}</h3>
-                        {claim.doctor.blockchainVerified && (
-                          <Badge variant="verified" className="gap-1">
-                            <Verified className="h-3 w-3" />
-                            Verified
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="text-muted-foreground">{claim.doctor.specialty}</p>
-                      <p className="text-sm font-mono text-muted-foreground">{claim.doctor.id}</p>
-                    </div>
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Doctor verification details are linked to the provider. Visit Provider Network for full credentials.
+                </p>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Procedure</p>
+                    <p className="font-medium">{claim.procedureDescription || claim.procedure || 'N/A'}</p>
                   </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <p className="text-sm text-muted-foreground">Qualifications</p>
-                      <div className="flex gap-2 mt-1">
-                        {claim.doctor.qualifications.map((q, i) => (
-                          <Badge key={i} variant="outline">{q}</Badge>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">Experience</p>
-                      <p className="font-medium">{claim.doctor.experience} years</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">Hospital</p>
-                      <p className="font-medium">{claim.doctor.hospital}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">License Status</p>
-                      {claim.doctor.licensesVerified ? (
-                        <Badge variant="success" className="gap-1">
-                          <CheckCircle className="h-3 w-3" />
-                          Verified
-                        </Badge>
-                      ) : (
-                        <Badge variant="warning">Pending</Badge>
-                      )}
-                    </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Diagnosis</p>
+                    <p className="font-medium">{claim.diagnosisDescription || claim.diagnosisCode}</p>
                   </div>
                 </div>
-
-                <div className="space-y-4">
-                  <Card>
-                    <CardContent className="pt-6">
-                      <div className="text-center">
-                        <p className="text-3xl font-bold">{claim.doctor.totalProcedures.toLocaleString()}</p>
-                        <p className="text-sm text-muted-foreground">Total Procedures</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  <Card>
-                    <CardContent className="pt-6">
-                      <div className="text-center">
-                        <p className="text-3xl font-bold text-success">{claim.doctor.successRate}%</p>
-                        <p className="text-sm text-muted-foreground">Success Rate</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
+                <Button variant="outline" onClick={() => navigate('/providers')}>
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  View Provider Details
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -671,74 +609,69 @@ export default function ClaimDetails() {
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <DollarSign className="h-5 w-5 text-primary" />
-                Cost Verification
+                Cost Analysis
               </CardTitle>
-              <CardDescription>Compare against standard procedure costs</CardDescription>
+              <CardDescription>Claim financial breakdown</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="space-y-4">
-                  <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Cost Breakdown</h4>
+                  <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Financial Summary</h4>
                   <div className="space-y-3">
                     <div className="flex items-center justify-between py-2 border-b border-border/50">
-                      <span>Procedure Cost</span>
-                      <span className="font-semibold">{formatCurrency(claim.costs.procedureCost)}</span>
+                      <span>Claimed Amount</span>
+                      <span className="font-semibold">{formatCurrency(claimedAmount)}</span>
+                    </div>
+                    {claim.approvedAmount != null && (
+                      <div className="flex items-center justify-between py-2 border-b border-border/50">
+                        <span>Approved Amount</span>
+                        <span className="font-semibold text-success">{formatCurrency(claim.approvedAmount)}</span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between py-2 border-b border-border/50">
+                      <span>Deductible</span>
+                      <span className="font-semibold">{formatCurrency(claim.deductible || 0)}</span>
                     </div>
                     <div className="flex items-center justify-between py-2 border-b border-border/50">
-                      <span>Room Charges</span>
-                      <span className="font-semibold">{formatCurrency(claim.costs.roomCharges)}</span>
+                      <span>Co-Insurance</span>
+                      <span className="font-semibold">{claim.coInsurance || 0}%</span>
                     </div>
-                    <div className="flex items-center justify-between py-2 border-b border-border/50">
-                      <span>Medication</span>
-                      <span className="font-semibold">{formatCurrency(claim.costs.medication)}</span>
-                    </div>
-                    <div className="flex items-center justify-between py-2 border-b border-border/50">
-                      <span>Diagnostics</span>
-                      <span className="font-semibold">{formatCurrency(claim.costs.diagnostics)}</span>
-                    </div>
-                    <div className="flex items-center justify-between py-2 border-b border-border/50">
-                      <span>Doctor Fees</span>
-                      <span className="font-semibold">{formatCurrency(claim.costs.doctorFees)}</span>
-                    </div>
-                    <div className="flex items-center justify-between py-3 bg-muted/50 rounded-lg px-3">
-                      <span className="font-bold">Total</span>
-                      <span className="font-bold text-lg">{formatCurrency(claim.costs.total)}</span>
-                    </div>
+                    {claim.rejectionReason && (
+                      <div className="flex items-center justify-between py-2 border-b border-border/50">
+                        <span>Rejection Reason</span>
+                        <span className="font-medium text-destructive">{claim.rejectionReason}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
-
                 <div className="space-y-4">
-                  <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Market Comparison</h4>
-                  <Card className="border-2">
-                    <CardContent className="pt-6">
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                          <span>Claim Amount</span>
-                          <span className="font-bold text-lg">{formatCurrency(claim.costs.total)}</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span>Market Average</span>
-                          <span className="font-semibold text-muted-foreground">{formatCurrency(claim.costs.marketAverage)}</span>
-                        </div>
-                        <Separator />
-                        <div className="flex items-center justify-between">
-                          <span>Variance</span>
-                          <Badge variant={claim.costs.variance > 15 ? 'warning' : 'success'}>
-                            +{claim.costs.variance}%
-                          </Badge>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  <div className="p-4 rounded-lg bg-success/5 border border-success/20">
+                  <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Status Timeline</h4>
+                  <div className="space-y-3">
                     <div className="flex items-center gap-3">
-                      <CheckCircle className="h-5 w-5 text-success" />
+                      <Calendar className="h-4 w-4 text-muted-foreground" />
                       <div>
-                        <p className="font-medium text-success">Within Acceptable Range</p>
-                        <p className="text-sm text-muted-foreground">Cost is within 15% of market average</p>
+                        <p className="text-sm text-muted-foreground">Submitted</p>
+                        <p className="font-medium">{formatDate(claim.submittedAt || claim.createdAt)}</p>
                       </div>
                     </div>
+                    {claim.verifiedAt && (
+                      <div className="flex items-center gap-3">
+                        <CheckCircle className="h-4 w-4 text-success" />
+                        <div>
+                          <p className="text-sm text-muted-foreground">Verified</p>
+                          <p className="font-medium">{formatDate(claim.verifiedAt)}</p>
+                        </div>
+                      </div>
+                    )}
+                    {claim.approvedAt && (
+                      <div className="flex items-center gap-3">
+                        <CheckCircle className="h-4 w-4 text-success" />
+                        <div>
+                          <p className="text-sm text-muted-foreground">Approved</p>
+                          <p className="font-medium">{formatDate(claim.approvedAt)}</p>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediBridge - Hospital Admin Journey End-to-End Code Flow</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --patient: #10b981;
+            --doctor: #8b5cf6;
+            --hospital: #f59e0b;
+            --agency: #ec4899;
+            --insurance: #06b6d4;
+            --superadmin: #ef4444;
+            --blockchain: #6366f1;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            padding: 3rem 0;
+            background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-dark) 100%);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--hospital) 0%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* Portal Legend */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+            padding: 1.5rem;
+            background: var(--bg-card);
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            font-size: 0.875rem;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.patient { background: var(--patient); }
+        .legend-dot.doctor { background: var(--doctor); }
+        .legend-dot.hospital { background: var(--hospital); }
+        .legend-dot.agency { background: var(--agency); }
+        .legend-dot.insurance { background: var(--insurance); }
+        .legend-dot.superadmin { background: var(--superadmin); }
+        .legend-dot.blockchain { background: var(--blockchain); }
+
+        /* Journey Section */
+        .journey-section {
+            position: relative;
+            margin-bottom: 3rem;
+        }
+
+        /* Stage Card */
+        .stage {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        .stage::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            bottom: -2rem;
+            width: 4px;
+            height: 2rem;
+            background: linear-gradient(to bottom, var(--hospital), transparent);
+        }
+
+        .stage:last-child::before {
+            display: none;
+        }
+
+        .stage-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stage-number {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--hospital) 0%, var(--primary-dark) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .stage-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .stage-subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Portal Interaction */
+        .portal-interactions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .portal-card {
+            background: var(--bg-dark);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border-left: 4px solid;
+        }
+
+        .portal-card.patient { border-left-color: var(--patient); }
+        .portal-card.doctor { border-left-color: var(--doctor); }
+        .portal-card.hospital { border-left-color: var(--hospital); }
+        .portal-card.agency { border-left-color: var(--agency); }
+        .portal-card.insurance { border-left-color: var(--insurance); }
+        .portal-card.superadmin { border-left-color: var(--superadmin); }
+        .portal-card.blockchain { border-left-color: var(--blockchain); }
+
+        .portal-card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .portal-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .portal-icon.patient { background: rgba(16, 185, 129, 0.2); }
+        .portal-icon.doctor { background: rgba(139, 92, 246, 0.2); }
+        .portal-icon.hospital { background: rgba(245, 158, 11, 0.2); }
+        .portal-icon.agency { background: rgba(236, 72, 153, 0.2); }
+        .portal-icon.insurance { background: rgba(6, 182, 212, 0.2); }
+        .portal-icon.superadmin { background: rgba(239, 68, 68, 0.2); }
+        .portal-icon.blockchain { background: rgba(99, 102, 241, 0.2); }
+
+        .portal-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .actions-list {
+            list-style: none;
+            margin-bottom: 1rem;
+        }
+
+        .actions-list li {
+            padding: 0.5rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .actions-list li::before {
+            content: '>';
+            position: absolute;
+            left: 0;
+            color: var(--hospital);
+            font-weight: bold;
+        }
+
+        /* Code Reference */
+        .code-ref {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            border: 1px solid #30363d;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.8rem;
+            overflow-x: auto;
+        }
+
+        .code-ref-title {
+            color: var(--hospital);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .code-ref-title::before {
+            content: '</>';
+            font-family: monospace;
+        }
+
+        .file-path {
+            color: #58a6ff;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .api-endpoint {
+            color: #7ee787;
+        }
+
+        .method {
+            color: #ff7b72;
+            font-weight: bold;
+        }
+
+        .component {
+            color: #d2a8ff;
+        }
+
+        .ws-event {
+            color: #ffa657;
+        }
+
+        /* Data Flow Arrow */
+        .data-flow {
+            background: linear-gradient(90deg, var(--bg-dark) 0%, var(--bg-card) 50%, var(--bg-dark) 100%);
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .data-flow-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .data-flow-arrow {
+            color: var(--hospital);
+            font-size: 1.25rem;
+        }
+
+        /* Database Section */
+        .db-section {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px dashed var(--blockchain);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .db-section-title {
+            color: var(--blockchain);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .db-tables {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .db-table {
+            background: var(--bg-dark);
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-family: monospace;
+            color: var(--blockchain);
+        }
+
+        /* Flow Diagram */
+        .flow-diagram {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 2rem 0;
+            border: 1px solid var(--border);
+        }
+
+        .flow-diagram h3 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            color: var(--hospital);
+        }
+
+        .flow-steps {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .flow-step {
+            background: var(--bg-dark);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 120px;
+            border: 2px solid;
+        }
+
+        .flow-step.patient { border-color: var(--patient); }
+        .flow-step.doctor { border-color: var(--doctor); }
+        .flow-step.hospital { border-color: var(--hospital); }
+        .flow-step.agency { border-color: var(--agency); }
+        .flow-step.insurance { border-color: var(--insurance); }
+        .flow-step.blockchain { border-color: var(--blockchain); }
+        .flow-step.superadmin { border-color: var(--superadmin); }
+
+        .flow-arrow {
+            font-size: 1.5rem;
+            color: var(--hospital);
+        }
+
+        /* Status Flow */
+        .status-flow {
+            background: var(--bg-dark);
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin: 1rem 0;
+            border: 1px solid var(--border);
+        }
+
+        .status-flow-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--hospital);
+            margin-bottom: 0.75rem;
+        }
+
+        .status-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--hospital);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .status-arrow {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* Summary Section */
+        .summary {
+            background: linear-gradient(135deg, var(--bg-card) 0%, rgba(245, 158, 11, 0.1) 100%);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-top: 3rem;
+            border: 1px solid var(--hospital);
+        }
+
+        .summary h2 {
+            color: var(--hospital);
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .summary-item {
+            background: var(--bg-dark);
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .summary-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--hospital);
+        }
+
+        .summary-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Architecture Diagram */
+        .architecture {
+            margin: 3rem 0;
+        }
+
+        .architecture h2 {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .arch-layers {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .arch-layer {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .arch-layer-title {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--hospital);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .arch-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .arch-item {
+            background: var(--bg-dark);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            border: 1px solid var(--border);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            header h1 {
+                font-size: 1.75rem;
+            }
+
+            .portal-interactions {
+                grid-template-columns: 1fr;
+            }
+
+            .legend {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                background: white;
+                color: black;
+            }
+
+            .stage, .portal-card, .code-ref {
+                break-inside: avoid;
+            }
+        }
+
+        /* Collapsible sections */
+        .collapsible-header {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .collapsible-header::after {
+            content: '[ - ]';
+            font-family: monospace;
+            color: var(--text-muted);
+        }
+
+        .collapsible-header.collapsed::after {
+            content: '[ + ]';
+        }
+
+        .collapsible-content.hidden {
+            display: none;
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+        }
+
+        .tooltip:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-dark);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            border: 1px solid var(--border);
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>MediBridge Hospital Admin Journey</h1>
+            <p>End-to-End Code Flow Documentation &mdash; Hospital Admin Portal Across All Interactions</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Legend -->
+        <div class="legend">
+            <div class="legend-item"><div class="legend-dot patient"></div> Patient Portal</div>
+            <div class="legend-item"><div class="legend-dot doctor"></div> Doctor Portal</div>
+            <div class="legend-item"><div class="legend-dot hospital"></div> Hospital Admin Portal</div>
+            <div class="legend-item"><div class="legend-dot agency"></div> Agency Portal</div>
+            <div class="legend-item"><div class="legend-dot insurance"></div> Insurance Portal</div>
+            <div class="legend-item"><div class="legend-dot superadmin"></div> Super Admin</div>
+            <div class="legend-item"><div class="legend-dot blockchain"></div> Blockchain / DB</div>
+        </div>
+
+        <!-- Flow Diagram -->
+        <div class="flow-diagram">
+            <h3>Hospital Admin Workflow Overview</h3>
+            <div class="flow-steps">
+                <div class="flow-step hospital"><strong>Login</strong><br><small>Auth &amp; Onboarding</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step hospital"><strong>Dashboard</strong><br><small>KPIs &amp; Alerts</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step patient"><strong>Patient Mgmt</strong><br><small>12-Stage Journey</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step doctor"><strong>Doctor Mgmt</strong><br><small>Credentials</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step hospital"><strong>Proposals</strong><br><small>11-State Lifecycle</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step hospital"><strong>Treatments</strong><br><small>6-State Flow</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step blockchain"><strong>Records</strong><br><small>FHIR &amp; Audit</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step insurance"><strong>Billing</strong><br><small>10-State Invoice</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step hospital"><strong>Compliance</strong><br><small>Credentials</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step hospital"><strong>Analytics</strong><br><small>Reports</small></div>
+            </div>
+        </div>
+
+        <div class="journey-section">
+
+            <!-- ==================== STAGE 1 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div>
+                        <div class="stage-number">1</div>
+                    </div>
+                    <div>
+                        <div class="stage-title">Authentication &amp; Onboarding</div>
+                        <div class="stage-subtitle">Hospital admin registration, login, JWT auth, role-based access, hospital profile setup</div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+
+                    <div class="data-flow">
+                        <div class="data-flow-item">Hospital Admin</div>
+                        <div class="data-flow-arrow">&rarr;</div>
+                        <div class="data-flow-item">Login / Register Page</div>
+                        <div class="data-flow-arrow">&rarr;</div>
+                        <div class="data-flow-item">AuthController</div>
+                        <div class="data-flow-arrow">&rarr;</div>
+                        <div class="data-flow-item">AuthService</div>
+                        <div class="data-flow-arrow">&rarr;</div>
+                        <div class="data-flow-item">JWT Tokens</div>
+                        <div class="data-flow-arrow">&rarr;</div>
+                        <div class="data-flow-item">Dashboard</div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#127973;</div>
+                                <div class="portal-name">Hospital Admin Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Admin enters email/password or requests OTP on Login page</li>
+                                <li>New admins register via Register page with hospital details (name, type, accreditation, beds, specialties)</li>
+                                <li>Existing users from other portals can add hospital access via OTP verification</li>
+                                <li>AuthContext manages user state, token refresh, and session persistence</li>
+                                <li>ProtectedRoute component guards all authenticated routes</li>
+                                <li>AppLayout provides sidebar navigation and header with user info</li>
+                                <li>Forgot password flow via OTP-based password reset</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Frontend Code References</div>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/Login.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/Register.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/ForgotPassword.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/contexts/AuthContext.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/components/auth/ProtectedRoute.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/lib/api-client.ts</span>
+                                <span class="component">Components: &lt;Login /&gt;, &lt;Register /&gt;, &lt;ForgotPassword /&gt;, &lt;ProtectedRoute /&gt;</span>
+                            </div>
+                        </div>
+
+                        <div class="portal-card superadmin">
+                            <div class="portal-card-header">
+                                <div class="portal-icon superadmin">&#128272;</div>
+                                <div class="portal-name">Super Admin Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Hospital admin users stored in master_user table in carebrew_super_admin DB</li>
+                                <li>check-email endpoint queries master_user for existing portal access</li>
+                                <li>hasHospitalAccess flag controls hospital portal access</li>
+                                <li>hospitalDetails JSON stores hospital infrastructure, services, specialties</li>
+                                <li>Cross-portal user types tracked via types JSON array</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Backend Code References</div>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/auth/auth.controller.ts</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/auth/auth.service.ts</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/auth/strategies/jwt.strategy.ts</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/auth/strategies/local.strategy.ts</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/common/guards/jwt-auth.guard.ts</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/common/guards/roles.guard.ts</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/common/guards/permissions.guard.ts</span>
+                                <br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/auth/check-email</span> &mdash; Check email &amp; portal access<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/auth/register-hospital-admin</span> &mdash; Register new hospital admin<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/auth/send-add-access-otp</span> &mdash; OTP for adding hospital access<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/auth/add-hospital-access</span> &mdash; Add hospital access to existing user<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/auth/register</span> &mdash; Register staff member<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/auth/login</span> &mdash; Login with email/password<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/auth/send-otp</span> &mdash; Send login OTP<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/auth/verify-otp</span> &mdash; Verify OTP login<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/auth/refresh</span> &mdash; Refresh access token<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/auth/logout</span> &mdash; Logout &amp; clear refresh token<br>
+                                <span class="method">GET</span> <span class="api-endpoint">/api/v1/auth/me</span> &mdash; Get current user profile<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/auth/change-password</span> &mdash; Change password<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/auth/reset-password/send-otp</span> &mdash; Send password reset OTP<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/auth/reset-password/verify</span> &mdash; Verify OTP &amp; reset password
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#128451; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">master_user (carebrew_super_admin)</span>
+                            <span class="db-table">users</span>
+                            <span class="db-table">roles</span>
+                            <span class="db-table">permissions</span>
+                            <span class="db-table">role_permissions</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 2 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div>
+                        <div class="stage-number">2</div>
+                    </div>
+                    <div>
+                        <div class="stage-title">Dashboard &amp; Overview</div>
+                        <div class="stage-subtitle">KPI cards, statistics, active patients, pending treatments, revenue overview, alerts</div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+
+                    <div class="data-flow">
+                        <div class="data-flow-item">Dashboard Page</div>
+                        <div class="data-flow-arrow">&rarr;</div>
+                        <div class="data-flow-item">useAnalytics Hook</div>
+                        <div class="data-flow-arrow">&rarr;</div>
+                        <div class="data-flow-item">AnalyticsController</div>
+                        <div class="data-flow-arrow">&rarr;</div>
+                        <div class="data-flow-item">AnalyticsService</div>
+                        <div class="data-flow-arrow">&rarr;</div>
+                        <div class="data-flow-item">KPI Data</div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#127973;</div>
+                                <div class="portal-name">Hospital Admin Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>KPI cards: Total patients, active admissions, pending inquiries, conversion rate</li>
+                                <li>Average treatment value, patient satisfaction score, revenue metrics</li>
+                                <li>Alerts for credential expiry, compliance issues, pending approvals</li>
+                                <li>Quick access to pending tasks and recent activities</li>
+                                <li>Notification bell with real-time alert count</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Code References</div>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/Dashboard.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/hooks/useAnalytics.ts</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/hooks/useNotifications.ts</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/analytics/analytics.controller.ts</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/analytics/analytics.service.ts</span>
+                                <br>
+                                <span class="method">GET</span> <span class="api-endpoint">/api/v1/analytics/dashboard</span> &mdash; Dashboard KPIs<br>
+                                <span class="method">GET</span> <span class="api-endpoint">/api/v1/analytics/patients</span> &mdash; Patient statistics<br>
+                                <span class="method">GET</span> <span class="api-endpoint">/api/v1/analytics/revenue</span> &mdash; Revenue analytics<br>
+                                <span class="method">GET</span> <span class="api-endpoint">/api/v1/analytics/funnel</span> &mdash; Conversion funnel<br>
+                                <span class="method">GET</span> <span class="api-endpoint">/api/v1/notifications</span> &mdash; Get notifications
+                            </div>
+                        </div>
+
+                        <div class="portal-card patient">
+                            <div class="portal-card-header">
+                                <div class="portal-icon patient">&#129489;</div>
+                                <div class="portal-name">Patient Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>New patient inquiries feed into dashboard pending count</li>
+                                <li>Patient satisfaction scores aggregated for KPI display</li>
+                                <li>Active admission count sourced from patient journey stages</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#128451; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">patients</span>
+                            <span class="db-table">treatments</span>
+                            <span class="db-table">treatment_proposals</span>
+                            <span class="db-table">invoices</span>
+                            <span class="db-table">notifications</span>
+                            <span class="db-table">credentials</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 3 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div>
+                        <div class="stage-number">3</div>
+                    </div>
+                    <div>
+                        <div class="stage-title">Patient Management</div>
+                        <div class="stage-subtitle">12-stage patient journey, listing, details, admission management, doctor/nurse assignment</div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+
+                    <div class="status-flow">
+                        <div class="status-flow-title">12-Stage Patient Journey Lifecycle</div>
+                        <div class="status-badges">
+                            <span class="status-badge">INQUIRY</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">CONSULTATION_SCHEDULED</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">CONSULTATION_COMPLETED</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">DIAGNOSIS</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">TREATMENT_PROPOSAL_SENT</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">TREATMENT_PROPOSAL_APPROVED</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">PRE_TREATMENT_PREPARATION</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">TREATMENT_IN_PROGRESS</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">TREATMENT_COMPLETED</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">RECOVERY</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">FOLLOW_UP</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">DISCHARGED</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#127973;</div>
+                                <div class="portal-name">Hospital Admin Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>All Patients page with advanced filtering (status, stage, doctor, source, priority)</li>
+                                <li>New Inquiries page for incoming treatment requests</li>
+                                <li>Active Admissions page for currently admitted patients</li>
+                                <li>Patient Details page with full profile (demographics, medical, emergency contacts)</li>
+                                <li>Patient Journey timeline with stage transition history</li>
+                                <li>Assign doctor and nurse to patient with journey record creation</li>
+                                <li>Auto-generated patient numbers (PAT-YYYY-NNNNNN)</li>
+                                <li>Patient search by name, email, or patient number</li>
+                                <li>Priority levels: LOW, MEDIUM, HIGH, CRITICAL</li>
+                                <li>VIP patient flagging, preferred language settings</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Frontend Code References</div>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/patients/AllPatients.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/patients/NewInquiries.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/patients/ActiveAdmissions.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/patients/PatientDetails.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/patients/PatientJourney.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/hooks/usePatients.ts</span>
+                            </div>
+                        </div>
+
+                        <div class="portal-card patient">
+                            <div class="portal-card-header">
+                                <div class="portal-icon patient">&#129489;</div>
+                                <div class="portal-name">Patient Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Patient submits inquiry which creates patient record</li>
+                                <li>Patient data includes allergies, chronic conditions, medications, past surgeries</li>
+                                <li>Emergency contact info, passport/national ID for international patients</li>
+                                <li>Patient receives notifications on journey stage transitions</li>
+                            </ul>
+                        </div>
+
+                        <div class="portal-card doctor">
+                            <div class="portal-card-header">
+                                <div class="portal-icon doctor">&#129658;</div>
+                                <div class="portal-name">Doctor Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Doctor assigned to patient via assignDoctor endpoint</li>
+                                <li>Doctor can view assigned patients list via doctor/:id/patients</li>
+                                <li>Journey records created automatically for doctor assignment</li>
+                            </ul>
+                        </div>
+
+                        <div class="portal-card agency">
+                            <div class="portal-card-header">
+                                <div class="portal-icon agency">&#127758;</div>
+                                <div class="portal-name">Agency Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Agency-referred patients tracked via source field</li>
+                                <li>Channel tracking: website, mobile app, phone, in-person</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="code-ref">
+                        <div class="code-ref-title">Backend API Endpoints</div>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/patients/patients.controller.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/patients/patients.service.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/patients/journey.service.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/patients/entities/patient.entity.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/patients/entities/patient-journey-stage.entity.ts</span>
+                        <br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/patients</span> &mdash; Create patient (auto-generates PAT number)<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/patients</span> &mdash; List all patients (paginated, filtered)<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/patients/stats</span> &mdash; Patient statistics by stage, status, source<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/patients/search?q=</span> &mdash; Search patients<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/patients/:id</span> &mdash; Get patient details<br>
+                        <span class="method">PUT</span> <span class="api-endpoint">/api/v1/patients/:id</span> &mdash; Update patient<br>
+                        <span class="method">DELETE</span> <span class="api-endpoint">/api/v1/patients/:id</span> &mdash; Soft delete patient<br>
+                        <span class="method">PATCH</span> <span class="api-endpoint">/api/v1/patients/:id/assign-doctor</span> &mdash; Assign doctor<br>
+                        <span class="method">PATCH</span> <span class="api-endpoint">/api/v1/patients/:id/assign-nurse</span> &mdash; Assign nurse<br>
+                        <span class="method">PATCH</span> <span class="api-endpoint">/api/v1/patients/:id/stage</span> &mdash; Update journey stage<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/patients/:id/journey</span> &mdash; Get journey timeline<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/patients/:id/treatments</span> &mdash; Get patient treatments<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/patients/:id/invoices</span> &mdash; Get patient invoices<br>
+                        <span class="method">PATCH</span> <span class="api-endpoint">/api/v1/patients/:id/contact</span> &mdash; Update last contact date
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#128451; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">patients</span>
+                            <span class="db-table">patient_journey_stages</span>
+                            <span class="db-table">users (assigned_doctor)</span>
+                            <span class="db-table">doctors</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 4 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div>
+                        <div class="stage-number">4</div>
+                    </div>
+                    <div>
+                        <div class="stage-title">Doctor Management &amp; Credentials</div>
+                        <div class="stage-subtitle">Doctor directory, add/edit doctors, credential verification, department assignment, performance metrics</div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+
+                    <div class="status-flow">
+                        <div class="status-flow-title">Doctor Verification Status Lifecycle</div>
+                        <div class="status-badges">
+                            <span class="status-badge">PENDING</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">VERIFIED</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">REJECTED</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">EXPIRED</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#127973;</div>
+                                <div class="portal-name">Hospital Admin Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Doctor Directory with filterable list of all affiliated doctors</li>
+                                <li>Add Doctor form: personal info, specialization, license, qualifications</li>
+                                <li>Doctor Details page with performance stats (patients treated, success rate, satisfaction)</li>
+                                <li>Credential Verification page for verifying/rejecting doctor credentials</li>
+                                <li>Doctor status management: ACTIVE, INACTIVE, ON_LEAVE, SUSPENDED, RETIRED</li>
+                                <li>Availability management: days, time slots, max patients per day</li>
+                                <li>Board certifications, awards, publications tracking</li>
+                                <li>Get specializations list for filtering</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Frontend Code References</div>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/doctors/DoctorDirectory.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/doctors/AddDoctor.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/doctors/DoctorDetails.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/doctors/CredentialVerification.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/hooks/useDoctors.ts</span>
+                            </div>
+                        </div>
+
+                        <div class="portal-card doctor">
+                            <div class="portal-card-header">
+                                <div class="portal-icon doctor">&#129658;</div>
+                                <div class="portal-name">Doctor Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Doctor profile linked to User entity via one-to-one relation</li>
+                                <li>Doctor submits credentials for hospital verification</li>
+                                <li>Consultation fee, duration, and availability synced</li>
+                            </ul>
+                        </div>
+
+                        <div class="portal-card blockchain">
+                            <div class="portal-card-header">
+                                <div class="portal-icon blockchain">&#9939;</div>
+                                <div class="portal-name">Blockchain</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Doctor credentials anchored on blockchain after verification</li>
+                                <li>Verification hash stored in credential entity</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="code-ref">
+                        <div class="code-ref-title">Backend API Endpoints</div>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/doctors/doctors.controller.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/doctors/doctors.service.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/doctors/entities/doctor.entity.ts</span>
+                        <br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/doctors</span> &mdash; Create new doctor profile<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/doctors</span> &mdash; List all doctors (filtered, paginated)<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/doctors/specializations</span> &mdash; Get unique specializations<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/doctors/:id</span> &mdash; Get doctor details<br>
+                        <span class="method">PUT</span> <span class="api-endpoint">/api/v1/doctors/:id</span> &mdash; Update doctor profile<br>
+                        <span class="method">DELETE</span> <span class="api-endpoint">/api/v1/doctors/:id</span> &mdash; Soft delete doctor<br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/doctors/:id/verify</span> &mdash; Verify/reject doctor credentials<br>
+                        <span class="method">PATCH</span> <span class="api-endpoint">/api/v1/doctors/:id/availability</span> &mdash; Update availability<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/doctors/:id/patients</span> &mdash; Get doctor's patients<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/doctors/:id/stats</span> &mdash; Get doctor performance statistics
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#128451; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">doctors</span>
+                            <span class="db-table">users</span>
+                            <span class="db-table">hospitals</span>
+                            <span class="db-table">credentials</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 5 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div>
+                        <div class="stage-number">5</div>
+                    </div>
+                    <div>
+                        <div class="stage-title">Treatment Proposals</div>
+                        <div class="stage-subtitle">11-state proposal lifecycle, create/review/approve proposals, cost breakdown, negotiation</div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+
+                    <div class="status-flow">
+                        <div class="status-flow-title">11-State Proposal Lifecycle</div>
+                        <div class="status-badges">
+                            <span class="status-badge">DRAFT</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">SUBMITTED</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">UNDER_REVIEW</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">APPROVED</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">REJECTED</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">PENDING_PATIENT_RESPONSE</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">ACCEPTED_BY_PATIENT</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">DECLINED_BY_PATIENT</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">NEGOTIATION</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">EXPIRED</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">CANCELLED</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#127973;</div>
+                                <div class="portal-name">Hospital Admin Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Treatment Proposals listing with status/patient/doctor filters</li>
+                                <li>Create Proposal form: diagnosis, procedure, cost breakdown, timeline</li>
+                                <li>Proposal Details with full view: inclusions, exclusions, requirements</li>
+                                <li>Approval Pipeline for tracking proposals through review stages</li>
+                                <li>Cost Configuration page for standard procedure pricing</li>
+                                <li>Negotiation history tracking with counter-offers</li>
+                                <li>Auto-generated proposal numbers</li>
+                                <li>Terms and conditions, cancellation policy, refund policy</li>
+                                <li>Validity period and automatic expiration</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Frontend Code References</div>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/treatments/TreatmentProposals.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/treatments/CreateProposal.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/treatments/ProposalDetails.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/treatments/ApprovalPipeline.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/treatments/CostConfiguration.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/hooks/useTreatments.ts</span>
+                            </div>
+                        </div>
+
+                        <div class="portal-card patient">
+                            <div class="portal-card-header">
+                                <div class="portal-icon patient">&#129489;</div>
+                                <div class="portal-name">Patient Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Patient receives proposal notification, views details</li>
+                                <li>Patient can accept, decline, or negotiate proposal</li>
+                                <li>Patient feedback and response timestamps tracked</li>
+                            </ul>
+                        </div>
+
+                        <div class="portal-card doctor">
+                            <div class="portal-card-header">
+                                <div class="portal-icon doctor">&#129658;</div>
+                                <div class="portal-name">Doctor Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Doctor creates proposals linked to patient and hospital</li>
+                                <li>Doctor sets estimated cost, duration, and treatment plan</li>
+                                <li>Medical reports and documents attached to proposals</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="code-ref">
+                        <div class="code-ref-title">Backend API Endpoints</div>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/treatments/treatments.controller.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/treatments/proposals.service.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/treatments/entities/treatment-proposal.entity.ts</span>
+                        <br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/treatments/proposals</span> &mdash; Create proposal<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/treatments/proposals</span> &mdash; List proposals (filtered)<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/treatments/proposals/:id</span> &mdash; Get proposal details<br>
+                        <span class="method">PUT</span> <span class="api-endpoint">/api/v1/treatments/proposals/:id</span> &mdash; Update proposal<br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/treatments/proposals/:id/submit</span> &mdash; Submit for review<br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/treatments/proposals/:id/review</span> &mdash; Move to under review<br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/treatments/proposals/:id/approve</span> &mdash; Approve proposal<br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/treatments/proposals/:id/reject</span> &mdash; Reject proposal<br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/treatments/proposals/:id/send</span> &mdash; Send to patient<br>
+                        <span class="method">DELETE</span> <span class="api-endpoint">/api/v1/treatments/proposals/:id</span> &mdash; Delete proposal
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#128451; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">treatment_proposals</span>
+                            <span class="db-table">patients</span>
+                            <span class="db-table">doctors</span>
+                            <span class="db-table">hospitals</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 6 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div>
+                        <div class="stage-number">6</div>
+                    </div>
+                    <div>
+                        <div class="stage-title">Treatment &amp; Admission Management</div>
+                        <div class="stage-subtitle">6-state treatment lifecycle, scheduling, admission, progress notes, vitals, discharge</div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+
+                    <div class="status-flow">
+                        <div class="status-flow-title">6-State Treatment Lifecycle</div>
+                        <div class="status-badges">
+                            <span class="status-badge">SCHEDULED</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">IN_PROGRESS</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">ON_HOLD</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">COMPLETED</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">CANCELLED</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">TRANSFERRED</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#127973;</div>
+                                <div class="portal-name">Hospital Admin Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Create treatment/admission linked to patient, doctor, and proposal</li>
+                                <li>Room assignment (room number, bed number, ward)</li>
+                                <li>Clinical team: primary doctor, consulting doctors, assigned nurses</li>
+                                <li>Daily progress notes with timestamp and recorder</li>
+                                <li>Vital signs recording: BP, heart rate, temperature, respiratory rate, SpO2</li>
+                                <li>Medications administered, procedures performed, lab results</li>
+                                <li>Treatment outcomes: SUCCESSFUL, PARTIALLY_SUCCESSFUL, UNSUCCESSFUL, COMPLICATIONS</li>
+                                <li>Discharge workflow: summary, medications, instructions, follow-up</li>
+                                <li>Put on hold / resume treatment actions</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Code References</div>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/treatments/treatments.controller.ts</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/treatments/treatments.service.ts</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/treatments/workflow.service.ts</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/treatments/entities/treatment.entity.ts</span>
+                                <br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/treatments</span> &mdash; Create treatment/admission<br>
+                                <span class="method">GET</span> <span class="api-endpoint">/api/v1/treatments</span> &mdash; List treatments (filtered)<br>
+                                <span class="method">GET</span> <span class="api-endpoint">/api/v1/treatments/statistics</span> &mdash; Treatment statistics<br>
+                                <span class="method">GET</span> <span class="api-endpoint">/api/v1/treatments/:id</span> &mdash; Get treatment details<br>
+                                <span class="method">PUT</span> <span class="api-endpoint">/api/v1/treatments/:id</span> &mdash; Update treatment<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/treatments/:id/start</span> &mdash; Start treatment<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/treatments/:id/progress</span> &mdash; Add progress note<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/treatments/:id/vitals</span> &mdash; Record vital signs<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/treatments/:id/discharge</span> &mdash; Discharge patient<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/treatments/:id/hold</span> &mdash; Put on hold<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/treatments/:id/resume</span> &mdash; Resume treatment<br>
+                                <span class="method">POST</span> <span class="api-endpoint">/api/v1/treatments/:id/cancel</span> &mdash; Cancel treatment
+                            </div>
+                        </div>
+
+                        <div class="portal-card doctor">
+                            <div class="portal-card-header">
+                                <div class="portal-icon doctor">&#129658;</div>
+                                <div class="portal-name">Doctor Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Primary doctor manages treatment plan and progress notes</li>
+                                <li>Consulting doctors provide specialized input</li>
+                                <li>Doctor records vitals and procedures performed</li>
+                                <li>Doctor creates discharge summary and follow-up instructions</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#128451; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">treatments</span>
+                            <span class="db-table">treatment_proposals</span>
+                            <span class="db-table">patients</span>
+                            <span class="db-table">doctors</span>
+                            <span class="db-table">hospitals</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 7 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div>
+                        <div class="stage-number">7</div>
+                    </div>
+                    <div>
+                        <div class="stage-title">Medical Records &amp; FHIR</div>
+                        <div class="stage-subtitle">Medical history, document management, FHIR integration, audit trail</div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+
+                    <div class="portal-interactions">
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#127973;</div>
+                                <div class="portal-name">Hospital Admin Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Record Requests page for managing patient record access requests</li>
+                                <li>Upload Records page with multipart file upload support</li>
+                                <li>FHIR Integration page: Patient demographics, encounters, observations, diagnostic reports</li>
+                                <li>Audit Trail page: who accessed what records when</li>
+                                <li>Medical history records with types: diagnosis, medication, procedure, lab result</li>
+                                <li>Document management with entity association (patient, treatment)</li>
+                                <li>Document archival and download capabilities</li>
+                                <li>Sensitive document flagging</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Frontend Code References</div>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/records/RecordRequests.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/records/UploadRecords.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/records/FHIRIntegration.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/records/AuditTrail.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/hooks/useRecords.ts</span>
+                            </div>
+                        </div>
+
+                        <div class="portal-card blockchain">
+                            <div class="portal-card-header">
+                                <div class="portal-icon blockchain">&#9939;</div>
+                                <div class="portal-name">Blockchain / FHIR</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>FHIR resources: Patient, Encounter, Observation, DiagnosticReport, Medication, Procedure, Condition</li>
+                                <li>Audit logs with HIPAA relevance tracking</li>
+                                <li>Data access reason recording for compliance</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="code-ref">
+                        <div class="code-ref-title">Backend API Endpoints</div>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/records/records.controller.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/records/medical-history.service.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/records/documents.service.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/records/entities/medical-history.entity.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/records/entities/document.entity.ts</span>
+                        <br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/records/medical-history</span> &mdash; Create medical history record<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/records/medical-history</span> &mdash; List all medical records<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/records/medical-history/:id</span> &mdash; Get record by ID<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/records/patients/:patientId/medical-history</span> &mdash; Patient history<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/records/patients/:patientId/medical-history/filter</span> &mdash; Filter by type<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/records/patients/:patientId/statistics</span> &mdash; Patient stats<br>
+                        <span class="method">PUT</span> <span class="api-endpoint">/api/v1/records/medical-history/:id</span> &mdash; Update record<br>
+                        <span class="method">DELETE</span> <span class="api-endpoint">/api/v1/records/medical-history/:id</span> &mdash; Delete record<br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/records/documents/upload</span> &mdash; Upload document (multipart)<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/records/documents</span> &mdash; List documents (filtered)<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/records/documents/:id</span> &mdash; Get document<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/records/documents/:id/download</span> &mdash; Download document<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/records/documents/entity/:entityType/:entityId</span> &mdash; Docs by entity<br>
+                        <span class="method">PUT</span> <span class="api-endpoint">/api/v1/records/documents/:id/archive</span> &mdash; Archive document<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/records/documents/statistics</span> &mdash; Document statistics<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/records/audit-trail</span> &mdash; Audit trail
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#128451; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">medical_history</span>
+                            <span class="db-table">documents</span>
+                            <span class="db-table">audit_logs</span>
+                            <span class="db-table">patients</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 8 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div>
+                        <div class="stage-number">8</div>
+                    </div>
+                    <div>
+                        <div class="stage-title">Billing &amp; Invoicing</div>
+                        <div class="stage-subtitle">10-state invoice lifecycle, payment tracking, revenue reports, PDF generation</div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+
+                    <div class="status-flow">
+                        <div class="status-flow-title">10-State Invoice Lifecycle</div>
+                        <div class="status-badges">
+                            <span class="status-badge">DRAFT</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">PENDING</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">SENT</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">VIEWED</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">PARTIALLY_PAID</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">PAID</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">OVERDUE</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">CANCELLED</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">REFUNDED</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">WRITTEN_OFF</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#127973;</div>
+                                <div class="portal-name">Hospital Admin Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Invoices listing with status, patient, date filters</li>
+                                <li>Create Invoice form with line items, tax, discounts</li>
+                                <li>Invoice Details with payment transactions history</li>
+                                <li>Payment Tracking page for recording payments</li>
+                                <li>Revenue Reports page with financial analytics</li>
+                                <li>Invoice PDF generation and download</li>
+                                <li>Multiple payment methods: cash, credit/debit card, bank transfer, insurance, cheque</li>
+                                <li>Insurance coverage tracking and patient responsibility</li>
+                                <li>Auto-generated invoice numbers</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Frontend Code References</div>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/billing/Invoices.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/billing/CreateInvoice.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/billing/InvoiceDetails.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/billing/PaymentTracking.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/billing/RevenueReports.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/hooks/useBilling.ts</span>
+                            </div>
+                        </div>
+
+                        <div class="portal-card patient">
+                            <div class="portal-card-header">
+                                <div class="portal-icon patient">&#129489;</div>
+                                <div class="portal-name">Patient Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Patient receives invoice notification and views details</li>
+                                <li>Patient makes payment through supported methods</li>
+                                <li>Patient responsibility calculated after insurance coverage</li>
+                            </ul>
+                        </div>
+
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#128203;</div>
+                                <div class="portal-name">Insurance Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Insurance covered amount tracked on invoice</li>
+                                <li>Insurance claim linked to invoice via insuranceClaimId</li>
+                                <li>Payment reconciliation with insurance settlements</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="code-ref">
+                        <div class="code-ref-title">Backend API Endpoints</div>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/billing/billing.controller.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/billing/invoices.service.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/billing/payments.service.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/billing/entities/invoice.entity.ts</span>
+                        <br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/billing/invoices</span> &mdash; Create invoice<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/billing/invoices</span> &mdash; List invoices (filtered)<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/billing/invoices/:id</span> &mdash; Get invoice details<br>
+                        <span class="method">PUT</span> <span class="api-endpoint">/api/v1/billing/invoices/:id</span> &mdash; Update invoice (draft only)<br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/billing/invoices/:id/send</span> &mdash; Send invoice to patient<br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/billing/invoices/:id/payment</span> &mdash; Record payment<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/billing/invoices/:id/pdf</span> &mdash; Generate PDF<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/billing/invoices/:id/payment-history</span> &mdash; Payment history<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/billing/reports/revenue</span> &mdash; Revenue summary<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/billing/reports/outstanding</span> &mdash; Outstanding invoices<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/billing/reports/payments</span> &mdash; Payment summary<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/billing/payments/recent</span> &mdash; Recent payments<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/billing/patients/:patientId/payments</span> &mdash; Patient payments
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#128451; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">invoices</span>
+                            <span class="db-table">patients</span>
+                            <span class="db-table">treatments</span>
+                            <span class="db-table">insurance_claims</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 9 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div>
+                        <div class="stage-number">9</div>
+                    </div>
+                    <div>
+                        <div class="stage-title">Insurance Claims Processing</div>
+                        <div class="stage-subtitle">10-state claims lifecycle, submission, tracking, appeals, settlement</div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+
+                    <div class="status-flow">
+                        <div class="status-flow-title">10-State Insurance Claim Lifecycle</div>
+                        <div class="status-badges">
+                            <span class="status-badge">DRAFT</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">SUBMITTED</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">PENDING_REVIEW</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">UNDER_REVIEW</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">APPROVED</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">PARTIALLY_APPROVED</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">REJECTED</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">PAID</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">APPEALED</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">CLOSED</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#127973;</div>
+                                <div class="portal-name">Hospital Admin Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Insurance Claims page with status/patient/invoice filters</li>
+                                <li>Create claim: insurance provider, policy number, claim type, ICD-10 &amp; CPT codes</li>
+                                <li>Claim types: INPATIENT, OUTPATIENT, EMERGENCY, SURGICAL, DIAGNOSTIC, PHARMACY</li>
+                                <li>Submission methods: ONLINE, EMAIL, POSTAL, FAX, EDI, API</li>
+                                <li>Supporting documents upload and insurance correspondence</li>
+                                <li>Appeal management with history tracking</li>
+                                <li>Settlement recording with date and amount</li>
+                                <li>Claims summary report</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Frontend Code References</div>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/billing/InsuranceClaims.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/hooks/useBilling.ts</span>
+                            </div>
+                        </div>
+
+                        <div class="portal-card insurance">
+                            <div class="portal-card-header">
+                                <div class="portal-icon insurance">&#128203;</div>
+                                <div class="portal-name">Insurance Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Claims submitted to insurance providers for review</li>
+                                <li>Insurance reviews diagnosis/procedure codes (ICD-10, CPT)</li>
+                                <li>Approved/rejected amounts tracked with settlement dates</li>
+                                <li>Insurance reference number for tracking</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="code-ref">
+                        <div class="code-ref-title">Backend API Endpoints</div>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/billing/billing.controller.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/billing/claims.service.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/billing/entities/insurance-claim.entity.ts</span>
+                        <br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/billing/claims</span> &mdash; Create insurance claim<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/billing/claims</span> &mdash; List claims (filtered)<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/billing/claims/:id</span> &mdash; Get claim details<br>
+                        <span class="method">PUT</span> <span class="api-endpoint">/api/v1/billing/claims/:id</span> &mdash; Update claim (draft only)<br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/billing/claims/:id/submit</span> &mdash; Submit to insurance<br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/billing/claims/:id/process</span> &mdash; Process (approve/reject)<br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/billing/claims/:id/settlement</span> &mdash; Record settlement<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/billing/reports/claims</span> &mdash; Claims summary report
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#128451; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">insurance_claims</span>
+                            <span class="db-table">invoices</span>
+                            <span class="db-table">patients</span>
+                            <span class="db-table">treatments</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 10 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div>
+                        <div class="stage-number">10</div>
+                    </div>
+                    <div>
+                        <div class="stage-title">Compliance &amp; Audit</div>
+                        <div class="stage-subtitle">Hospital credentials, verification status, compliance checklists, audit reports, blockchain anchoring</div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+
+                    <div class="status-flow">
+                        <div class="status-flow-title">Credential Verification Status</div>
+                        <div class="status-badges">
+                            <span class="status-badge">PENDING</span>
+                            <span class="status-arrow">&rarr;</span>
+                            <span class="status-badge">VERIFIED</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">REJECTED</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">EXPIRED</span>
+                            <span class="status-arrow">|</span>
+                            <span class="status-badge">NEEDS_RENEWAL</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-interactions">
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#127973;</div>
+                                <div class="portal-name">Hospital Admin Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Hospital Credentials page: upload accreditations (JCI, NABH, ISO)</li>
+                                <li>Verification Status page: blockchain verification status tracking</li>
+                                <li>Compliance Checklist page: HIPAA, GDPR compliance tracker</li>
+                                <li>Audit Reports page: download compliance reports</li>
+                                <li>Credential types: MEDICAL_LICENSE, BOARD_CERTIFICATION, HOSPITAL_ACCREDITATION, INSURANCE_EMPANELMENT, QUALITY_CERTIFICATION, SAFETY_CERTIFICATION</li>
+                                <li>Expiry alert system with configurable days-before-expiry</li>
+                                <li>Entity-polymorphic: credentials for both hospitals and doctors</li>
+                                <li>Compliance score calculation per entity</li>
+                                <li>Overall compliance statistics dashboard</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Frontend Code References</div>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/compliance/HospitalCredentials.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/compliance/VerificationStatus.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/compliance/ComplianceChecklist.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/compliance/AuditReports.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/hooks/useCompliance.ts</span>
+                            </div>
+                        </div>
+
+                        <div class="portal-card blockchain">
+                            <div class="portal-card-header">
+                                <div class="portal-icon blockchain">&#9939;</div>
+                                <div class="portal-name">Blockchain</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Credentials anchored on blockchain with hash verification</li>
+                                <li>is_blockchain_verified flag on credential entity</li>
+                                <li>blockchain_hash stored for tamper-proof verification</li>
+                            </ul>
+                        </div>
+
+                        <div class="portal-card superadmin">
+                            <div class="portal-card-header">
+                                <div class="portal-icon superadmin">&#128272;</div>
+                                <div class="portal-name">Super Admin Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Super admin oversees credential verification across hospitals</li>
+                                <li>Audit log interceptor tracks all API actions with HIPAA relevance</li>
+                                <li>Data access reasons recorded for compliance</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="code-ref">
+                        <div class="code-ref-title">Backend API Endpoints</div>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/compliance/compliance.controller.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/compliance/compliance.service.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/compliance/entities/credential.entity.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/audit/audit.controller.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/audit/audit.service.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/audit/entities/audit-log.entity.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/common/interceptors/audit-log.interceptor.ts</span>
+                        <br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/compliance/credentials</span> &mdash; List all credentials<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/compliance/credentials/expiring</span> &mdash; Expiring credentials<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/compliance/credentials/:id</span> &mdash; Get credential<br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/compliance/credentials</span> &mdash; Create credential<br>
+                        <span class="method">PUT</span> <span class="api-endpoint">/api/v1/compliance/credentials/:id</span> &mdash; Update credential<br>
+                        <span class="method">DELETE</span> <span class="api-endpoint">/api/v1/compliance/credentials/:id</span> &mdash; Delete credential<br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/compliance/credentials/:id/verify</span> &mdash; Verify credential<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/compliance/credentials/entity/:entityType/:entityId</span> &mdash; Entity credentials<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/compliance/score/:entityType/:entityId</span> &mdash; Compliance score<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/compliance/statistics</span> &mdash; Overall statistics<br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/compliance/check-expirations</span> &mdash; Check expirations
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#128451; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">credentials</span>
+                            <span class="db-table">audit_logs</span>
+                            <span class="db-table">hospitals</span>
+                            <span class="db-table">doctors</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 11 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div>
+                        <div class="stage-number">11</div>
+                    </div>
+                    <div>
+                        <div class="stage-title">Analytics &amp; Reporting</div>
+                        <div class="stage-subtitle">Patient analytics, conversion funnel, revenue analytics, satisfaction scores</div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+
+                    <div class="portal-interactions">
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#127973;</div>
+                                <div class="portal-name">Hospital Admin Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Patient Analytics: demographics, source countries, procedures, seasonal trends</li>
+                                <li>Conversion Funnel: inquiry &rarr; proposal &rarr; acceptance &rarr; treatment with drop-off analysis</li>
+                                <li>Revenue Analytics: by procedure, doctor, country, monthly/quarterly/yearly trends</li>
+                                <li>Satisfaction Scores: NPS, feedback categorization, doctor-wise ratings</li>
+                                <li>Date range filtering on all analytics dashboards</li>
+                                <li>Agency vs direct patient breakdown</li>
+                                <li>Revenue forecasting and average treatment value</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Frontend Code References</div>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/analytics/PatientAnalytics.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/analytics/ConversionFunnel.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/analytics/RevenueAnalytics.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/analytics/SatisfactionScores.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/hooks/useAnalytics.ts</span>
+                            </div>
+                        </div>
+
+                        <div class="portal-card agency">
+                            <div class="portal-card-header">
+                                <div class="portal-icon agency">&#127758;</div>
+                                <div class="portal-name">Agency Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Revenue by agency tracked in analytics</li>
+                                <li>Agency vs direct patient conversion comparison</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="code-ref">
+                        <div class="code-ref-title">Backend API Endpoints</div>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/analytics/analytics.controller.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/analytics/analytics.service.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/analytics/analytics.module.ts</span>
+                        <br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/analytics/dashboard</span> &mdash; Dashboard KPIs<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/analytics/patients?startDate=&amp;endDate=</span> &mdash; Patient analytics<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/analytics/revenue?startDate=&amp;endDate=</span> &mdash; Revenue analytics<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/analytics/funnel?startDate=&amp;endDate=</span> &mdash; Conversion funnel
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#128451; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">patients</span>
+                            <span class="db-table">treatment_proposals</span>
+                            <span class="db-table">treatments</span>
+                            <span class="db-table">invoices</span>
+                            <span class="db-table">doctors</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 12 ==================== -->
+            <div class="stage">
+                <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                    <div>
+                        <div class="stage-number">12</div>
+                    </div>
+                    <div>
+                        <div class="stage-title">Settings &amp; Configuration</div>
+                        <div class="stage-subtitle">Hospital profile, user management, role permissions, integrations, notifications</div>
+                    </div>
+                </div>
+                <div class="collapsible-content">
+
+                    <div class="portal-interactions">
+                        <div class="portal-card hospital">
+                            <div class="portal-card-header">
+                                <div class="portal-icon hospital">&#127973;</div>
+                                <div class="portal-name">Hospital Admin Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Hospital Profile: name, registration number, type (GENERAL, SPECIALTY, MULTI_SPECIALTY, TEACHING, RESEARCH), contact info, address, logo</li>
+                                <li>Facilities: total beds, ICU beds, operation theaters, departments, specializations</li>
+                                <li>Working hours, emergency services, ambulance service configuration</li>
+                                <li>Financial settings: tax ID, bank account details (IFSC, SWIFT, routing)</li>
+                                <li>User Management: create/update/delete staff accounts with role assignment</li>
+                                <li>Role Permissions: create/manage roles, assign/remove permissions</li>
+                                <li>Integration Settings: API keys, FHIR endpoints, third-party connections</li>
+                                <li>Notification Settings: email, SMS, in-app alert configurations</li>
+                                <li>Settings reset to defaults capability</li>
+                                <li>Help Center and Terms &amp; Privacy pages</li>
+                            </ul>
+                            <div class="code-ref">
+                                <div class="code-ref-title">Frontend Code References</div>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/settings/Settings.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/settings/HospitalProfile.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/settings/UserManagement.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/settings/RolePermissions.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/settings/IntegrationSettings.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/settings/NotificationSettings.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/settings/HelpCenter.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/pages/settings/TermsPrivacy.tsx</span>
+                                <span class="file-path">HOSPITAL-ADMIN-PORTAL/client/src/hooks/useSettings.ts</span>
+                            </div>
+                        </div>
+
+                        <div class="portal-card superadmin">
+                            <div class="portal-card-header">
+                                <div class="portal-icon superadmin">&#128272;</div>
+                                <div class="portal-name">Super Admin Portal</div>
+                            </div>
+                            <ul class="actions-list">
+                                <li>Super admin seeds initial roles, permissions, and hospital config</li>
+                                <li>Database seeds: roles, permissions, role-permissions, hospital, admin-user</li>
+                                <li>User status management: active, inactive, suspended, on_leave</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="code-ref">
+                        <div class="code-ref-title">Backend API Endpoints</div>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/settings/settings.controller.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/settings/settings.service.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/settings/entities/hospital.entity.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/users/users.controller.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/users/users.service.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/roles/roles.controller.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/roles/roles.service.ts</span>
+                        <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/notifications/notifications.controller.ts</span>
+                        <br>
+                        <strong style="color: var(--hospital);">Settings:</strong><br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/settings/hospital</span> &mdash; Get hospital profile<br>
+                        <span class="method">PUT</span> <span class="api-endpoint">/api/v1/settings/hospital</span> &mdash; Update hospital profile<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/settings/integrations</span> &mdash; Get integrations<br>
+                        <span class="method">PUT</span> <span class="api-endpoint">/api/v1/settings/integrations</span> &mdash; Update integrations<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/settings/integrations/validate?type=</span> &mdash; Validate integration<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/settings/notifications</span> &mdash; Get notification prefs<br>
+                        <span class="method">PUT</span> <span class="api-endpoint">/api/v1/settings/notifications</span> &mdash; Update notification prefs<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/settings/all</span> &mdash; Get all settings<br>
+                        <span class="method">PUT</span> <span class="api-endpoint">/api/v1/settings/reset?section=</span> &mdash; Reset to defaults<br>
+                        <br>
+                        <strong style="color: var(--hospital);">Users:</strong><br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/users</span> &mdash; Create user<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/users</span> &mdash; List users (filtered, paginated)<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/users/me</span> &mdash; Get own profile<br>
+                        <span class="method">PUT</span> <span class="api-endpoint">/api/v1/users/me</span> &mdash; Update own profile<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/users/:id</span> &mdash; Get user by ID<br>
+                        <span class="method">PUT</span> <span class="api-endpoint">/api/v1/users/:id</span> &mdash; Update user<br>
+                        <span class="method">PATCH</span> <span class="api-endpoint">/api/v1/users/:id/status</span> &mdash; Update user status<br>
+                        <span class="method">PATCH</span> <span class="api-endpoint">/api/v1/users/:id/unlock</span> &mdash; Unlock account<br>
+                        <span class="method">DELETE</span> <span class="api-endpoint">/api/v1/users/:id</span> &mdash; Delete user<br>
+                        <br>
+                        <strong style="color: var(--hospital);">Roles:</strong><br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/roles</span> &mdash; Create role<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/roles</span> &mdash; List roles (paginated)<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/roles/all</span> &mdash; All roles (no pagination)<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/roles/:id</span> &mdash; Get role with permissions<br>
+                        <span class="method">PUT</span> <span class="api-endpoint">/api/v1/roles/:id</span> &mdash; Update role<br>
+                        <span class="method">DELETE</span> <span class="api-endpoint">/api/v1/roles/:id</span> &mdash; Delete role<br>
+                        <span class="method">POST</span> <span class="api-endpoint">/api/v1/roles/:id/permissions</span> &mdash; Assign permissions<br>
+                        <span class="method">DELETE</span> <span class="api-endpoint">/api/v1/roles/:id/permissions/:permissionId</span> &mdash; Remove permission<br>
+                        <span class="method">GET</span> <span class="api-endpoint">/api/v1/roles/:id/permissions</span> &mdash; Get role permissions
+                    </div>
+
+                    <div class="db-section">
+                        <div class="db-section-title">&#128451; Database Tables</div>
+                        <div class="db-tables">
+                            <span class="db-table">hospitals</span>
+                            <span class="db-table">users</span>
+                            <span class="db-table">roles</span>
+                            <span class="db-table">permissions</span>
+                            <span class="db-table">role_permissions</span>
+                            <span class="db-table">notifications</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- end journey-section -->
+
+        <!-- Architecture Overview -->
+        <div class="architecture">
+            <h2>Architecture Overview</h2>
+            <div class="arch-layers">
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#127912; Frontend Layer (React + Vite + TypeScript)</div>
+                    <div class="arch-items">
+                        <div class="arch-item">Login.tsx</div>
+                        <div class="arch-item">Register.tsx</div>
+                        <div class="arch-item">Dashboard.tsx</div>
+                        <div class="arch-item">AllPatients.tsx</div>
+                        <div class="arch-item">NewInquiries.tsx</div>
+                        <div class="arch-item">ActiveAdmissions.tsx</div>
+                        <div class="arch-item">PatientDetails.tsx</div>
+                        <div class="arch-item">PatientJourney.tsx</div>
+                        <div class="arch-item">DoctorDirectory.tsx</div>
+                        <div class="arch-item">AddDoctor.tsx</div>
+                        <div class="arch-item">DoctorDetails.tsx</div>
+                        <div class="arch-item">CredentialVerification.tsx</div>
+                        <div class="arch-item">TreatmentProposals.tsx</div>
+                        <div class="arch-item">CreateProposal.tsx</div>
+                        <div class="arch-item">ApprovalPipeline.tsx</div>
+                        <div class="arch-item">CostConfiguration.tsx</div>
+                        <div class="arch-item">Invoices.tsx</div>
+                        <div class="arch-item">InsuranceClaims.tsx</div>
+                        <div class="arch-item">PaymentTracking.tsx</div>
+                        <div class="arch-item">HospitalCredentials.tsx</div>
+                        <div class="arch-item">ComplianceChecklist.tsx</div>
+                        <div class="arch-item">PatientAnalytics.tsx</div>
+                        <div class="arch-item">RevenueAnalytics.tsx</div>
+                        <div class="arch-item">ConversionFunnel.tsx</div>
+                        <div class="arch-item">Settings.tsx</div>
+                        <div class="arch-item">UserManagement.tsx</div>
+                        <div class="arch-item">RolePermissions.tsx</div>
+                    </div>
+                </div>
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#128268; API Layer (Axios HTTP Client)</div>
+                    <div class="arch-items">
+                        <div class="arch-item">api-client.ts (Axios instance)</div>
+                        <div class="arch-item">AuthContext.tsx (Auth state)</div>
+                        <div class="arch-item">usePatients.ts</div>
+                        <div class="arch-item">useDoctors.ts</div>
+                        <div class="arch-item">useTreatments.ts</div>
+                        <div class="arch-item">useBilling.ts</div>
+                        <div class="arch-item">useRecords.ts</div>
+                        <div class="arch-item">useCompliance.ts</div>
+                        <div class="arch-item">useAnalytics.ts</div>
+                        <div class="arch-item">useSettings.ts</div>
+                        <div class="arch-item">useNotifications.ts</div>
+                        <div class="arch-item">JWT Token Manager</div>
+                        <div class="arch-item">Auto Token Refresh</div>
+                    </div>
+                </div>
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#9881; Backend Modules (NestJS + TypeORM)</div>
+                    <div class="arch-items">
+                        <div class="arch-item">AuthModule</div>
+                        <div class="arch-item">UsersModule</div>
+                        <div class="arch-item">RolesModule</div>
+                        <div class="arch-item">PatientsModule</div>
+                        <div class="arch-item">DoctorsModule</div>
+                        <div class="arch-item">TreatmentsModule</div>
+                        <div class="arch-item">BillingModule</div>
+                        <div class="arch-item">RecordsModule</div>
+                        <div class="arch-item">ComplianceModule</div>
+                        <div class="arch-item">AnalyticsModule</div>
+                        <div class="arch-item">AuditModule</div>
+                        <div class="arch-item">NotificationsModule</div>
+                        <div class="arch-item">SettingsModule</div>
+                        <div class="arch-item">EmailModule</div>
+                    </div>
+                </div>
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#128451; Database Layer (MySQL + TypeORM)</div>
+                    <div class="arch-items">
+                        <div class="arch-item">master_user (Super Admin DB)</div>
+                        <div class="arch-item">users</div>
+                        <div class="arch-item">roles</div>
+                        <div class="arch-item">permissions</div>
+                        <div class="arch-item">role_permissions</div>
+                        <div class="arch-item">hospitals</div>
+                        <div class="arch-item">patients</div>
+                        <div class="arch-item">patient_journey_stages</div>
+                        <div class="arch-item">doctors</div>
+                        <div class="arch-item">treatment_proposals</div>
+                        <div class="arch-item">treatments</div>
+                        <div class="arch-item">invoices</div>
+                        <div class="arch-item">insurance_claims</div>
+                        <div class="arch-item">medical_history</div>
+                        <div class="arch-item">documents</div>
+                        <div class="arch-item">credentials</div>
+                        <div class="arch-item">audit_logs</div>
+                        <div class="arch-item">notifications</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="summary">
+            <h2>Hospital Admin Portal Summary Statistics</h2>
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <div class="summary-number">12</div>
+                    <div class="summary-label">Journey Stages</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">90+</div>
+                    <div class="summary-label">API Endpoints</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">30+</div>
+                    <div class="summary-label">React Pages</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">14</div>
+                    <div class="summary-label">Backend Modules</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">18</div>
+                    <div class="summary-label">Database Tables</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">9</div>
+                    <div class="summary-label">Custom Hooks</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">6</div>
+                    <div class="summary-label">Portal Integrations</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">49</div>
+                    <div class="summary-label">State Transitions</div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- end container -->
+
+    <script>
+        function toggleSection(header) {
+            header.classList.toggle('collapsed');
+            const content = header.nextElementSibling;
+            if (content && content.classList.contains('collapsible-content')) {
+                content.classList.toggle('hidden');
+            }
+        }
+    </script>
+</body>
+</html>

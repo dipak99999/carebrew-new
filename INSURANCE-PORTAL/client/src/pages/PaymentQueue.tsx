@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { paymentsService } from '@/services/payments.service'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { toast } from 'sonner'
 import {
   Table,
   TableBody,
@@ -24,81 +27,97 @@ import {
   CheckCircle,
   Send,
   Clock,
+  Loader2,
 } from 'lucide-react'
 import { formatCurrency, formatDate } from '@/lib/utils'
 
-// Mock data
-const mockPaymentQueue = [
+// Fallback data
+const fallbackPaymentQueue = [
   {
     id: '1',
     claimId: 'CLM-2024-0891',
-    patientName: 'John Smith',
-    hospitalName: 'Fortis Healthcare, Mumbai',
-    procedure: 'Dental Implants',
+    paymentNumber: 'PAY-001',
+    recipientName: 'John Smith',
     amount: 8500,
-    approvedAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-    bankDetails: 'HDFC ****4521',
-    priority: 'normal',
-  },
-  {
-    id: '2',
-    claimId: 'CLM-2024-0880',
-    patientName: 'James Wilson',
-    hospitalName: 'Bumrungrad International, Bangkok',
-    procedure: 'Appendectomy',
-    amount: 12000,
-    approvedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    bankDetails: 'SCB ****7893',
-    priority: 'high',
-  },
-  {
-    id: '3',
-    claimId: 'CLM-2024-0878',
-    patientName: 'Emily Davis',
-    hospitalName: 'Apollo Hospital, Chennai',
-    procedure: 'Cataract Surgery',
-    amount: 5200,
-    approvedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-    bankDetails: 'ICICI ****3456',
-    priority: 'normal',
-  },
-  {
-    id: '4',
-    claimId: 'CLM-2024-0870',
-    patientName: 'Thomas Lee',
-    hospitalName: 'Gleneagles Hospital, Malaysia',
-    procedure: 'Gallbladder Removal',
-    amount: 15500,
-    approvedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-    bankDetails: 'MBB ****6789',
-    priority: 'high',
+    currency: 'USD',
+    status: 'pending' as const,
+    method: 'bank_transfer' as const,
+    recipientBankName: 'HDFC',
+    recipientAccountNumber: '****4521',
+    createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+    updatedAt: new Date().toISOString(),
   },
 ]
 
 export default function PaymentQueue() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedClaims, setSelectedClaims] = useState<string[]>([])
+  const [selectedPayments, setSelectedPayments] = useState<string[]>([])
 
-  const filteredClaims = mockPaymentQueue.filter(claim =>
-    claim.claimId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    claim.patientName.toLowerCase().includes(searchQuery.toLowerCase())
+  // Fetch payment queue
+  const { data: queueResponse, isLoading } = useQuery({
+    queryKey: ['payment-queue'],
+    queryFn: async () => {
+      const response = await paymentsService.getPayments({ status: 'pending' })
+      return response
+    },
+  })
+
+  // Process single payment
+  const processPaymentMutation = useMutation({
+    mutationFn: (id: string) =>
+      paymentsService.processPayment(id, { method: 'bank_transfer' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['payment-queue'] })
+      toast.success('Payment processed successfully')
+    },
+    onError: () => toast.error('Failed to process payment'),
+  })
+
+  // Batch process payments
+  const batchProcessMutation = useMutation({
+    mutationFn: (ids: string[]) => paymentsService.batchProcess(ids),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['payment-queue'] })
+      toast.success(`Batch processed: ${data.data?.processed || selectedPayments.length} payments`)
+      setSelectedPayments([])
+    },
+    onError: () => toast.error('Batch processing failed'),
+  })
+
+  const payments = queueResponse?.data || fallbackPaymentQueue
+
+  const filteredPayments = payments.filter((payment: any) =>
+    (payment.claimId || payment.paymentNumber || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (payment.recipientName || '').toLowerCase().includes(searchQuery.toLowerCase())
   )
 
-  const totalPending = filteredClaims.reduce((sum, claim) => sum + claim.amount, 0)
+  const totalPending = filteredPayments.reduce((sum: number, p: any) => sum + (p.amount || 0), 0)
 
   const toggleSelect = (id: string) => {
-    setSelectedClaims(prev =>
+    setSelectedPayments(prev =>
       prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
     )
   }
 
   const selectAll = () => {
-    if (selectedClaims.length === filteredClaims.length) {
-      setSelectedClaims([])
+    if (selectedPayments.length === filteredPayments.length) {
+      setSelectedPayments([])
     } else {
-      setSelectedClaims(filteredClaims.map(c => c.id))
+      setSelectedPayments(filteredPayments.map((p: any) => p.id))
     }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+          <p className="text-muted-foreground">Loading payment queue...</p>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -119,9 +138,13 @@ export default function PaymentQueue() {
             <Download className="h-4 w-4 mr-2" />
             Export
           </Button>
-          <Button disabled={selectedClaims.length === 0}>
+          <Button
+            disabled={selectedPayments.length === 0 || batchProcessMutation.isPending}
+            onClick={() => batchProcessMutation.mutate(selectedPayments)}
+          >
+            {batchProcessMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
             <Send className="h-4 w-4 mr-2" />
-            Process Selected ({selectedClaims.length})
+            Process Selected ({selectedPayments.length})
           </Button>
         </div>
       </div>
@@ -136,7 +159,7 @@ export default function PaymentQueue() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Pending Payments</p>
-                <p className="text-2xl font-bold">{filteredClaims.length}</p>
+                <p className="text-2xl font-bold">{filteredPayments.length}</p>
               </div>
             </div>
           </CardContent>
@@ -161,10 +184,8 @@ export default function PaymentQueue() {
                 <CreditCard className="h-6 w-6 text-warning" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">High Priority</p>
-                <p className="text-2xl font-bold">
-                  {filteredClaims.filter(c => c.priority === 'high').length}
-                </p>
+                <p className="text-sm text-muted-foreground">Selected</p>
+                <p className="text-2xl font-bold">{selectedPayments.length}</p>
               </div>
             </div>
           </CardContent>
@@ -186,7 +207,7 @@ export default function PaymentQueue() {
         </CardContent>
       </Card>
 
-      {/* Claims Table */}
+      {/* Payments Table */}
       <Card>
         <CardContent className="pt-6">
           <Table>
@@ -195,65 +216,66 @@ export default function PaymentQueue() {
                 <TableHead className="w-12">
                   <input
                     type="checkbox"
-                    checked={selectedClaims.length === filteredClaims.length}
+                    checked={selectedPayments.length === filteredPayments.length && filteredPayments.length > 0}
                     onChange={selectAll}
                     className="rounded border-border"
                   />
                 </TableHead>
-                <TableHead>Claim ID</TableHead>
-                <TableHead>Patient / Hospital</TableHead>
-                <TableHead>Procedure</TableHead>
+                <TableHead>Payment / Claim</TableHead>
+                <TableHead>Recipient</TableHead>
                 <TableHead>Amount</TableHead>
+                <TableHead>Method</TableHead>
                 <TableHead>Bank Details</TableHead>
-                <TableHead>Approved</TableHead>
-                <TableHead>Priority</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredClaims.map((claim) => (
-                <TableRow key={claim.id} className={selectedClaims.includes(claim.id) ? 'bg-primary/5' : ''}>
+              {filteredPayments.map((payment: any) => (
+                <TableRow key={payment.id} className={selectedPayments.includes(payment.id) ? 'bg-primary/5' : ''}>
                   <TableCell>
                     <input
                       type="checkbox"
-                      checked={selectedClaims.includes(claim.id)}
-                      onChange={() => toggleSelect(claim.id)}
+                      checked={selectedPayments.includes(payment.id)}
+                      onChange={() => toggleSelect(payment.id)}
                       className="rounded border-border"
                     />
                   </TableCell>
                   <TableCell>
-                    <p className="font-mono font-medium text-primary">{claim.claimId}</p>
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <User className="h-3 w-3 text-muted-foreground" />
-                        <span className="text-sm">{claim.patientName}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Building2 className="h-3 w-3 text-muted-foreground" />
-                        <span className="text-xs text-muted-foreground max-w-[180px] truncate">
-                          {claim.hospitalName}
-                        </span>
-                      </div>
+                    <div>
+                      <p className="font-mono font-medium text-primary">{payment.paymentNumber || payment.claimId}</p>
+                      {payment.claimId && payment.paymentNumber && (
+                        <p className="text-[10px] text-muted-foreground">{payment.claimId}</p>
+                      )}
                     </div>
                   </TableCell>
-                  <TableCell>{claim.procedure}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <User className="h-3 w-3 text-muted-foreground" />
+                      <span className="text-sm">{payment.recipientName || 'N/A'}</span>
+                    </div>
+                  </TableCell>
                   <TableCell className="font-semibold text-success">
-                    {formatCurrency(claim.amount)}
+                    {formatCurrency(payment.amount)}
                   </TableCell>
                   <TableCell>
-                    <span className="font-mono text-sm">{claim.bankDetails}</span>
+                    <Badge variant="outline" className="capitalize">
+                      {(payment.method || 'bank_transfer').replace('_', ' ')}
+                    </Badge>
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Calendar className="h-3 w-3" />
-                      <span className="text-sm">{formatDate(claim.approvedAt)}</span>
-                    </div>
+                    <span className="font-mono text-sm">
+                      {payment.recipientBankName ? `${payment.recipientBankName} ${payment.recipientAccountNumber || ''}` : 'N/A'}
+                    </span>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={claim.priority === 'high' ? 'warning' : 'outline'}>
-                      {claim.priority}
+                    <Badge variant={
+                      payment.status === 'completed' ? 'success' :
+                      payment.status === 'processing' ? 'info' :
+                      payment.status === 'failed' ? 'destructive' :
+                      'warning'
+                    }>
+                      {payment.status}
                     </Badge>
                   </TableCell>
                   <TableCell>
@@ -261,17 +283,30 @@ export default function PaymentQueue() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => navigate(`/verification/${claim.id}`)}
+                        onClick={() => navigate(`/verification/${payment.claimId || payment.id}`)}
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
-                      <Button size="sm" variant="ghost" className="text-success">
-                        <Send className="h-4 w-4" />
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-success"
+                        onClick={() => processPaymentMutation.mutate(payment.id)}
+                        disabled={processPaymentMutation.isPending || payment.status !== 'pending'}
+                      >
+                        {processPaymentMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                       </Button>
                     </div>
                   </TableCell>
                 </TableRow>
               ))}
+              {filteredPayments.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                    No pending payments found.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>

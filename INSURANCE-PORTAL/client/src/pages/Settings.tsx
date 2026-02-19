@@ -1,9 +1,13 @@
+import { useState } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { usersService } from '@/services/users.service'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Separator } from '@/components/ui/separator'
+import { toast } from 'sonner'
 import {
   Settings as SettingsIcon,
   Building2,
@@ -16,14 +20,14 @@ import {
   Trash2,
   Edit,
   Check,
+  Loader2,
 } from 'lucide-react'
+import type { User } from '@/types'
 
-// Mock data
-const mockUsers = [
-  { id: '1', name: 'Sarah Johnson', email: 'sarah.j@globalhealth.com', role: 'Admin', status: 'active' },
-  { id: '2', name: 'Michael Chen', email: 'michael.c@globalhealth.com', role: 'Claims Reviewer', status: 'active' },
-  { id: '3', name: 'Emily Davis', email: 'emily.d@globalhealth.com', role: 'Claims Reviewer', status: 'active' },
-  { id: '4', name: 'James Wilson', email: 'james.w@globalhealth.com', role: 'Analyst', status: 'inactive' },
+// Fallback data
+const fallbackUsers = [
+  { id: '1', firstName: 'Sarah', lastName: 'Johnson', email: 'sarah.j@globalhealth.com', role: 'admin' as const, isActive: true },
+  { id: '2', firstName: 'Michael', lastName: 'Chen', email: 'michael.c@globalhealth.com', role: 'claims_processor' as const, isActive: true },
 ]
 
 const verificationRules = [
@@ -33,7 +37,49 @@ const verificationRules = [
   { id: '4', name: 'Flag unverified providers', condition: '!provider.verified', enabled: true },
 ]
 
+const roleLabels: Record<string, string> = {
+  admin: 'Admin',
+  claims_processor: 'Claims Processor',
+  fraud_analyst: 'Fraud Analyst',
+  payment_processor: 'Payment Processor',
+  auditor: 'Auditor',
+}
+
 export default function Settings() {
+  const queryClient = useQueryClient()
+
+  // Fetch users
+  const { data: usersResponse, isLoading } = useQuery({
+    queryKey: ['users'],
+    queryFn: async () => {
+      const response = await usersService.getUsers()
+      return response
+    },
+  })
+
+  // Delete user mutation
+  const deleteUserMutation = useMutation({
+    mutationFn: (id: string) => usersService.deleteUser(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      toast.success('User removed')
+    },
+    onError: () => toast.error('Failed to remove user'),
+  })
+
+  // Toggle status mutation
+  const toggleStatusMutation = useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      usersService.toggleUserStatus(id, isActive),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      toast.success('User status updated')
+    },
+    onError: () => toast.error('Failed to update status'),
+  })
+
+  const users: any[] = usersResponse?.data || fallbackUsers
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
@@ -91,7 +137,7 @@ export default function Settings() {
                 </div>
               </div>
               <div className="flex justify-end">
-                <Button>
+                <Button onClick={() => toast.success('Profile saved')}>
                   <Save className="h-4 w-4 mr-2" />
                   Save Changes
                 </Button>
@@ -121,42 +167,61 @@ export default function Settings() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {mockUsers.map((user) => (
-                  <div
-                    key={user.id}
-                    className="flex items-center justify-between p-4 rounded-lg border border-border/50"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                        <span className="font-semibold text-primary">
-                          {user.name.split(' ').map(n => n[0]).join('')}
-                        </span>
+              {isLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {users.map((user: any) => (
+                    <div
+                      key={user.id}
+                      className="flex items-center justify-between p-4 rounded-lg border border-border/50"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                          <span className="font-semibold text-primary">
+                            {(user.firstName?.[0] || '')}{(user.lastName?.[0] || '')}
+                          </span>
+                        </div>
+                        <div>
+                          <p className="font-medium">{user.firstName} {user.lastName}</p>
+                          <p className="text-sm text-muted-foreground">{user.email}</p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-medium">{user.name}</p>
-                        <p className="text-sm text-muted-foreground">{user.email}</p>
+                      <div className="flex items-center gap-4">
+                        <Badge variant={user.role === 'admin' ? 'default' : 'outline'}>
+                          {roleLabels[user.role] || user.role}
+                        </Badge>
+                        <Badge
+                          variant={user.isActive ? 'success' : 'secondary'}
+                          className="cursor-pointer"
+                          onClick={() => toggleStatusMutation.mutate({ id: user.id, isActive: !user.isActive })}
+                        >
+                          {user.isActive ? 'active' : 'inactive'}
+                        </Badge>
+                        <div className="flex gap-1">
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-destructive"
+                            onClick={() => deleteUserMutation.mutate(user.id)}
+                            disabled={deleteUserMutation.isPending}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-4">
-                      <Badge variant={user.role === 'Admin' ? 'default' : 'outline'}>
-                        {user.role}
-                      </Badge>
-                      <Badge variant={user.status === 'active' ? 'success' : 'secondary'}>
-                        {user.status}
-                      </Badge>
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                  {users.length === 0 && (
+                    <p className="text-center py-8 text-muted-foreground">No users found.</p>
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -242,7 +307,14 @@ export default function Settings() {
                     readOnly
                     className="font-mono"
                   />
-                  <Button variant="outline" size="icon">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => {
+                      navigator.clipboard.writeText('sk_live_PLACEHOLDER_KEY')
+                      toast.success('API key copied!')
+                    }}
+                  >
                     <Check className="h-4 w-4" />
                   </Button>
                 </div>

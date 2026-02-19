@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediBridge - Doctor Journey End-to-End Code Flow</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --patient: #10b981;
+            --doctor: #8b5cf6;
+            --hospital: #f59e0b;
+            --agency: #ec4899;
+            --insurance: #06b6d4;
+            --superadmin: #ef4444;
+            --blockchain: #6366f1;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            padding: 3rem 0;
+            background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-dark) 100%);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--doctor) 0%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* Portal Legend */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+            padding: 1.5rem;
+            background: var(--bg-card);
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            font-size: 0.875rem;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.patient { background: var(--patient); }
+        .legend-dot.doctor { background: var(--doctor); }
+        .legend-dot.hospital { background: var(--hospital); }
+        .legend-dot.agency { background: var(--agency); }
+        .legend-dot.insurance { background: var(--insurance); }
+        .legend-dot.superadmin { background: var(--superadmin); }
+        .legend-dot.blockchain { background: var(--blockchain); }
+
+        /* Journey Section */
+        .journey-section {
+            position: relative;
+            margin-bottom: 3rem;
+        }
+
+        /* Stage Card */
+        .stage {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        .stage::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            bottom: -2rem;
+            width: 4px;
+            height: 2rem;
+            background: linear-gradient(to bottom, var(--doctor), transparent);
+        }
+
+        .stage:last-child::before {
+            display: none;
+        }
+
+        .stage-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stage-number {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--doctor) 0%, var(--primary-dark) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .stage-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .stage-subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Portal Interaction */
+        .portal-interactions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .portal-card {
+            background: var(--bg-dark);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border-left: 4px solid;
+        }
+
+        .portal-card.patient { border-left-color: var(--patient); }
+        .portal-card.doctor { border-left-color: var(--doctor); }
+        .portal-card.hospital { border-left-color: var(--hospital); }
+        .portal-card.agency { border-left-color: var(--agency); }
+        .portal-card.insurance { border-left-color: var(--insurance); }
+        .portal-card.blockchain { border-left-color: var(--blockchain); }
+
+        .portal-card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .portal-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .portal-icon.patient { background: rgba(16, 185, 129, 0.2); }
+        .portal-icon.doctor { background: rgba(139, 92, 246, 0.2); }
+        .portal-icon.hospital { background: rgba(245, 158, 11, 0.2); }
+        .portal-icon.agency { background: rgba(236, 72, 153, 0.2); }
+        .portal-icon.insurance { background: rgba(6, 182, 212, 0.2); }
+        .portal-icon.blockchain { background: rgba(99, 102, 241, 0.2); }
+
+        .portal-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .actions-list {
+            list-style: none;
+            margin-bottom: 1rem;
+        }
+
+        .actions-list li {
+            padding: 0.5rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .actions-list li::before {
+            content: '>';
+            position: absolute;
+            left: 0;
+            color: var(--doctor);
+            font-weight: bold;
+        }
+
+        /* Code Reference */
+        .code-ref {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            border: 1px solid #30363d;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.8rem;
+            overflow-x: auto;
+        }
+
+        .code-ref-title {
+            color: var(--doctor);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .code-ref-title::before {
+            content: '</>';
+            font-family: monospace;
+        }
+
+        .file-path {
+            color: #58a6ff;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .api-endpoint {
+            color: #7ee787;
+        }
+
+        .method {
+            color: #ff7b72;
+            font-weight: bold;
+        }
+
+        .component {
+            color: #d2a8ff;
+        }
+
+        .ws-event {
+            color: #ffa657;
+        }
+
+        /* Data Flow Arrow */
+        .data-flow {
+            background: linear-gradient(90deg, var(--bg-dark) 0%, var(--bg-card) 50%, var(--bg-dark) 100%);
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .data-flow-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .data-flow-arrow {
+            color: var(--doctor);
+            font-size: 1.25rem;
+        }
+
+        /* Database Section */
+        .db-section {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px dashed var(--blockchain);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .db-section-title {
+            color: var(--blockchain);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .db-tables {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .db-table {
+            background: var(--bg-dark);
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-family: monospace;
+            color: var(--blockchain);
+        }
+
+        /* Flow Diagram */
+        .flow-diagram {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 2rem 0;
+            border: 1px solid var(--border);
+        }
+
+        .flow-diagram h3 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            color: var(--doctor);
+        }
+
+        .flow-steps {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .flow-step {
+            background: var(--bg-dark);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 120px;
+            border: 2px solid;
+        }
+
+        .flow-step.patient { border-color: var(--patient); }
+        .flow-step.doctor { border-color: var(--doctor); }
+        .flow-step.hospital { border-color: var(--hospital); }
+        .flow-step.agency { border-color: var(--agency); }
+        .flow-step.insurance { border-color: var(--insurance); }
+        .flow-step.blockchain { border-color: var(--blockchain); }
+
+        .flow-arrow {
+            font-size: 1.5rem;
+            color: var(--doctor);
+        }
+
+        /* Status Flow */
+        .status-flow {
+            background: var(--bg-dark);
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin: 1rem 0;
+            border: 1px solid var(--border);
+        }
+
+        .status-flow-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--doctor);
+            margin-bottom: 0.75rem;
+        }
+
+        .status-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(139, 92, 246, 0.15);
+            color: var(--doctor);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+        }
+
+        .status-arrow {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* Summary Section */
+        .summary {
+            background: linear-gradient(135deg, var(--bg-card) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-top: 3rem;
+            border: 1px solid var(--doctor);
+        }
+
+        .summary h2 {
+            color: var(--doctor);
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .summary-item {
+            background: var(--bg-dark);
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .summary-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--doctor);
+        }
+
+        .summary-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Architecture Diagram */
+        .architecture {
+            margin: 3rem 0;
+        }
+
+        .architecture h2 {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .arch-layers {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .arch-layer {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .arch-layer-title {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--doctor);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .arch-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .arch-item {
+            background: var(--bg-dark);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            border: 1px solid var(--border);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            header h1 {
+                font-size: 1.75rem;
+            }
+
+            .portal-interactions {
+                grid-template-columns: 1fr;
+            }
+
+            .legend {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                background: white;
+                color: black;
+            }
+
+            .stage, .portal-card, .code-ref {
+                break-inside: avoid;
+            }
+        }
+
+        /* Collapsible sections */
+        .collapsible-header {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .collapsible-header::after {
+            content: '[ - ]';
+            font-family: monospace;
+            color: var(--text-muted);
+        }
+
+        .collapsible-header.collapsed::after {
+            content: '[ + ]';
+        }
+
+        .collapsible-content.hidden {
+            display: none;
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+        }
+
+        .tooltip:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-dark);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            border: 1px solid var(--border);
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>MediBridge Doctor Journey</h1>
+            <p>End-to-End Code Flow Documentation &mdash; Doctor Portal Across All Interactions</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Legend -->
+        <div class="legend">
+            <div class="legend-item">
+                <span class="legend-dot doctor"></span>
+                <span>Doctor Portal</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot patient"></span>
+                <span>Patient Portal</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot hospital"></span>
+                <span>Hospital Admin Portal</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot insurance"></span>
+                <span>Insurance Portal</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-dot blockchain"></span>
+                <span>Blockchain Layer</span>
+            </div>
+        </div>
+
+        <!-- Overview Flow Diagram -->
+        <div class="flow-diagram">
+            <h3>High-Level Doctor Journey Flow</h3>
+            <div class="flow-steps">
+                <div class="flow-step doctor">Register &amp; Onboard</div>
+                <span class="flow-arrow">&rarr;</span>
+                <div class="flow-step doctor">Dashboard</div>
+                <span class="flow-arrow">&rarr;</span>
+                <div class="flow-step doctor">Manage Cases</div>
+                <span class="flow-arrow">&rarr;</span>
+                <div class="flow-step doctor">Treatment Plans</div>
+                <span class="flow-arrow">&rarr;</span>
+                <div class="flow-step doctor">Appointments</div>
+                <span class="flow-arrow">&rarr;</span>
+                <div class="flow-step patient">Patient Comm</div>
+                <span class="flow-arrow">&rarr;</span>
+                <div class="flow-step blockchain">Credentials</div>
+                <span class="flow-arrow">&rarr;</span>
+                <div class="flow-step insurance">Claims Support</div>
+            </div>
+        </div>
+
+        <!-- ========== STAGES ========== -->
+        <section class="journey-section">
+
+            <!-- Stage 1: Registration & Onboarding -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">1</div>
+                    <div>
+                        <h2 class="stage-title">Registration &amp; Onboarding</h2>
+                        <p class="stage-subtitle">Doctor registers, verifies identity via OTP, and sets up their professional profile</p>
+                    </div>
+                </div>
+
+                <div class="data-flow">
+                    <span class="data-flow-item">Doctor App</span>
+                    <span class="data-flow-arrow">&rarr;</span>
+                    <span class="data-flow-item">Auth Service</span>
+                    <span class="data-flow-arrow">&rarr;</span>
+                    <span class="data-flow-item">OTP Verification</span>
+                    <span class="data-flow-arrow">&rarr;</span>
+                    <span class="data-flow-item">JWT Token</span>
+                    <span class="data-flow-arrow">&rarr;</span>
+                    <span class="data-flow-item">Profile Setup</span>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card doctor">
+                        <div class="portal-card-header">
+                            <div class="portal-icon doctor">&#x1F468;&#x200D;&#x2695;&#xFE0F;</div>
+                            <span class="portal-name">Doctor Portal</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Check if email already exists in the platform</li>
+                            <li>Register with name, email, specialization, license number</li>
+                            <li>Send &amp; verify OTP for email confirmation</li>
+                            <li>Add doctor access to existing user account (multi-role)</li>
+                            <li>Login with email/password or OTP-based passwordless</li>
+                            <li>Setup optional Two-Factor Authentication (2FA)</li>
+                            <li>Forgot password &amp; reset via OTP</li>
+                            <li>JWT token issued with auto-refresh mechanism</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/pages/auth/Login.tsx</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/pages/auth/Register.tsx</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/pages/auth/ForgotPassword.tsx</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/lib/api/auth.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/auth/auth.controller.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/auth/auth.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/auth/strategies/jwt.strategy.ts</span>
+                            <br><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/check-email</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/register</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/login</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/send-otp</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/verify-otp</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/send-add-access-otp</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/add-doctor-access</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/refresh</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/forgot-password</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/reset-password</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/logout</span><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/auth/me</span>
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">&#x1F4CA; Database Tables</div>
+                            <div class="db-tables">
+                                <span class="db-table">doctors</span>
+                                <span class="db-table">users</span>
+                                <span class="db-table">otp_tokens</span>
+                                <span class="db-table">refresh_tokens</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="portal-card hospital">
+                        <div class="portal-card-header">
+                            <div class="portal-icon hospital">&#x1F3E5;</div>
+                            <span class="portal-name">Hospital Admin Portal</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Hospital admin may invite doctors to the platform</li>
+                            <li>Assigns doctors to departments &amp; specialties</li>
+                            <li>Verifies doctor license and credentials</li>
+                            <li>Approves doctor onboarding requests</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">HOSPITAL-ADMIN-PORTAL/server/src/modules/doctors/doctors.service.ts</span>
+                            <br><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/doctors/invite</span><br>
+                            <span class="method">PUT</span> <span class="api-endpoint">/api/v1/doctors/:id/verify</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stage 2: Dashboard Overview -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">2</div>
+                    <div>
+                        <h2 class="stage-title">Dashboard Overview</h2>
+                        <p class="stage-subtitle">Doctor views aggregated stats, upcoming appointments, alerts, and key metrics</p>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card doctor">
+                        <div class="portal-card-header">
+                            <div class="portal-icon doctor">&#x1F468;&#x200D;&#x2695;&#xFE0F;</div>
+                            <span class="portal-name">Doctor Portal</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>View total cases, active cases, completed cases</li>
+                            <li>Track total appointments and completed appointments</li>
+                            <li>Monitor average rating and total reviews</li>
+                            <li>See total earnings and financial summary</li>
+                            <li>View unread messages and notification count</li>
+                            <li>Check response time average</li>
+                            <li>Quick access to urgent cases</li>
+                            <li>Auto-refresh stats every 30 seconds</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/pages/Dashboard.tsx</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/hooks/useDashboard.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/lib/api/dashboard.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/dashboard/dashboard.controller.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/dashboard/dashboard.service.ts</span>
+                            <br><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/dashboard/stats</span><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/doctors/me/stats</span><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/cases/urgent</span>
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">&#x1F4CA; Database Tables</div>
+                            <div class="db-tables">
+                                <span class="db-table">doctors</span>
+                                <span class="db-table">patient_cases</span>
+                                <span class="db-table">appointments</span>
+                                <span class="db-table">notifications</span>
+                                <span class="db-table">conversations</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stage 3: Patient Cases Management -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">3</div>
+                    <div>
+                        <h2 class="stage-title">Patient Cases Management</h2>
+                        <p class="stage-subtitle">Doctor manages the full lifecycle of patient cases from NEW to COMPLETED</p>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Case Status Lifecycle</div>
+                    <div class="status-badges">
+                        <span class="status-badge">NEW</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">UNDER_REVIEW</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">PROPOSAL_SENT</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">APPROVED</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">IN_PROGRESS</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">COMPLETED</span>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card doctor">
+                        <div class="portal-card-header">
+                            <div class="portal-icon doctor">&#x1F468;&#x200D;&#x2695;&#xFE0F;</div>
+                            <span class="portal-name">Doctor Portal</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Create new patient case with chief complaint &amp; symptoms</li>
+                            <li>View all cases with search &amp; filter (status, urgency, type)</li>
+                            <li>Get urgent cases requiring immediate attention</li>
+                            <li>Filter cases by status: NEW, UNDER_REVIEW, IN_PROGRESS, etc.</li>
+                            <li>Update case status through the lifecycle</li>
+                            <li>Assign case to self or other doctors</li>
+                            <li>Record vital signs, allergies, medications</li>
+                            <li>Add diagnosis notes and ICD codes</li>
+                            <li>Track case statistics (total, active, completed)</li>
+                            <li>View case timeline for audit trail</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/pages/PatientCases.tsx</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/hooks/useCases.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/lib/api/cases.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/cases/cases.controller.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/cases/cases.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/cases/entities/patient-case.entity.ts</span>
+                            <br><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/cases</span> &mdash; Create case<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/cases</span> &mdash; List all cases<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/cases/stats</span> &mdash; Case statistics<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/cases/urgent</span> &mdash; Urgent cases<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/cases/by-status/:status</span><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/cases/:id</span> &mdash; Case details<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/cases/:id</span> &mdash; Update case<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/cases/:id/status</span> &mdash; Update status<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/cases/:id/assign</span> &mdash; Assign case<br>
+                            <span class="method">DELETE</span> <span class="api-endpoint">/cases/:id</span>
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">&#x1F4CA; Database Tables</div>
+                            <div class="db-tables">
+                                <span class="db-table">patient_cases</span>
+                                <span class="db-table">timeline_events</span>
+                                <span class="db-table">doctors</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="portal-card patient">
+                        <div class="portal-card-header">
+                            <div class="portal-icon patient">&#x1F464;</div>
+                            <span class="portal-name">Patient Portal</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Patient shares medical records for the case</li>
+                            <li>Provides consent for record sharing</li>
+                            <li>Receives updates on case status changes</li>
+                            <li>Communicates with doctor via secure messaging</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">PATIENT-PORTAL/client/src/pages/MyTreatments.tsx</span>
+                            <span class="file-path">PATIENT-PORTAL/client/src/pages/ShareRecords.tsx</span>
+                            <br><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/consent/grant</span><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/treatments/:id</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stage 4: Case Details & Clinical Workflow -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">4</div>
+                    <div>
+                        <h2 class="stage-title">Case Details &amp; Clinical Workflow</h2>
+                        <p class="stage-subtitle">Doctor reviews case details, creates clinical notes (SOAP format), and manages the clinical timeline</p>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card doctor">
+                        <div class="portal-card-header">
+                            <div class="portal-icon doctor">&#x1F468;&#x200D;&#x2695;&#xFE0F;</div>
+                            <span class="portal-name">Doctor Portal &mdash; Case Details</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>View comprehensive case details with tabs (Overview, Records, Notes, Timeline)</li>
+                            <li>Review patient info: name, contact, vitals, allergies, medications</li>
+                            <li>Access shared medical records &amp; documents</li>
+                            <li>View case timeline with all events chronologically</li>
+                            <li>Update consent status and sharing permissions</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/pages/CaseDetails.tsx</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/timeline/timeline.controller.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/timeline/timeline.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/timeline/entities/timeline-event.entity.ts</span>
+                            <br><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/cases/:id</span> &mdash; Full case data<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/timeline/case/:caseId</span> &mdash; Case timeline
+                        </div>
+                    </div>
+
+                    <div class="portal-card doctor">
+                        <div class="portal-card-header">
+                            <div class="portal-icon doctor">&#x1F4DD;</div>
+                            <span class="portal-name">Doctor Portal &mdash; Clinical Notes</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Create clinical notes in SOAP format (Subjective, Objective, Assessment, Plan)</li>
+                            <li>Record chief complaint &amp; history of present illness</li>
+                            <li>Document physical examination &amp; vital signs</li>
+                            <li>Add diagnosis with ICD codes &amp; differential diagnoses</li>
+                            <li>Prescribe medications &amp; order tests</li>
+                            <li>Set follow-up instructions &amp; next appointment date</li>
+                            <li>Mark notes as visible/confidential to patient</li>
+                            <li>Version tracking with amendment history</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/clinical-notes/clinical-notes.controller.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/clinical-notes/clinical-notes.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/clinical-notes/entities/clinical-note.entity.ts</span>
+                            <br><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/clinical-notes</span> &mdash; Create note<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/clinical-notes</span> &mdash; List notes<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/clinical-notes/stats</span><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/clinical-notes/:id</span><br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/clinical-notes/:id</span> &mdash; Update note<br>
+                            <span class="method">DELETE</span> <span class="api-endpoint">/clinical-notes/:id</span>
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">&#x1F4CA; Database Tables</div>
+                            <div class="db-tables">
+                                <span class="db-table">clinical_notes</span>
+                                <span class="db-table">timeline_events</span>
+                                <span class="db-table">patient_cases</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stage 5: Treatment Plans Creation & Negotiation -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">5</div>
+                    <div>
+                        <h2 class="stage-title">Treatment Plans Creation &amp; Negotiation</h2>
+                        <p class="stage-subtitle">Doctor creates detailed treatment plans with cost breakdowns, sends to patient for approval</p>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Treatment Plan Status Lifecycle (14 States)</div>
+                    <div class="status-badges">
+                        <span class="status-badge">DRAFT</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">PENDING_REVIEW</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">READY_TO_SEND</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">SENT_TO_PATIENT</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">PATIENT_VIEWED</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">UNDER_NEGOTIATION</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">PATIENT_APPROVED</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">APPROVED</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">IN_PROGRESS</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">COMPLETED</span>
+                    </div>
+                </div>
+
+                <div class="data-flow">
+                    <span class="data-flow-item">Doctor Creates Plan</span>
+                    <span class="data-flow-arrow">&rarr;</span>
+                    <span class="data-flow-item">Cost Breakdown</span>
+                    <span class="data-flow-arrow">&rarr;</span>
+                    <span class="data-flow-item">Send to Patient</span>
+                    <span class="data-flow-arrow">&rarr;</span>
+                    <span class="data-flow-item">Negotiation</span>
+                    <span class="data-flow-arrow">&rarr;</span>
+                    <span class="data-flow-item">Approval</span>
+                    <span class="data-flow-arrow">&rarr;</span>
+                    <span class="data-flow-item">Blockchain Anchor</span>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card doctor">
+                        <div class="portal-card-header">
+                            <div class="portal-icon doctor">&#x1F468;&#x200D;&#x2695;&#xFE0F;</div>
+                            <span class="portal-name">Doctor Portal</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Create treatment plan with diagnosis &amp; ICD codes</li>
+                            <li>Define procedures, medications, and tests</li>
+                            <li>Build itemized cost breakdown (total, deposit, insurance, patient responsibility)</li>
+                            <li>Set treatment phases with timeline &amp; milestones</li>
+                            <li>Define risks, precautions, and contraindications</li>
+                            <li>Set expected outcomes and success criteria</li>
+                            <li>Add team members involved in treatment</li>
+                            <li>Send plan to patient for review</li>
+                            <li>Handle negotiation &mdash; track negotiation history &amp; adjusted amounts</li>
+                            <li>Duplicate existing plans as templates</li>
+                            <li>Anchor finalized plan to blockchain</li>
+                            <li>Version tracking with full history</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/pages/TreatmentPlans.tsx</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/pages/CreateTreatmentPlan.tsx</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/hooks/useTreatmentPlans.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/lib/api/treatment-plans.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/treatment-plans/treatment-plans.controller.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/treatment-plans/treatment-plans.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/treatment-plans/entities/treatment-plan.entity.ts</span>
+                            <br><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/treatment-plans</span> &mdash; Create plan<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/treatment-plans</span> &mdash; List all<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/treatment-plans/stats</span><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/treatment-plans/case/:caseId</span><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/treatment-plans/:id</span><br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/treatment-plans/:id</span> &mdash; Update plan<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/treatment-plans/:id/send</span> &mdash; Send to patient<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/treatment-plans/:id/duplicate</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/treatment-plans/:id/blockchain</span> &mdash; Anchor<br>
+                            <span class="method">DELETE</span> <span class="api-endpoint">/treatment-plans/:id</span>
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">&#x1F4CA; Database Tables</div>
+                            <div class="db-tables">
+                                <span class="db-table">treatment_plans</span>
+                                <span class="db-table">patient_cases</span>
+                                <span class="db-table">timeline_events</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="portal-card patient">
+                        <div class="portal-card-header">
+                            <div class="portal-icon patient">&#x1F464;</div>
+                            <span class="portal-name">Patient Portal</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Receives treatment plan notification</li>
+                            <li>Views transparent cost breakdown</li>
+                            <li>Can approve, reject, or negotiate the plan</li>
+                            <li>Compares multiple proposals if available</li>
+                            <li>Signs consent form digitally</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">PATIENT-PORTAL/client/src/pages/TreatmentDetails.tsx</span>
+                            <span class="file-path">PATIENT-PORTAL/client/src/components/CostBreakdown.tsx</span>
+                            <br><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/treatments/proposals</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/treatments/:id/accept</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/treatments/:id/decline</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-card blockchain">
+                        <div class="portal-card-header">
+                            <div class="portal-icon blockchain">&#x26D3;&#xFE0F;</div>
+                            <span class="portal-name">Blockchain Layer</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Treatment plan hash anchored on-chain after approval</li>
+                            <li>Immutable record of agreed treatment &amp; costs</li>
+                            <li>Verifiable proof for insurance claims later</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Smart Contract</div>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/blockchain/blockchain.service.ts</span>
+                            <br><br>
+                            <span class="component">TreatmentContract.anchorPlan(planId, planHash, timestamp)</span><br>
+                            <span class="component">TreatmentContract.verifyPlan(planId)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stage 6: Patient Records Management -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">6</div>
+                    <div>
+                        <h2 class="stage-title">Patient Records Management</h2>
+                        <p class="stage-subtitle">Doctor uploads, verifies, and manages medical records with blockchain anchoring</p>
+                    </div>
+                </div>
+
+                <div class="data-flow">
+                    <span class="data-flow-item">Upload Record</span>
+                    <span class="data-flow-arrow">&rarr;</span>
+                    <span class="data-flow-item">File Storage</span>
+                    <span class="data-flow-arrow">&rarr;</span>
+                    <span class="data-flow-item">Verify Record</span>
+                    <span class="data-flow-arrow">&rarr;</span>
+                    <span class="data-flow-item">Blockchain Hash</span>
+                    <span class="data-flow-arrow">&rarr;</span>
+                    <span class="data-flow-item">Share with Patient</span>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card doctor">
+                        <div class="portal-card-header">
+                            <div class="portal-icon doctor">&#x1F468;&#x200D;&#x2695;&#xFE0F;</div>
+                            <span class="portal-name">Doctor Portal</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Upload medical records (lab reports, imaging, prescriptions)</li>
+                            <li>View all records by case or globally</li>
+                            <li>Verify record authenticity with verification notes</li>
+                            <li>Download original record files</li>
+                            <li>Anchor verified records to blockchain for immutability</li>
+                            <li>Request additional records from patient</li>
+                            <li>Track record types: LAB_REPORT, IMAGING, PRESCRIPTION, CONSENT_FORM, etc.</li>
+                            <li>Mark records as confidential or shared with patient</li>
+                            <li>Access log tracking for compliance</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/pages/PatientRecords.tsx</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/hooks/useRecords.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/lib/api/records.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/records/records.controller.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/records/records.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/records/entities/patient-record.entity.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/storage/storage.controller.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/storage/storage.service.ts</span>
+                            <br><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/records</span> &mdash; Create record<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/records</span> &mdash; List all<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/records/stats</span><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/records/case/:caseId</span><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/records/:id</span><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/records/:id/download</span><br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/records/:id</span><br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/records/:id/verify</span> &mdash; Verify record<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/records/:id/blockchain</span> &mdash; Anchor to chain<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/records/request-additional</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/storage/upload</span> &mdash; File upload<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/storage/:fileId</span><br>
+                            <span class="method">DELETE</span> <span class="api-endpoint">/records/:id</span>
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">&#x1F4CA; Database Tables</div>
+                            <div class="db-tables">
+                                <span class="db-table">patient_records</span>
+                                <span class="db-table">file_storage</span>
+                                <span class="db-table">access_logs</span>
+                                <span class="db-table">patient_cases</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="portal-card blockchain">
+                        <div class="portal-card-header">
+                            <div class="portal-icon blockchain">&#x26D3;&#xFE0F;</div>
+                            <span class="portal-name">Blockchain Layer</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Document hash anchored for tamper-proof verification</li>
+                            <li>Immutable proof of record authenticity</li>
+                            <li>Verifiable by insurance companies for claims</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Smart Contract</div>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/blockchain/blockchain.service.ts</span>
+                            <br><br>
+                            <span class="component">RecordContract.anchorRecord(recordId, fileHash, metadata)</span><br>
+                            <span class="component">RecordContract.verifyRecord(recordId, fileHash)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stage 7: Appointment Scheduling -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">7</div>
+                    <div>
+                        <h2 class="stage-title">Appointment Scheduling</h2>
+                        <p class="stage-subtitle">Doctor manages appointments with real-time WebSocket updates, video calls, and availability</p>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Appointment Status Lifecycle (8 States)</div>
+                    <div class="status-badges">
+                        <span class="status-badge">PENDING</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">SCHEDULED</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">CONFIRMED</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">IN_PROGRESS</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">COMPLETED</span>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card doctor">
+                        <div class="portal-card-header">
+                            <div class="portal-icon doctor">&#x1F468;&#x200D;&#x2695;&#xFE0F;</div>
+                            <span class="portal-name">Doctor Portal</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Create appointments (initial, follow-up, video, phone, emergency)</li>
+                            <li>View schedule with calendar view</li>
+                            <li>Confirm, start, and complete appointments</li>
+                            <li>Reschedule with history tracking (reschedule count)</li>
+                            <li>Cancel with reason (patient request, doctor unavailable, emergency, etc.)</li>
+                            <li>Setup video calls with video room ID &amp; URL</li>
+                            <li>Track actual start/end times and duration</li>
+                            <li>Add clinical notes, prescriptions, and ordered tests</li>
+                            <li>Set follow-up instructions and next appointment</li>
+                            <li>Manage doctor availability slots</li>
+                            <li>Real-time updates via WebSocket</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/pages/Schedule.tsx</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/hooks/useAppointments.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/lib/api/appointments.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/lib/websocket/appointments.socket.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/appointments/appointments.controller.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/appointments/appointments.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/appointments/appointments.gateway.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/appointments/entities/appointment.entity.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/availability/availability.controller.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/availability/entities/doctor-availability.entity.ts</span>
+                            <br><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/appointments</span> &mdash; Create<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/appointments</span> &mdash; List all<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/appointments/stats</span><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/appointments/:id</span><br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/appointments/:id</span><br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/appointments/:id/confirm</span><br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/appointments/:id/start</span><br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/appointments/:id/complete</span><br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/appointments/:id/reschedule</span><br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/appointments/:id/cancel</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/availability</span> &mdash; Set availability<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/availability</span><br>
+                            <br>
+                            <span class="ws-event">WS /appointments</span> &mdash; Real-time namespace<br>
+                            <span class="ws-event">appointment.join</span> &mdash; Join appointment room<br>
+                            <span class="ws-event">appointment.created</span> &mdash; Broadcast new<br>
+                            <span class="ws-event">appointment.updated</span> &mdash; Broadcast update<br>
+                            <span class="ws-event">appointment.cancelled</span> &mdash; Broadcast cancel
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">&#x1F4CA; Database Tables</div>
+                            <div class="db-tables">
+                                <span class="db-table">appointments</span>
+                                <span class="db-table">doctor_availability</span>
+                                <span class="db-table">patient_cases</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="portal-card patient">
+                        <div class="portal-card-header">
+                            <div class="portal-icon patient">&#x1F464;</div>
+                            <span class="portal-name">Patient Portal</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Receives appointment confirmation &amp; reminders</li>
+                            <li>Joins video consultation via generated URL</li>
+                            <li>Provides feedback &amp; rating after appointment</li>
+                            <li>Views upcoming and past appointment history</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">PATIENT-PORTAL/client/src/pages/VideoCall.tsx</span>
+                            <span class="file-path">PATIENT-PORTAL/client/src/pages/Appointments.tsx</span>
+                            <br><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/appointments</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/appointments/:id/feedback</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stage 8: Real-time Communication -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">8</div>
+                    <div>
+                        <h2 class="stage-title">Real-time Communication</h2>
+                        <p class="stage-subtitle">Doctor communicates with patients via WebSocket-powered secure messaging</p>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card doctor">
+                        <div class="portal-card-header">
+                            <div class="portal-icon doctor">&#x1F468;&#x200D;&#x2695;&#xFE0F;</div>
+                            <span class="portal-name">Doctor Portal</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Create conversations linked to patient cases</li>
+                            <li>Send text messages with attachments</li>
+                            <li>Real-time message delivery via WebSocket</li>
+                            <li>Typing indicators &mdash; see when patient is typing</li>
+                            <li>Online/offline status tracking</li>
+                            <li>Mark messages as read with timestamps</li>
+                            <li>View unread count per conversation</li>
+                            <li>Conversation types: case discussion, consultation, follow-up, emergency</li>
+                            <li>Priority levels &amp; urgent flags</li>
+                            <li>Pin, mute, and archive conversations</li>
+                            <li>End-to-end encryption support</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/pages/Messages.tsx</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/hooks/useMessages.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/lib/api/messages.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/lib/websocket/messages.socket.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/messages/messages.controller.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/messages/messages.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/messages/messages.gateway.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/messages/entities/conversation.entity.ts</span>
+                            <br><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/messages/conversations</span> &mdash; Create conversation<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/messages/conversations</span> &mdash; List conversations<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/messages/conversations/:id</span><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/messages/conversations/:id/messages</span><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/messages/send</span> &mdash; Send message<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/messages/:id/read</span><br>
+                            <br>
+                            <span class="ws-event">WS /messages</span> &mdash; Real-time namespace<br>
+                            <span class="ws-event">message.send</span> &mdash; Send message<br>
+                            <span class="ws-event">message.received</span> &mdash; New message received<br>
+                            <span class="ws-event">message.typing</span> &mdash; Typing indicator<br>
+                            <span class="ws-event">message.read</span> &mdash; Mark as read<br>
+                            <span class="ws-event">user.typing</span> &mdash; Typing broadcast<br>
+                            <span class="ws-event">user.online</span> / <span class="ws-event">user.offline</span> &mdash; Presence<br>
+                            <span class="ws-event">conversation.join</span> / <span class="ws-event">conversation.leave</span>
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">&#x1F4CA; Database Tables</div>
+                            <div class="db-tables">
+                                <span class="db-table">conversations</span>
+                                <span class="db-table">messages</span>
+                                <span class="db-table">message_attachments</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="portal-card patient">
+                        <div class="portal-card-header">
+                            <div class="portal-icon patient">&#x1F464;</div>
+                            <span class="portal-name">Patient Portal</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Receives messages in real-time</li>
+                            <li>Replies to doctor with text &amp; attachments</li>
+                            <li>Sees doctor online/offline status</li>
+                            <li>Gets push notifications for new messages</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">PATIENT-PORTAL/client/src/pages/Messages.tsx</span>
+                            <span class="file-path">PATIENT-PORTAL/client/src/pages/ChatView.tsx</span>
+                            <br><br>
+                            <span class="method">WS</span> <span class="api-endpoint">/ws/messages</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stage 9: Notifications & Alerts -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">9</div>
+                    <div>
+                        <h2 class="stage-title">Notifications &amp; Alerts</h2>
+                        <p class="stage-subtitle">Doctor receives real-time notifications for cases, appointments, messages, and system events</p>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card doctor">
+                        <div class="portal-card-header">
+                            <div class="portal-icon doctor">&#x1F468;&#x200D;&#x2695;&#xFE0F;</div>
+                            <span class="portal-name">Doctor Portal</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Real-time notifications via WebSocket gateway</li>
+                            <li>View all notifications with pagination</li>
+                            <li>Get unread notification count (badge)</li>
+                            <li>Mark individual notifications as read</li>
+                            <li>Mark all notifications as read in bulk</li>
+                            <li>Archive and dismiss notifications</li>
+                            <li>Notification statistics dashboard</li>
+                            <li>Multi-channel delivery: in-app, email, SMS, push</li>
+                            <li>Notification types: new case, appointment reminder, message received, treatment approval, credential update, system alert</li>
+                            <li>Configurable notification preferences per doctor</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/pages/Notifications.tsx</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/hooks/useNotifications.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/lib/api/notifications.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/notifications/notifications.controller.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/notifications/notifications.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/notifications/notifications.gateway.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/notifications/entities/notification.entity.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/common/services/email.service.ts</span>
+                            <br><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/notifications</span> &mdash; Create<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/notifications</span> &mdash; List all<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/notifications/stats</span><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/notifications/unread/count</span><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/notifications/:id</span><br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/notifications/:id/read</span><br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/notifications/read-all</span><br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/notifications/:id/archive</span><br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/notifications/:id/dismiss</span><br>
+                            <span class="method">DELETE</span> <span class="api-endpoint">/notifications/:id</span>
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">&#x1F4CA; Database Tables</div>
+                            <div class="db-tables">
+                                <span class="db-table">notifications</span>
+                                <span class="db-table">notification_preferences</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stage 10: Credentials & Blockchain Verification -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">10</div>
+                    <div>
+                        <h2 class="stage-title">Doctor Credentials &amp; Blockchain Verification</h2>
+                        <p class="stage-subtitle">Doctor manages professional credentials, verified and anchored on blockchain for trust</p>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card doctor">
+                        <div class="portal-card-header">
+                            <div class="portal-icon doctor">&#x1F468;&#x200D;&#x2695;&#xFE0F;</div>
+                            <span class="portal-name">Doctor Portal</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>View and manage all professional credentials</li>
+                            <li>Upload medical license, board certifications, degrees</li>
+                            <li>Track verification status: PENDING, VERIFIED, REJECTED, EXPIRED</li>
+                            <li>View blockchain verification hash and transaction ID</li>
+                            <li>Manage education history and experience records</li>
+                            <li>Track certifications and awards</li>
+                            <li>Update specialization and sub-specializations</li>
+                            <li>Credentials visible to patients for trust</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/pages/Credentials.tsx</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/hooks/useCredentials.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/lib/api/credentials.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/credentials/entities/credential.entity.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/doctors/entities/doctor.entity.ts</span>
+                            <br><br>
+                            <span class="component">Doctor Entity Fields:</span><br>
+                            <span class="api-endpoint">licenseNumber, specialization, subSpecializations[]</span><br>
+                            <span class="api-endpoint">education[], experience[], certifications[], awards[]</span><br>
+                            <span class="api-endpoint">verificationStatus, blockchainHash, blockchainTransactionId</span><br>
+                            <span class="api-endpoint">blockchainVerifiedAt</span>
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">&#x1F4CA; Database Tables</div>
+                            <div class="db-tables">
+                                <span class="db-table">credentials</span>
+                                <span class="db-table">doctors</span>
+                                <span class="db-table">certifications</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="portal-card blockchain">
+                        <div class="portal-card-header">
+                            <div class="portal-icon blockchain">&#x26D3;&#xFE0F;</div>
+                            <span class="portal-name">Blockchain Layer</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>ProviderRegistry stores verified credentials on-chain</li>
+                            <li>Credential hashes verified for tamper detection</li>
+                            <li>Patients can verify doctor credentials independently</li>
+                            <li>Insurance companies verify credentials for claims</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Smart Contract</div>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/blockchain/blockchain.service.ts</span>
+                            <span class="file-path">blockchain/contracts/ProviderRegistry.sol</span>
+                            <br><br>
+                            <span class="component">ProviderRegistry.verifyCredential(doctorId, credentialHash)</span><br>
+                            <span class="component">ProviderRegistry.getVerificationStatus(doctorId)</span><br>
+                            <span class="component">ProviderRegistry.revokeCredential(doctorId, reason)</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-card insurance">
+                        <div class="portal-card-header">
+                            <div class="portal-icon insurance">&#x1F6E1;&#xFE0F;</div>
+                            <span class="portal-name">Insurance Portal</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Verifies doctor credentials before processing claims</li>
+                            <li>Checks blockchain for credential authenticity</li>
+                            <li>Cross-references license number with registry</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">INSURANCE-PORTAL/server/src/modules/verification/verification.service.ts</span>
+                            <br><br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/claims/:id/verify</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stage 11: Settings & Preferences -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">11</div>
+                    <div>
+                        <h2 class="stage-title">Settings &amp; Preferences</h2>
+                        <p class="stage-subtitle">Doctor configures profile, consultation settings, notification preferences, and account security</p>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card doctor">
+                        <div class="portal-card-header">
+                            <div class="portal-icon doctor">&#x1F468;&#x200D;&#x2695;&#xFE0F;</div>
+                            <span class="portal-name">Doctor Portal</span>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Update personal profile (name, bio, avatar, contact)</li>
+                            <li>Upload profile images and signature image</li>
+                            <li>Change password with current password verification</li>
+                            <li>Set consultation type: VIDEO, CHAT, IN_PERSON, ALL</li>
+                            <li>Configure consultation fee, duration, and currency</li>
+                            <li>Toggle: accepts new patients, emergency cases, insurance</li>
+                            <li>Manage insurance providers list</li>
+                            <li>Set preferred language, timezone, and currency</li>
+                            <li>Configure notification preferences (email, SMS, push)</li>
+                            <li>Update bank details and tax information</li>
+                            <li>Set social media links (LinkedIn, website)</li>
+                            <li>Toggle online availability status</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">DOCTOR-PORTAL/client/src/pages/Settings.tsx</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/doctors/doctors.controller.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/doctors/doctors.service.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/doctors/entities/doctor.entity.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/doctors/dto/update-doctor.dto.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/doctors/dto/update-password.dto.ts</span>
+                            <span class="file-path">DOCTOR-PORTAL/server/src/modules/doctors/dto/update-preferences.dto.ts</span>
+                            <br><br>
+                            <span class="method">GET</span> <span class="api-endpoint">/doctors/me</span> &mdash; Get profile<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/doctors/me</span> &mdash; Update profile<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/doctors/me/password</span> &mdash; Change password<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/doctors/me/avatar</span> &mdash; Upload avatar<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/doctors/me/preferences</span> &mdash; Update preferences
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">&#x1F4CA; Database Tables</div>
+                            <div class="db-tables">
+                                <span class="db-table">doctors</span>
+                                <span class="db-table">notification_preferences</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Architecture Overview -->
+        <div class="architecture">
+            <h2>Doctor Portal Architecture Overview</h2>
+            <div class="arch-layers">
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#x1F5A5;&#xFE0F; Frontend Layer (Client)</div>
+                    <div class="arch-items">
+                        <span class="arch-item">React 18</span>
+                        <span class="arch-item">TypeScript</span>
+                        <span class="arch-item">Vite</span>
+                        <span class="arch-item">Tailwind CSS</span>
+                        <span class="arch-item">shadcn/ui</span>
+                        <span class="arch-item">React Query</span>
+                        <span class="arch-item">React Router v6</span>
+                        <span class="arch-item">Socket.io Client</span>
+                        <span class="arch-item">Axios</span>
+                        <span class="arch-item">Recharts</span>
+                    </div>
+                </div>
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#x1F9F1; Custom Hooks Layer</div>
+                    <div class="arch-items">
+                        <span class="arch-item">useCases()</span>
+                        <span class="arch-item">useAppointments()</span>
+                        <span class="arch-item">useTreatmentPlans()</span>
+                        <span class="arch-item">useRecords()</span>
+                        <span class="arch-item">useMessages()</span>
+                        <span class="arch-item">useNotifications()</span>
+                        <span class="arch-item">useCredentials()</span>
+                        <span class="arch-item">useDashboard()</span>
+                    </div>
+                </div>
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#x1F50C; API Services Layer</div>
+                    <div class="arch-items">
+                        <span class="arch-item">auth.service.ts</span>
+                        <span class="arch-item">cases.service.ts</span>
+                        <span class="arch-item">appointments.service.ts</span>
+                        <span class="arch-item">treatment-plans.service.ts</span>
+                        <span class="arch-item">records.service.ts</span>
+                        <span class="arch-item">messages.service.ts</span>
+                        <span class="arch-item">notifications.service.ts</span>
+                        <span class="arch-item">credentials.service.ts</span>
+                        <span class="arch-item">dashboard.service.ts</span>
+                    </div>
+                </div>
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#x1F310; WebSocket Layer (Real-time)</div>
+                    <div class="arch-items">
+                        <span class="arch-item">messages.socket.ts (Client)</span>
+                        <span class="arch-item">appointments.socket.ts (Client)</span>
+                        <span class="arch-item">messages.gateway.ts (Server)</span>
+                        <span class="arch-item">appointments.gateway.ts (Server)</span>
+                        <span class="arch-item">notifications.gateway.ts (Server)</span>
+                    </div>
+                </div>
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#x2699;&#xFE0F; Backend Services Layer (NestJS)</div>
+                    <div class="arch-items">
+                        <span class="arch-item">Auth Module</span>
+                        <span class="arch-item">Doctors Module</span>
+                        <span class="arch-item">Cases Module</span>
+                        <span class="arch-item">Appointments Module</span>
+                        <span class="arch-item">Treatment Plans Module</span>
+                        <span class="arch-item">Records Module</span>
+                        <span class="arch-item">Clinical Notes Module</span>
+                        <span class="arch-item">Messages Module</span>
+                        <span class="arch-item">Notifications Module</span>
+                        <span class="arch-item">Dashboard Module</span>
+                        <span class="arch-item">Availability Module</span>
+                        <span class="arch-item">Credentials Module</span>
+                        <span class="arch-item">Timeline Module</span>
+                        <span class="arch-item">Storage Module</span>
+                        <span class="arch-item">Blockchain Module</span>
+                    </div>
+                </div>
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#x1F4BE; Data Layer</div>
+                    <div class="arch-items">
+                        <span class="arch-item">MySQL (TypeORM)</span>
+                        <span class="arch-item">Redis Cache</span>
+                        <span class="arch-item">File Storage (Multer)</span>
+                        <span class="arch-item">JWT Token Store</span>
+                    </div>
+                </div>
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#x26D3;&#xFE0F; Blockchain Layer</div>
+                    <div class="arch-items">
+                        <span class="arch-item">Ethers.js (Sepolia)</span>
+                        <span class="arch-item">ProviderRegistry Contract</span>
+                        <span class="arch-item">TreatmentContract</span>
+                        <span class="arch-item">RecordContract</span>
+                        <span class="arch-item">Credential Verification</span>
+                    </div>
+                </div>
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#x1F512; Security &amp; Auth</div>
+                    <div class="arch-items">
+                        <span class="arch-item">JWT Strategy (Passport)</span>
+                        <span class="arch-item">OTP Verification</span>
+                        <span class="arch-item">Two-Factor Auth (2FA)</span>
+                        <span class="arch-item">JWT Auth Guard</span>
+                        <span class="arch-item">bcrypt Password Hashing</span>
+                        <span class="arch-item">Auto Token Refresh</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Statistics -->
+        <div class="summary">
+            <h2>Doctor Portal Summary</h2>
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <div class="summary-number">11</div>
+                    <div class="summary-label">Journey Stages</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">15</div>
+                    <div class="summary-label">Server Modules</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">80+</div>
+                    <div class="summary-label">API Endpoints</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">3</div>
+                    <div class="summary-label">WebSocket Gateways</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">11</div>
+                    <div class="summary-label">Database Entities</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">15</div>
+                    <div class="summary-label">Client Pages</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">8</div>
+                    <div class="summary-label">Custom Hooks</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">9</div>
+                    <div class="summary-label">API Services</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer style="text-align: center; padding: 2rem 0; color: var(--text-muted); border-top: 1px solid var(--border); margin-top: 3rem;">
+            <p>MediBridge (CareBrew) - Doctor Journey Documentation</p>
+            <p style="font-size: 0.85rem;">Generated for comprehensive understanding of end-to-end Doctor Portal code flow</p>
+        </footer>
+    </div>
+
+    <script>
+        // Collapsible sections functionality
+        document.querySelectorAll('.collapsible-header').forEach(header => {
+            header.addEventListener('click', () => {
+                header.classList.toggle('collapsed');
+                const content = header.nextElementSibling;
+                if (content && content.classList.contains('collapsible-content')) {
+                    content.classList.toggle('hidden');
+                }
+            });
+        });
+
+        // Smooth scroll for navigation
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+    </script>
+</body>
+</html>

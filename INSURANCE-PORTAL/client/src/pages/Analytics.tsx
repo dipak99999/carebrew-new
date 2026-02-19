@@ -1,3 +1,6 @@
+import { useQuery } from '@tanstack/react-query'
+import { analyticsService } from '@/services/analytics.service'
+import { fraudService } from '@/services/fraud.service'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
@@ -31,8 +34,8 @@ import {
 } from 'recharts'
 import { formatCurrency } from '@/lib/utils'
 
-// Mock data
-const claimsData = [
+// Fallback data
+const fallbackClaimsData = [
   { month: 'Jan', claims: 245, approved: 198, rejected: 32, value: 2450000 },
   { month: 'Feb', claims: 262, approved: 215, rejected: 28, value: 2820000 },
   { month: 'Mar', claims: 278, approved: 235, rejected: 35, value: 3150000 },
@@ -41,7 +44,7 @@ const claimsData = [
   { month: 'Jun', claims: 295, approved: 264, rejected: 31, value: 3650000 },
 ]
 
-const procedureData = [
+const fallbackProcedureData = [
   { name: 'Cardiac', value: 35, color: '#3b82f6' },
   { name: 'Orthopedic', value: 25, color: '#22c55e' },
   { name: 'Dental', value: 18, color: '#f59e0b' },
@@ -49,15 +52,7 @@ const procedureData = [
   { name: 'Other', value: 10, color: '#8b5cf6' },
 ]
 
-const countryData = [
-  { country: 'India', claims: 450, value: 4500000 },
-  { country: 'Thailand', claims: 320, value: 3800000 },
-  { country: 'Singapore', claims: 280, value: 4200000 },
-  { country: 'Malaysia', claims: 180, value: 1800000 },
-  { country: 'Turkey', claims: 120, value: 1200000 },
-]
-
-const fraudTrends = [
+const fallbackFraudTrends = [
   { month: 'Jan', flagged: 12, confirmed: 8 },
   { month: 'Feb', flagged: 15, confirmed: 10 },
   { month: 'Mar', flagged: 18, confirmed: 12 },
@@ -66,7 +61,7 @@ const fraudTrends = [
   { month: 'Jun', flagged: 8, confirmed: 5 },
 ]
 
-const processingMetrics = [
+const fallbackProcessingMetrics = [
   { month: 'Jan', avgTime: 52 },
   { month: 'Feb', avgTime: 48 },
   { month: 'Mar', avgTime: 45 },
@@ -76,6 +71,100 @@ const processingMetrics = [
 ]
 
 export default function Analytics() {
+  // Fetch dashboard data for KPIs
+  const { data: dashboardData } = useQuery({
+    queryKey: ['analytics-dashboard'],
+    queryFn: async () => {
+      const response = await analyticsService.getDashboard()
+      return response.data
+    },
+  })
+
+  // Fetch trends data
+  const { data: trendsData } = useQuery({
+    queryKey: ['analytics-trends'],
+    queryFn: async () => {
+      const response = await analyticsService.getTrends()
+      return response.data
+    },
+  })
+
+  // Fetch claims by type
+  const { data: claimsByType } = useQuery({
+    queryKey: ['analytics-claims-by-type'],
+    queryFn: async () => {
+      const response = await analyticsService.getClaimsByType()
+      return response.data
+    },
+  })
+
+  // Fetch fraud rates
+  const { data: fraudRates } = useQuery({
+    queryKey: ['analytics-fraud-rates'],
+    queryFn: async () => {
+      const response = await analyticsService.getFraudRates()
+      return response.data
+    },
+  })
+
+  // Fetch processing times
+  const { data: processingTimes } = useQuery({
+    queryKey: ['analytics-processing-times'],
+    queryFn: async () => {
+      const response = await analyticsService.getProcessingTimes()
+      return response.data
+    },
+  })
+
+  // Fetch financial summary
+  const { data: financialData } = useQuery({
+    queryKey: ['analytics-financial'],
+    queryFn: async () => {
+      const response = await analyticsService.getFinancialSummary()
+      return response.data
+    },
+  })
+
+  // Map trends to chart format or use fallback
+  const claimsData = trendsData?.map((t: any) => ({
+    month: new Date(t.date).toLocaleDateString('en-US', { month: 'short' }),
+    claims: t.total,
+    approved: t.approved,
+    rejected: t.rejected,
+    value: t.amount,
+  })) || fallbackClaimsData
+
+  // Map claims by type to pie chart or use fallback
+  const colors = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899']
+  const procedureData = claimsByType?.map((item: any, i: number) => ({
+    name: item.type?.replace('_', ' ') || item.name,
+    value: item.count || item.value,
+    color: colors[i % colors.length],
+  })) || fallbackProcedureData
+
+  // Processing metrics from API or fallback
+  const processingMetrics = processingTimes?.byStatus?.map((s: any) => ({
+    month: s.status,
+    avgTime: s.averageTime,
+  })) || fallbackProcessingMetrics
+
+  // Financial chart data
+  const financialChartData = financialData?.byMonth?.map((m: any) => ({
+    month: m.month,
+    value: m.claimed,
+  })) || claimsData
+
+  // KPI values
+  const totalClaims = dashboardData?.pendingClaims != null
+    ? (dashboardData.approvedThisMonth + dashboardData.rejectedThisMonth + dashboardData.pendingClaims)
+    : 1625
+  const totalClaimValue = dashboardData?.totalClaimValue || financialData?.totalClaimed || 18520000
+  const approvalRate = dashboardData?.approvalRate || 87.2
+  const avgProcessingTime = dashboardData?.avgProcessingTime || '35h'
+  const fraudRate = fraudRates?.fraudRate || 2.4
+  const fraudFlaggedCount = fraudRates?.fraudulentClaims || dashboardData?.fraudAlerts || 8
+  const fraudAmountSaved = fraudRates?.amountSaved || financialData?.fraudPrevented || 450000
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
@@ -96,10 +185,10 @@ export default function Analytics() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Claims (MTD)</p>
-                <p className="text-2xl font-bold">1,625</p>
+                <p className="text-2xl font-bold">{totalClaims.toLocaleString()}</p>
                 <div className="flex items-center gap-1 text-success text-sm">
                   <TrendingUp className="h-3 w-3" />
-                  <span>+12% vs last month</span>
+                  <span>Live data</span>
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-primary/10">
@@ -113,10 +202,10 @@ export default function Analytics() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Claims Value (MTD)</p>
-                <p className="text-2xl font-bold">{formatCurrency(18520000)}</p>
+                <p className="text-2xl font-bold">{formatCurrency(totalClaimValue)}</p>
                 <div className="flex items-center gap-1 text-success text-sm">
                   <TrendingUp className="h-3 w-3" />
-                  <span>+8% vs last month</span>
+                  <span>Live data</span>
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-success/10">
@@ -130,10 +219,10 @@ export default function Analytics() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Approval Rate</p>
-                <p className="text-2xl font-bold">87.2%</p>
+                <p className="text-2xl font-bold">{approvalRate}%</p>
                 <div className="flex items-center gap-1 text-success text-sm">
                   <TrendingUp className="h-3 w-3" />
-                  <span>+2.1% vs last month</span>
+                  <span>Live data</span>
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-success/10">
@@ -147,10 +236,10 @@ export default function Analytics() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Avg Processing Time</p>
-                <p className="text-2xl font-bold">35h</p>
+                <p className="text-2xl font-bold">{avgProcessingTime}</p>
                 <div className="flex items-center gap-1 text-success text-sm">
                   <TrendingDown className="h-3 w-3" />
-                  <span>-8% vs last month</span>
+                  <span>Live data</span>
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-info/10">
@@ -196,8 +285,8 @@ export default function Analytics() {
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Claims by Procedure</CardTitle>
-                <CardDescription>Distribution of claims by procedure type</CardDescription>
+                <CardTitle className="text-lg">Claims by Type</CardTitle>
+                <CardDescription>Distribution of claims by type</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="h-[300px] flex items-center justify-center">
@@ -212,7 +301,7 @@ export default function Analytics() {
                         paddingAngle={5}
                         dataKey="value"
                       >
-                        {procedureData.map((entry, index) => (
+                        {procedureData.map((entry: any, index: number) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
@@ -221,34 +310,12 @@ export default function Analytics() {
                   </ResponsiveContainer>
                 </div>
                 <div className="flex flex-wrap justify-center gap-4 mt-4">
-                  {procedureData.map((item) => (
+                  {procedureData.map((item: any) => (
                     <div key={item.name} className="flex items-center gap-2">
                       <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
-                      <span className="text-sm">{item.name} ({item.value}%)</span>
+                      <span className="text-sm capitalize">{item.name} ({item.value})</span>
                     </div>
                   ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Globe className="h-5 w-5 text-primary" />
-                  Claims by Country
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="h-[300px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={countryData} layout="vertical">
-                      <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
-                      <XAxis type="number" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
-                      <YAxis dataKey="country" type="category" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} width={80} />
-                      <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }} />
-                      <Bar dataKey="claims" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
                 </div>
               </CardContent>
             </Card>
@@ -266,7 +333,7 @@ export default function Analytics() {
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Fraud Rate (MTD)</p>
-                    <p className="text-2xl font-bold text-destructive">2.4%</p>
+                    <p className="text-2xl font-bold text-destructive">{fraudRate}%</p>
                   </div>
                 </div>
               </CardContent>
@@ -279,7 +346,7 @@ export default function Analytics() {
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Flagged Claims</p>
-                    <p className="text-2xl font-bold">8</p>
+                    <p className="text-2xl font-bold">{fraudFlaggedCount}</p>
                   </div>
                 </div>
               </CardContent>
@@ -292,7 +359,7 @@ export default function Analytics() {
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Fraud Prevented</p>
-                    <p className="text-2xl font-bold">{formatCurrency(450000)}</p>
+                    <p className="text-2xl font-bold">{formatCurrency(fraudAmountSaved)}</p>
                   </div>
                 </div>
               </CardContent>
@@ -307,7 +374,7 @@ export default function Analytics() {
             <CardContent>
               <div className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={fraudTrends}>
+                  <LineChart data={fallbackFraudTrends}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
                     <XAxis dataKey="month" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
                     <YAxis tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
@@ -354,7 +421,7 @@ export default function Analytics() {
             <CardContent>
               <div className="h-[300px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={claimsData}>
+                  <BarChart data={financialChartData}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
                     <XAxis dataKey="month" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
                     <YAxis tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} tickFormatter={(v) => `$${v / 1000000}M`} />

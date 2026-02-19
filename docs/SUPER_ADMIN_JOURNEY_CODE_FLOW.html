@@ -1,0 +1,1870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediBridge - Super Admin Journey End-to-End Code Flow</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --patient: #10b981;
+            --doctor: #8b5cf6;
+            --hospital: #f59e0b;
+            --agency: #ec4899;
+            --insurance: #06b6d4;
+            --superadmin: #ef4444;
+            --blockchain: #6366f1;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            padding: 3rem 0;
+            background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-dark) 100%);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--superadmin) 0%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* Portal Legend */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+            padding: 1.5rem;
+            background: var(--bg-card);
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            font-size: 0.875rem;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.patient { background: var(--patient); }
+        .legend-dot.doctor { background: var(--doctor); }
+        .legend-dot.hospital { background: var(--hospital); }
+        .legend-dot.agency { background: var(--agency); }
+        .legend-dot.insurance { background: var(--insurance); }
+        .legend-dot.superadmin { background: var(--superadmin); }
+        .legend-dot.blockchain { background: var(--blockchain); }
+
+        /* Journey Section */
+        .journey-section {
+            position: relative;
+            margin-bottom: 3rem;
+        }
+
+        /* Stage Card */
+        .stage {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        .stage::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            bottom: -2rem;
+            width: 4px;
+            height: 2rem;
+            background: linear-gradient(to bottom, var(--superadmin), transparent);
+        }
+
+        .stage:last-child::before {
+            display: none;
+        }
+
+        .stage-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stage-number {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--superadmin) 0%, var(--primary-dark) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .stage-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .stage-subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Portal Interaction */
+        .portal-interactions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .portal-card {
+            background: var(--bg-dark);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border-left: 4px solid;
+        }
+
+        .portal-card.patient { border-left-color: var(--patient); }
+        .portal-card.doctor { border-left-color: var(--doctor); }
+        .portal-card.hospital { border-left-color: var(--hospital); }
+        .portal-card.agency { border-left-color: var(--agency); }
+        .portal-card.insurance { border-left-color: var(--insurance); }
+        .portal-card.superadmin { border-left-color: var(--superadmin); }
+        .portal-card.blockchain { border-left-color: var(--blockchain); }
+
+        .portal-card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .portal-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .portal-icon.patient { background: rgba(16, 185, 129, 0.2); }
+        .portal-icon.doctor { background: rgba(139, 92, 246, 0.2); }
+        .portal-icon.hospital { background: rgba(245, 158, 11, 0.2); }
+        .portal-icon.agency { background: rgba(236, 72, 153, 0.2); }
+        .portal-icon.insurance { background: rgba(6, 182, 212, 0.2); }
+        .portal-icon.superadmin { background: rgba(239, 68, 68, 0.2); }
+        .portal-icon.blockchain { background: rgba(99, 102, 241, 0.2); }
+
+        .portal-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .actions-list {
+            list-style: none;
+            margin-bottom: 1rem;
+        }
+
+        .actions-list li {
+            padding: 0.5rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .actions-list li::before {
+            content: '>';
+            position: absolute;
+            left: 0;
+            color: var(--superadmin);
+            font-weight: bold;
+        }
+
+        /* Code Reference */
+        .code-ref {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            border: 1px solid #30363d;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.8rem;
+            overflow-x: auto;
+        }
+
+        .code-ref-title {
+            color: var(--superadmin);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .code-ref-title::before {
+            content: '</>';
+            font-family: monospace;
+        }
+
+        .file-path {
+            color: #58a6ff;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .api-endpoint {
+            color: #7ee787;
+        }
+
+        .method {
+            color: #ff7b72;
+            font-weight: bold;
+        }
+
+        .component {
+            color: #d2a8ff;
+        }
+
+        .ws-event {
+            color: #ffa657;
+        }
+
+        /* Data Flow Arrow */
+        .data-flow {
+            background: linear-gradient(90deg, var(--bg-dark) 0%, var(--bg-card) 50%, var(--bg-dark) 100%);
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .data-flow-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .data-flow-arrow {
+            color: var(--superadmin);
+            font-size: 1.25rem;
+        }
+
+        /* Database Section */
+        .db-section {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px dashed var(--blockchain);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .db-section-title {
+            color: var(--blockchain);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .db-tables {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .db-table {
+            background: var(--bg-dark);
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-family: monospace;
+            color: var(--blockchain);
+        }
+
+        /* Flow Diagram */
+        .flow-diagram {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 2rem 0;
+            border: 1px solid var(--border);
+        }
+
+        .flow-diagram h3 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            color: var(--superadmin);
+        }
+
+        .flow-steps {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .flow-step {
+            background: var(--bg-dark);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 120px;
+            border: 2px solid;
+        }
+
+        .flow-step.patient { border-color: var(--patient); }
+        .flow-step.doctor { border-color: var(--doctor); }
+        .flow-step.hospital { border-color: var(--hospital); }
+        .flow-step.agency { border-color: var(--agency); }
+        .flow-step.insurance { border-color: var(--insurance); }
+        .flow-step.superadmin { border-color: var(--superadmin); }
+        .flow-step.blockchain { border-color: var(--blockchain); }
+
+        .flow-arrow {
+            font-size: 1.5rem;
+            color: var(--superadmin);
+        }
+
+        /* Status Flow */
+        .status-flow {
+            background: var(--bg-dark);
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin: 1rem 0;
+            border: 1px solid var(--border);
+        }
+
+        .status-flow-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--superadmin);
+            margin-bottom: 0.75rem;
+        }
+
+        .status-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--superadmin);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .status-arrow {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* Summary Section */
+        .summary {
+            background: linear-gradient(135deg, var(--bg-card) 0%, rgba(239, 68, 68, 0.1) 100%);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-top: 3rem;
+            border: 1px solid var(--superadmin);
+        }
+
+        .summary h2 {
+            color: var(--superadmin);
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .summary-item {
+            background: var(--bg-dark);
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .summary-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--superadmin);
+        }
+
+        .summary-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Architecture Diagram */
+        .architecture {
+            margin: 3rem 0;
+        }
+
+        .architecture h2 {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .arch-layers {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .arch-layer {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .arch-layer-title {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--superadmin);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .arch-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .arch-item {
+            background: var(--bg-dark);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            border: 1px solid var(--border);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            header h1 {
+                font-size: 1.75rem;
+            }
+
+            .portal-interactions {
+                grid-template-columns: 1fr;
+            }
+
+            .legend {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                background: white;
+                color: black;
+            }
+
+            .stage, .portal-card, .code-ref {
+                break-inside: avoid;
+            }
+        }
+
+        /* Collapsible sections */
+        .collapsible-header {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .collapsible-header::after {
+            content: '[ - ]';
+            font-family: monospace;
+            color: var(--text-muted);
+        }
+
+        .collapsible-header.collapsed::after {
+            content: '[ + ]';
+        }
+
+        .collapsible-content.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="container">
+        <h1>MediBridge - Super Admin Journey End-to-End Code Flow</h1>
+        <p>Complete technical documentation of the Super Admin Portal -- overseeing all healthcare portals from a unified control center</p>
+    </div>
+</header>
+
+<div class="container">
+
+    <!-- Portal Legend -->
+    <div class="legend">
+        <div class="legend-item">
+            <div class="legend-dot superadmin"></div>
+            Super Admin Portal
+        </div>
+        <div class="legend-item">
+            <div class="legend-dot patient"></div>
+            Patient Portal
+        </div>
+        <div class="legend-item">
+            <div class="legend-dot doctor"></div>
+            Doctor Portal
+        </div>
+        <div class="legend-item">
+            <div class="legend-dot hospital"></div>
+            Hospital Portal
+        </div>
+        <div class="legend-item">
+            <div class="legend-dot agency"></div>
+            Agency Portal
+        </div>
+        <div class="legend-item">
+            <div class="legend-dot insurance"></div>
+            Insurance Portal
+        </div>
+        <div class="legend-item">
+            <div class="legend-dot blockchain"></div>
+            Blockchain / Database
+        </div>
+    </div>
+
+    <!-- Flow Diagram: Super Admin Oversight -->
+    <div class="flow-diagram">
+        <h3>Super Admin Oversight Workflow</h3>
+        <div class="flow-steps">
+            <div class="flow-step superadmin">
+                <div style="font-size: 1.5rem;">&#128081;</div>
+                <div><strong>Super Admin</strong></div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Control Center</div>
+            </div>
+            <div class="flow-arrow">&#8594;</div>
+            <div class="flow-step patient">
+                <div style="font-size: 1.25rem;">&#128100;</div>
+                <div><strong>Patients</strong></div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Management</div>
+            </div>
+            <div class="flow-step doctor">
+                <div style="font-size: 1.25rem;">&#129658;</div>
+                <div><strong>Doctors</strong></div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Registration</div>
+            </div>
+            <div class="flow-step hospital">
+                <div style="font-size: 1.25rem;">&#127963;</div>
+                <div><strong>Hospitals</strong></div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Approval</div>
+            </div>
+            <div class="flow-step agency">
+                <div style="font-size: 1.25rem;">&#128196;</div>
+                <div><strong>Agencies</strong></div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Oversight</div>
+            </div>
+            <div class="flow-step insurance">
+                <div style="font-size: 1.25rem;">&#128179;</div>
+                <div><strong>Insurance</strong></div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Oversight</div>
+            </div>
+            <div class="flow-step blockchain">
+                <div style="font-size: 1.25rem;">&#128274;</div>
+                <div><strong>Blockchain</strong></div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Verification</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== STAGE 1 ==================== -->
+    <div class="journey-section">
+        <div class="stage">
+            <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                <div class="stage-number">1</div>
+                <div>
+                    <div class="stage-title">Multi-Method Authentication</div>
+                    <div class="stage-subtitle">Email/password login, OTP authentication, 2FA, and role-based access with 4 admin roles</div>
+                </div>
+            </div>
+            <div class="collapsible-content">
+
+                <!-- Data Flow -->
+                <div class="data-flow">
+                    <div class="data-flow-item">Admin Login Page</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">Email/Password or OTP</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">2FA Check (if enabled)</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">JWT Token Generation</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">Dashboard Redirect</div>
+                </div>
+
+                <!-- Status Flow: Admin Roles -->
+                <div class="status-flow">
+                    <div class="status-flow-title">Admin Role Hierarchy</div>
+                    <div class="status-badges">
+                        <span class="status-badge">SUPER_ADMIN</span>
+                        <span class="status-arrow">&#8594;</span>
+                        <span class="status-badge">ADMIN</span>
+                        <span class="status-arrow">&#8594;</span>
+                        <span class="status-badge">SUPPORT</span>
+                        <span class="status-arrow">&#8594;</span>
+                        <span class="status-badge">VIEWER</span>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <!-- Super Admin Auth -->
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#128081;</div>
+                            <div class="portal-name">Super Admin Portal -- Authentication</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Password login with email/password credentials</li>
+                            <li>OTP login -- 6-digit code sent to admin email</li>
+                            <li>2FA setup with QR code and authenticator app (TOTP)</li>
+                            <li>2FA verification required before token generation</li>
+                            <li>Account lockout after 5 failed login attempts</li>
+                            <li>JWT access token + refresh token pair generated</li>
+                            <li>Token auto-refresh via Axios interceptor on 401</li>
+                            <li>Role-based ProtectedRoute gate on all dashboard pages</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/client/src/pages/auth/Login.tsx</span>
+                            <span class="component">Login</span> -- Password + OTP dual-method login form<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/client/src/pages/auth/Register.tsx</span>
+                            <span class="component">Register</span> -- 2-step registration with role selection<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/client/src/contexts/AdminAuthContext.tsx</span>
+                            <span class="component">AdminAuthProvider</span> -- login, sendOtp, verifyOtp, register, logout, hasRole<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/client/src/services/auth.service.ts</span>
+                            <span class="component">authService</span> -- API calls, token storage, user storage<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/client/src/components/auth/ProtectedRoute.tsx</span>
+                            <span class="component">ProtectedRoute</span> -- allowedRoles check via hasRole()
+                        </div>
+                        <div class="code-ref">
+                            <div class="code-ref-title">API Endpoints</div>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/auth/login</span> -- Email/password login<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/auth/otp/send</span> -- Send OTP to email<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/auth/otp/verify</span> -- Verify OTP and login<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/auth/register</span> -- Register admin user<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/auth/register/hospital</span> -- Register hospital<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/auth/register/doctor</span> -- Register doctor<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/auth/2fa/enable</span> -- Init 2FA setup (QR code)<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/auth/2fa/verify</span> -- Verify and activate 2FA<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/auth/2fa/disable</span> -- Disable 2FA<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/auth/change-password</span> -- Change password<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/auth/refresh</span> -- Refresh JWT tokens<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/auth/logout</span> -- Logout, clear refresh token<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/auth/me</span> -- Get current admin profile
+                        </div>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Backend Implementation</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/auth/auth.controller.ts</span>
+                            <span class="component">AuthController</span> -- 13 endpoints for auth flow<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/auth/auth.service.ts</span>
+                            <span class="component">AuthService</span> -- bcrypt hashing, JWT generation, OTP logic, 2FA with otplib<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/auth/strategies/jwt.strategy.ts</span>
+                            <span class="component">JwtStrategy</span> -- Passport JWT strategy<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/common/guards/jwt-auth.guard.ts</span>
+                            <span class="component">JwtAuthGuard</span> -- Global JWT authentication guard<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/common/guards/roles.guard.ts</span>
+                            <span class="component">RolesGuard</span> -- Role-based authorization guard<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/common/types/admin-role.enum.ts</span>
+                            <span class="component">AdminRole</span> -- SUPER_ADMIN | ADMIN | SUPPORT | VIEWER<br>
+                            <span class="component">AdminStatus</span> -- ACTIVE | INACTIVE | SUSPENDED<br>
+                            <span class="component">PortalType</span> -- SUPER_ADMIN | HOSPITAL | DOCTOR | PATIENT | AGENCY | INSURANCE
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">Database Tables (Super Admin DB: carebrew_super_admin)</div>
+                            <div class="db-tables">
+                                <span class="db-table">master_user</span>
+                                <span class="db-table">admin_sessions</span>
+                                <span class="db-table">admin_audit_logs</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Client-side Auth Flow -->
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#128274;</div>
+                            <div class="portal-name">Client-Side Auth Architecture</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Axios apiClient with baseURL: /api/v1/admin</li>
+                            <li>Request interceptor adds Bearer token to all requests</li>
+                            <li>Response interceptor auto-refreshes token on 401</li>
+                            <li>localStorage stores accessToken, refreshToken, user JSON</li>
+                            <li>AdminAuthContext provides global auth state via React Context</li>
+                            <li>QueryClient configured with refetchOnWindowFocus: false</li>
+                            <li>BrowserRouter with nested ProtectedRoute layout</li>
+                            <li>Route "/" redirects to "/dashboard"</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Client Architecture</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/client/src/App.tsx</span>
+                            <span class="component">App</span> -- QueryClientProvider + BrowserRouter + AdminAuthProvider<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/client/src/lib/api-client.ts</span>
+                            <span class="component">apiClient</span> -- Axios instance with JWT interceptors<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/client/src/main.tsx</span>
+                            <span class="component">main</span> -- React 18 root render entry point<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/client/src/types/index.ts</span>
+                            <span class="component">AdminRole, AdminUser, AuthResponse, LoginRequest</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== STAGE 2 ==================== -->
+        <div class="stage">
+            <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                <div class="stage-number">2</div>
+                <div>
+                    <div class="stage-title">Dashboard & Cross-Portal KPIs</div>
+                    <div class="stage-subtitle">Unified dashboard with cross-portal statistics, user counts, treatment data, and revenue metrics</div>
+                </div>
+            </div>
+            <div class="collapsible-content">
+
+                <div class="data-flow">
+                    <div class="data-flow-item">Dashboard Page</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">GET /analytics/dashboard</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">AnalyticsService</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">Patient Portal DB (raw SQL)</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">Cross-Portal Stats</div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#128202;</div>
+                            <div class="portal-name">Dashboard Overview</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Total Patients count with active and new-this-month breakdown</li>
+                            <li>Total Providers count with pending and verified counts</li>
+                            <li>Total Treatments with status breakdown (pending/in-progress/completed/cancelled)</li>
+                            <li>Revenue metrics: total, average, this month</li>
+                            <li>Recent Activity feed from audit logs (last 10 activities)</li>
+                            <li>4-card KPI grid with color-coded icons</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/client/src/pages/dashboard/Dashboard.tsx</span>
+                            <span class="component">Dashboard</span> -- GET /analytics/dashboard, DashboardStats type<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/client/src/types/index.ts</span>
+                            <span class="component">DashboardStats</span> -- patients, providers, treatments, revenue, recentActivity
+                        </div>
+                        <div class="code-ref">
+                            <div class="code-ref-title">API Endpoints</div>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/analytics/dashboard</span> -- Dashboard overview statistics
+                        </div>
+                    </div>
+
+                    <div class="portal-card patient">
+                        <div class="portal-card-header">
+                            <div class="portal-icon patient">&#128100;</div>
+                            <div class="portal-name">Patient Portal Data (Cross-Portal)</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Raw SQL queries to Patient Portal database via named DataSource</li>
+                            <li>SELECT COUNT(*) from patients table for totals</li>
+                            <li>SELECT COUNT(*) from providers table for provider stats</li>
+                            <li>SELECT from treatment_plans for treatment and revenue stats</li>
+                            <li>AuditService.getRecentActivity() for last 24 hours</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Backend Implementation</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/analytics/analytics.controller.ts</span>
+                            <span class="component">AnalyticsController</span> -- @Controller('analytics')<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/analytics/analytics.service.ts</span>
+                            <span class="component">AnalyticsService</span> -- @InjectDataSource('patientPortal') for cross-DB queries
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">Database Tables (Patient Portal DB -- Read Only)</div>
+                            <div class="db-tables">
+                                <span class="db-table">patients</span>
+                                <span class="db-table">providers</span>
+                                <span class="db-table">treatment_plans</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== STAGE 3 ==================== -->
+        <div class="stage">
+            <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                <div class="stage-number">3</div>
+                <div>
+                    <div class="stage-title">Patient Management (Cross-Portal)</div>
+                    <div class="stage-subtitle">View all patients, search/filter/paginate, update status, reset passwords across the patient portal</div>
+                </div>
+            </div>
+            <div class="collapsible-content">
+
+                <div class="data-flow">
+                    <div class="data-flow-item">PatientsList Page</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">patientsService.getAll()</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">GET /patients?page&limit&search&status</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">PatientsService (Patient Portal DB)</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">Paginated Patient Table</div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Patient Status Management</div>
+                    <div class="status-badges">
+                        <span class="status-badge">active</span>
+                        <span class="status-arrow">&#8596;</span>
+                        <span class="status-badge">inactive</span>
+                        <span class="status-arrow">&#8596;</span>
+                        <span class="status-badge">suspended</span>
+                        <span class="status-arrow">&#8596;</span>
+                        <span class="status-badge">pending</span>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#128100;</div>
+                            <div class="portal-name">Super Admin -- Patient Management UI</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Search patients by name or email with Enter key trigger</li>
+                            <li>Filter by status: active, inactive, suspended, pending</li>
+                            <li>Paginated table with 10 items per page</li>
+                            <li>Columns: Patient Name, Email, Phone, Country, Status, Joined, Actions</li>
+                            <li>Activate/Suspend toggle button per patient</li>
+                            <li>Reset Password action generates new password</li>
+                            <li>Export functionality for patient data</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/client/src/pages/patients/PatientsList.tsx</span>
+                            <span class="component">PatientsList</span> -- Patient table with search, filter, pagination<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/client/src/services/patients.service.ts</span>
+                            <span class="component">patientsService</span> -- getAll, getOne, updateStatus, resetPassword, export
+                        </div>
+                        <div class="code-ref">
+                            <div class="code-ref-title">API Endpoints</div>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/patients</span> -- List all patients (paginated, filterable)<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/patients/statistics</span> -- Patient statistics<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/patients/:id</span> -- Get patient details<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/patients/:id/treatments</span> -- Patient treatments<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/patients/:id/medical-records</span> -- Medical records<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/api/v1/admin/patients/:id/status</span> -- Update patient status<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/patients/:id/reset-password</span> -- Reset password<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/patients/export</span> -- Export patient data
+                        </div>
+                    </div>
+
+                    <div class="portal-card patient">
+                        <div class="portal-card-header">
+                            <div class="portal-icon patient">&#128100;</div>
+                            <div class="portal-name">Patient Portal (Managed)</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Patient data read from Patient Portal database via raw SQL</li>
+                            <li>Status updates written back to Patient Portal DB</li>
+                            <li>Password resets generate new passwords for patients</li>
+                            <li>All admin actions logged to audit_logs</li>
+                            <li>Role guard: SUPER_ADMIN and ADMIN for status updates</li>
+                            <li>SUPPORT role can also reset passwords</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Backend Implementation</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/patients/patients.controller.ts</span>
+                            <span class="component">PatientsController</span> -- @Controller('patients'), @Roles guard<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/patients/patients.service.ts</span>
+                            <span class="component">PatientsService</span> -- Cross-portal patient data access<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/patients/dto/patient-query.dto.ts</span>
+                            <span class="component">PatientQueryDto</span> -- page, limit, search, status, country, startDate, endDate<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/patients/dto/update-patient-status.dto.ts</span>
+                            <span class="component">UpdatePatientStatusDto</span><br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/patients/dto/reset-password.dto.ts</span>
+                            <span class="component">ResetPasswordDto</span>
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">Database Tables (Patient Portal DB)</div>
+                            <div class="db-tables">
+                                <span class="db-table">patients</span>
+                                <span class="db-table">treatment_plans</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== STAGE 4 ==================== -->
+        <div class="stage">
+            <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                <div class="stage-number">4</div>
+                <div>
+                    <div class="stage-title">Provider Approval & Verification</div>
+                    <div class="stage-subtitle">Hospital/doctor listing, approve/reject providers, credential verification, performance tracking</div>
+                </div>
+            </div>
+            <div class="collapsible-content">
+
+                <div class="data-flow">
+                    <div class="data-flow-item">Provider Approval Page</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">providersService.getPending()</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">GET /providers/pending</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">ProvidersService (Patient Portal DB)</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">Approval/Reject Decision</div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Provider Approval Workflow</div>
+                    <div class="status-badges">
+                        <span class="status-badge">pending_verification</span>
+                        <span class="status-arrow">&#8594;</span>
+                        <span class="status-badge">approved (active)</span>
+                        <span class="status-arrow">or</span>
+                        <span class="status-badge">rejected (inactive)</span>
+                        <span class="status-arrow">&#8594;</span>
+                        <span class="status-badge">verified (credentials)</span>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#127963;</div>
+                            <div class="portal-name">Super Admin -- Provider Approval UI</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Grid layout showing pending provider cards</li>
+                            <li>Provider card: name, type badge, email, phone, country, applied date</li>
+                            <li>Approve button with optional notes modal</li>
+                            <li>Reject button with required reason and optional notes</li>
+                            <li>Refresh button to reload pending list</li>
+                            <li>Count indicator showing pending approval count</li>
+                            <li>Empty state when no pending providers</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/client/src/pages/providers/ProviderApproval.tsx</span>
+                            <span class="component">ProviderApproval</span> -- Provider cards grid, approve/reject modals<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/client/src/services/providers.service.ts</span>
+                            <span class="component">providersService</span> -- getAll, getPending, approve, reject, verify, updateStatus, getPerformance
+                        </div>
+                        <div class="code-ref">
+                            <div class="code-ref-title">API Endpoints</div>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/providers</span> -- List all providers (paginated)<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/providers/pending</span> -- Pending approvals<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/providers/statistics</span> -- Provider stats<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/providers/:id</span> -- Full provider details<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/providers/:id/treatments</span> -- Provider treatments<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/providers/:id/performance</span> -- Performance metrics<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/providers/:id/approve</span> -- Approve provider<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/providers/:id/reject</span> -- Reject provider<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/api/v1/admin/providers/:id/verify</span> -- Verify credentials<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/api/v1/admin/providers/:id/status</span> -- Update status<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/providers/export</span> -- Export data
+                        </div>
+                    </div>
+
+                    <div class="portal-card hospital">
+                        <div class="portal-card-header">
+                            <div class="portal-icon hospital">&#127963;</div>
+                            <div class="portal-name">Hospital / Doctor Portals (Managed)</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Provider data read from Patient Portal DB via raw SQL queries</li>
+                            <li>Approval updates provider status to 'active' in Patient Portal DB</li>
+                            <li>Rejection sets status to 'inactive' with reason logged</li>
+                            <li>Verification sets verified=1, verifiedAt timestamp, accreditations JSON</li>
+                            <li>Performance metrics: total treatments, completed, cancelled, success rate, revenue</li>
+                            <li>Provider statistics: by type, by country, by status</li>
+                            <li>All actions logged via AuditService with action types: APPROVE, REJECT, VERIFY</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Backend Implementation</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/providers/providers.controller.ts</span>
+                            <span class="component">ProvidersController</span> -- @Controller('providers'), 11 endpoints<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/providers/providers.service.ts</span>
+                            <span class="component">ProvidersService</span> -- @InjectDataSource('patientPortal') for cross-DB access<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/providers/dto/approve-provider.dto.ts</span>
+                            <span class="component">ApproveProviderDto</span> -- notes<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/providers/dto/reject-provider.dto.ts</span>
+                            <span class="component">RejectProviderDto</span> -- reason, notes<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/providers/dto/verify-provider.dto.ts</span>
+                            <span class="component">VerifyProviderDto</span> -- verified, accreditations[], notes
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">Database Tables (Patient Portal DB)</div>
+                            <div class="db-tables">
+                                <span class="db-table">providers</span>
+                                <span class="db-table">treatment_plans</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== STAGE 5 ==================== -->
+        <div class="stage">
+            <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                <div class="stage-number">5</div>
+                <div>
+                    <div class="stage-title">Content Management</div>
+                    <div class="stage-subtitle">Specialties and accreditations CRUD management with audit logging for all content changes</div>
+                </div>
+            </div>
+            <div class="collapsible-content">
+
+                <div class="data-flow">
+                    <div class="data-flow-item">Content Management Page</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">ContentService CRUD</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">specialties / accreditations tables</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">Audit Log Created</div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#128196;</div>
+                            <div class="portal-name">Specialties Management</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Full CRUD for medical specialties used across all portals</li>
+                            <li>Fields: name (unique), slug (auto-generated), description, icon, isActive, displayOrder</li>
+                            <li>Duplicate name check on create and update</li>
+                            <li>Slug auto-generated from name on create/update</li>
+                            <li>Soft delete (deletedAt timestamp)</li>
+                            <li>Active-only filter endpoint for public consumption</li>
+                            <li>Role guard: SUPER_ADMIN/ADMIN for create/update, SUPER_ADMIN only for delete</li>
+                            <li>All operations logged to audit with resource='specialty'</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">API Endpoints</div>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/content/specialties</span> -- List all specialties<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/content/specialties/active</span> -- Active only<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/content/specialties/:id</span> -- Get by ID<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/content/specialties</span> -- Create specialty<br>
+                            <span class="method">PUT</span> <span class="api-endpoint">/api/v1/admin/content/specialties/:id</span> -- Update specialty<br>
+                            <span class="method">DELETE</span> <span class="api-endpoint">/api/v1/admin/content/specialties/:id</span> -- Delete specialty
+                        </div>
+                    </div>
+
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#127942;</div>
+                            <div class="portal-name">Accreditations Management</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Full CRUD for accreditation bodies (JCI, NABH, etc.)</li>
+                            <li>Fields: name (unique), code (unique), description, logoUrl, issuingOrganization, isActive, displayOrder</li>
+                            <li>Duplicate code check on create and update</li>
+                            <li>Used in provider verification workflow</li>
+                            <li>Soft delete support</li>
+                            <li>Active-only filter endpoint</li>
+                            <li>Role guard: SUPER_ADMIN only for delete operations</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">API Endpoints</div>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/content/accreditations</span> -- List all<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/content/accreditations/active</span> -- Active only<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/content/accreditations/:id</span> -- Get by ID<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/content/accreditations</span> -- Create<br>
+                            <span class="method">PUT</span> <span class="api-endpoint">/api/v1/admin/content/accreditations/:id</span> -- Update<br>
+                            <span class="method">DELETE</span> <span class="api-endpoint">/api/v1/admin/content/accreditations/:id</span> -- Delete
+                        </div>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Backend Implementation</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/content/content.controller.ts</span>
+                            <span class="component">ContentController</span> -- 12 endpoints for specialties + accreditations<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/content/content.service.ts</span>
+                            <span class="component">ContentService</span> -- CRUD with audit logging on every operation<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/content/entities/specialty.entity.ts</span>
+                            <span class="component">Specialty</span> -- @Entity('specialties'), extends BaseEntity<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/content/entities/accreditation.entity.ts</span>
+                            <span class="component">Accreditation</span> -- @Entity('accreditations'), extends BaseEntity<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/content/dto/create-specialty.dto.ts</span>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/content/dto/update-specialty.dto.ts</span>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/content/dto/create-accreditation.dto.ts</span>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/content/dto/update-accreditation.dto.ts</span>
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">Database Tables (Super Admin DB)</div>
+                            <div class="db-tables">
+                                <span class="db-table">specialties</span>
+                                <span class="db-table">accreditations</span>
+                                <span class="db-table">admin_audit_logs</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== STAGE 6 ==================== -->
+        <div class="stage">
+            <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                <div class="stage-number">6</div>
+                <div>
+                    <div class="stage-title">System Settings & Email Templates</div>
+                    <div class="stage-subtitle">System-wide configuration management, email template CRUD with variable substitution and test sending</div>
+                </div>
+            </div>
+            <div class="collapsible-content">
+
+                <div class="data-flow">
+                    <div class="data-flow-item">Settings Page</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">SettingsService</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">system_settings / email_templates</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">Audit Log + Email Sending</div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#9881;</div>
+                            <div class="portal-name">System Settings</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Key-value system settings with data type metadata</li>
+                            <li>Fields: key (unique), value, description, dataType, isPublic</li>
+                            <li>Upsert behavior: creates if key doesn't exist, updates if it does</li>
+                            <li>Soft delete support</li>
+                            <li>Role guard: SUPER_ADMIN/ADMIN for read, SUPER_ADMIN only for write/delete</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">API Endpoints</div>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/settings/system</span> -- Get all settings<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/settings/system/:key</span> -- Get by key<br>
+                            <span class="method">PUT</span> <span class="api-endpoint">/api/v1/admin/settings/system/:key</span> -- Update/create setting<br>
+                            <span class="method">DELETE</span> <span class="api-endpoint">/api/v1/admin/settings/system/:key</span> -- Delete setting
+                        </div>
+                    </div>
+
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#9993;</div>
+                            <div class="portal-name">Email Template Management</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Full CRUD for email templates used across all portals</li>
+                            <li>Fields: code (unique), name, subject, body (HTML), category, variables[], isActive</li>
+                            <li>Variable substitution with {{variable}} syntax</li>
+                            <li>Template preview with variable replacement</li>
+                            <li>Test email sending with [TEST] prefix in subject</li>
+                            <li>Category-based filtering for organized template management</li>
+                            <li>Inactive templates cannot be used for test emails</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">API Endpoints</div>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/settings/email-templates</span> -- List all<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/settings/email-templates/category/:category</span> -- By category<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/settings/email-templates/code/:code</span> -- By code<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/settings/email-templates/:id</span> -- By ID<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/settings/email-templates</span> -- Create template<br>
+                            <span class="method">PUT</span> <span class="api-endpoint">/api/v1/admin/settings/email-templates/:id</span> -- Update template<br>
+                            <span class="method">DELETE</span> <span class="api-endpoint">/api/v1/admin/settings/email-templates/:id</span> -- Delete template<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/settings/email-templates/:id/send-test</span> -- Send test email<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/api/v1/admin/settings/email-templates/:id/preview</span> -- Preview template
+                        </div>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Backend Implementation</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/settings/settings.controller.ts</span>
+                            <span class="component">SettingsController</span> -- @Controller('settings'), 13 endpoints<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/settings/settings.service.ts</span>
+                            <span class="component">SettingsService</span> -- CRUD + test email + preview with variable substitution<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/settings/entities/system-setting.entity.ts</span>
+                            <span class="component">SystemSetting</span> -- @Entity('system_settings')<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/settings/entities/email-template.entity.ts</span>
+                            <span class="component">EmailTemplate</span> -- @Entity('email_templates')<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/common/services/email.service.ts</span>
+                            <span class="component">EmailService</span> -- sendEmail, sendOtpEmail, sendWelcomeEmail
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">Database Tables (Super Admin DB)</div>
+                            <div class="db-tables">
+                                <span class="db-table">system_settings</span>
+                                <span class="db-table">email_templates</span>
+                                <span class="db-table">admin_audit_logs</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== STAGE 7 ==================== -->
+        <div class="stage">
+            <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                <div class="stage-number">7</div>
+                <div>
+                    <div class="stage-title">Audit Logging & Compliance</div>
+                    <div class="stage-subtitle">Comprehensive audit trail with action tracking, admin session management, and compliance monitoring</div>
+                </div>
+            </div>
+            <div class="collapsible-content">
+
+                <div class="data-flow">
+                    <div class="data-flow-item">Any Admin Action</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">AuditService.log()</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">admin_audit_logs table</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">Audit Log Viewer</div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Audit Action Types</div>
+                    <div class="status-badges">
+                        <span class="status-badge">CREATE</span>
+                        <span class="status-badge">READ</span>
+                        <span class="status-badge">UPDATE</span>
+                        <span class="status-badge">DELETE</span>
+                        <span class="status-badge">EXPORT</span>
+                        <span class="status-badge">LOGIN</span>
+                        <span class="status-badge">LOGOUT</span>
+                        <span class="status-badge">LOGIN_FAILED</span>
+                        <span class="status-badge">PASSWORD_RESET</span>
+                        <span class="status-badge">STATUS_CHANGE</span>
+                        <span class="status-badge">APPROVE</span>
+                        <span class="status-badge">REJECT</span>
+                        <span class="status-badge">VERIFY</span>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#128270;</div>
+                            <div class="portal-name">Audit Log Viewer</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Paginated audit log listing with 50 items per page</li>
+                            <li>Filter by: adminUserId, action type, resource, date range</li>
+                            <li>Recent activity feed (last 24 hours)</li>
+                            <li>Resource-specific log retrieval by resource type and ID</li>
+                            <li>Admin-specific log retrieval (SUPER_ADMIN only)</li>
+                            <li>JSON details column for contextual action data</li>
+                            <li>IP address and user agent tracking</li>
+                            <li>Status field (success/error) with errorMessage for failures</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">API Endpoints</div>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/audit/logs</span> -- Get audit logs (filtered, paginated)<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/audit/logs/recent</span> -- Last 24 hours activity<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/audit/logs/resource/:resource/:resourceId</span> -- Resource logs<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/audit/logs/admin/:adminId</span> -- Admin logs (SUPER_ADMIN only)
+                        </div>
+                    </div>
+
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#128187;</div>
+                            <div class="portal-name">Admin Session Tracking</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Session entity tracks login/logout timestamps</li>
+                            <li>Unique session token per active session</li>
+                            <li>IP address and user agent recorded</li>
+                            <li>Session expiration timestamp enforced</li>
+                            <li>isActive flag for session state management</li>
+                            <li>Foreign key to master_user with CASCADE delete</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Backend Implementation</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/audit/audit.controller.ts</span>
+                            <span class="component">AuditController</span> -- @Controller('audit'), @Roles(SUPER_ADMIN, ADMIN)<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/audit/audit.service.ts</span>
+                            <span class="component">AuditService</span> -- log(), findAll(), findByResource(), findByAdmin(), getRecentActivity(), exportLogs()<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/audit/entities/audit-log.entity.ts</span>
+                            <span class="component">AuditLog</span> -- @Entity('admin_audit_logs'), 4 indexes for fast queries<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/audit/entities/admin-session.entity.ts</span>
+                            <span class="component">AdminSession</span> -- @Entity('admin_sessions'), unique sessionToken<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/audit/dto/audit-query.dto.ts</span>
+                            <span class="component">AuditQueryDto</span> -- page, limit, adminUserId, action, resource, startDate, endDate
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">Database Tables (Super Admin DB)</div>
+                            <div class="db-tables">
+                                <span class="db-table">admin_audit_logs</span>
+                                <span class="db-table">admin_sessions</span>
+                                <span class="db-table">master_user</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== STAGE 8 ==================== -->
+        <div class="stage">
+            <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                <div class="stage-number">8</div>
+                <div>
+                    <div class="stage-title">Analytics & Reporting</div>
+                    <div class="stage-subtitle">Cross-portal analytics with user growth, treatment analytics, provider performance, and revenue reporting</div>
+                </div>
+            </div>
+            <div class="collapsible-content">
+
+                <div class="data-flow">
+                    <div class="data-flow-item">Analytics Page</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">AnalyticsController</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">AnalyticsService</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">Patient Portal DB (raw SQL aggregations)</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">Charts & Reports</div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#128200;</div>
+                            <div class="portal-name">User Growth Analytics</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Last 12 months patient registration growth (monthly breakdown)</li>
+                            <li>Last 12 months provider registration growth (monthly breakdown)</li>
+                            <li>Patient distribution by country (top 10)</li>
+                            <li>SQL GROUP BY DATE_FORMAT(createdAt, '%Y-%m') for monthly trends</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">API Endpoints</div>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/analytics/users/growth</span> -- User growth stats
+                        </div>
+                    </div>
+
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#129658;</div>
+                            <div class="portal-name">Treatment & Revenue Analytics</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Treatments by specialty (top 10 with total value)</li>
+                            <li>Treatments by country (top 10)</li>
+                            <li>Monthly treatment trend (count, completed, cancelled, value)</li>
+                            <li>Average treatment completion time in days</li>
+                            <li>Monthly revenue trend (revenue, treatmentCount, avgValue)</li>
+                            <li>Revenue by specialty and by country breakdowns</li>
+                            <li>Total revenue, average treatment value, completed treatments count</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">API Endpoints</div>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/analytics/treatments</span> -- Treatment analytics<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/analytics/revenue</span> -- Revenue analytics (SUPER_ADMIN/ADMIN)
+                        </div>
+                    </div>
+
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#127942;</div>
+                            <div class="portal-name">Provider Performance & Admin Activity</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Top 10 providers by completed treatments with revenue</li>
+                            <li>Provider distribution by type</li>
+                            <li>Average provider rating and high-rated provider count</li>
+                            <li>Admin activity statistics: total admins, active admins</li>
+                            <li>Most active admins by audit log count</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">API Endpoints</div>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/analytics/providers/performance</span> -- Provider performance<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/api/v1/admin/analytics/admin-activity</span> -- Admin activity (SUPER_ADMIN only)
+                        </div>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Backend Implementation</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/analytics/analytics.controller.ts</span>
+                            <span class="component">AnalyticsController</span> -- @Controller('analytics'), 6 endpoints<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/analytics/analytics.service.ts</span>
+                            <span class="component">AnalyticsService</span> -- @InjectDataSource('patientPortal') + @InjectRepository(AdminUser)<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/analytics/analytics.module.ts</span>
+                            <span class="component">AnalyticsModule</span>
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">Database Tables (Dual Database Access)</div>
+                            <div class="db-tables">
+                                <span class="db-table">patients (Patient Portal DB)</span>
+                                <span class="db-table">providers (Patient Portal DB)</span>
+                                <span class="db-table">treatment_plans (Patient Portal DB)</span>
+                                <span class="db-table">master_user (Super Admin DB)</span>
+                                <span class="db-table">admin_audit_logs (Super Admin DB)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== STAGE 9 ==================== -->
+        <div class="stage">
+            <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                <div class="stage-number">9</div>
+                <div>
+                    <div class="stage-title">Multi-Portal Access Management</div>
+                    <div class="stage-subtitle">Unified master_user entity with portal access flags, JSON details fields, and dual database architecture</div>
+                </div>
+            </div>
+            <div class="collapsible-content">
+
+                <div class="data-flow">
+                    <div class="data-flow-item">AdminUser Entity (master_user table)</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">Portal Type Flags</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">JSON Details (patient/doctor/hospital)</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">Cross-Portal Identity</div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#128100;</div>
+                            <div class="portal-name">AdminUser Entity (master_user)</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Single master_user table serves as unified identity across all portals</li>
+                            <li>types: JSON column -- array of PortalType values (patient, doctor, hospital, etc.)</li>
+                            <li>Portal access boolean flags: hasPatientAccess, hasDoctorAccess, hasHospitalAccess</li>
+                            <li>addressDetails: JSON column for shared address across portals</li>
+                            <li>patientDetails: JSON with passport, emergencyContact, medicalProfile, preferences</li>
+                            <li>doctorDetails: JSON with credentials, specialization, education, practice info</li>
+                            <li>hospitalDetails: JSON with hospital info, infrastructure, staff, services, specialties</li>
+                            <li>Shared personal fields: dateOfBirth, gender, nationality</li>
+                            <li>Notification preferences: email, SMS, push per user</li>
+                            <li>Security: loginAttempts counter, lockedUntil timestamp, 2FA secret</li>
+                            <li>Computed properties: fullName, isLocked</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Entity Details</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/auth/entities/admin-user.entity.ts</span>
+                            <span class="component">AdminUser</span> -- @Entity('master_user'), extends BaseEntity<br><br>
+                            Key columns:<br>
+                            <span class="ws-event">types</span> -- JSON: ['patient', 'doctor', 'hospital', ...]<br>
+                            <span class="ws-event">role</span> -- ENUM: super_admin | admin | support | viewer<br>
+                            <span class="ws-event">status</span> -- ENUM: active | inactive | suspended<br>
+                            <span class="ws-event">hasPatientAccess</span> -- BOOLEAN flag<br>
+                            <span class="ws-event">hasDoctorAccess</span> -- BOOLEAN flag<br>
+                            <span class="ws-event">hasHospitalAccess</span> -- BOOLEAN flag<br>
+                            <span class="ws-event">patientDetails</span> -- JSON (passport, emergency contact, medical profile)<br>
+                            <span class="ws-event">doctorDetails</span> -- JSON (credentials, specialization, education, practice)<br>
+                            <span class="ws-event">hospitalDetails</span> -- JSON (hospital info, infrastructure, staff, services)<br>
+                            <span class="ws-event">addressDetails</span> -- JSON (address, city, state, country, pincode)
+                        </div>
+                    </div>
+
+                    <div class="portal-card blockchain">
+                        <div class="portal-card-header">
+                            <div class="portal-icon blockchain">&#128268;</div>
+                            <div class="portal-name">Dual Database Architecture</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Primary: Super Admin DB (carebrew_super_admin) -- all admin entities</li>
+                            <li>Secondary: Patient Portal DB -- read/write for cross-portal data</li>
+                            <li>TypeORM named connection: 'patientPortal' for secondary DB</li>
+                            <li>patientPortalDbConfig: synchronize=false (never auto-sync patient DB)</li>
+                            <li>Raw SQL queries for Patient Portal DB (no entities mapped)</li>
+                            <li>ORM entities only for Super Admin DB tables</li>
+                            <li>Rate limiting via ThrottlerModule (configurable TTL and max requests)</li>
+                            <li>MySQL with utf8mb4 charset and timezone: 'Z' (UTC)</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Database Configuration</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/config/typeorm.config.ts</span>
+                            <span class="component">typeOrmConfig</span> -- Super Admin DB with 8 entities<br>
+                            <span class="component">patientPortalDbConfig</span> -- Patient Portal DB (read-only, no entities)<br>
+                            <span class="component">AppDataSource</span> -- CLI migrations DataSource<br><br>
+                            Super Admin DB entities:<br>
+                            <span class="ws-event">AdminUser</span>, <span class="ws-event">AuditLog</span>, <span class="ws-event">AdminSession</span>,
+                            <span class="ws-event">Specialty</span>, <span class="ws-event">Accreditation</span>,
+                            <span class="ws-event">SystemSetting</span>, <span class="ws-event">EmailTemplate</span>,
+                            <span class="ws-event">RolePermission</span>
+                        </div>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Server Bootstrap</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/main.ts</span>
+                            <span class="component">bootstrap()</span> -- NestJS app with CORS, Helmet, Swagger<br>
+                            <span class="ws-event">API prefix</span>: api/v1/admin<br>
+                            <span class="ws-event">Swagger docs</span>: /api/docs<br>
+                            <span class="ws-event">Port</span>: 3001<br>
+                            <span class="ws-event">ValidationPipe</span>: whitelist, forbidNonWhitelisted, transform
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">All Database Tables</div>
+                            <div class="db-tables">
+                                <span class="db-table">master_user (Super Admin DB)</span>
+                                <span class="db-table">admin_audit_logs (Super Admin DB)</span>
+                                <span class="db-table">admin_sessions (Super Admin DB)</span>
+                                <span class="db-table">specialties (Super Admin DB)</span>
+                                <span class="db-table">accreditations (Super Admin DB)</span>
+                                <span class="db-table">system_settings (Super Admin DB)</span>
+                                <span class="db-table">email_templates (Super Admin DB)</span>
+                                <span class="db-table">admin_role_permissions (Super Admin DB)</span>
+                                <span class="db-table">patients (Patient Portal DB)</span>
+                                <span class="db-table">providers (Patient Portal DB)</span>
+                                <span class="db-table">treatment_plans (Patient Portal DB)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== STAGE 10 ==================== -->
+        <div class="stage">
+            <div class="stage-header collapsible-header" onclick="toggleSection(this)">
+                <div class="stage-number">10</div>
+                <div>
+                    <div class="stage-title">User & Role Management</div>
+                    <div class="stage-subtitle">Admin user management, role assignment with RBAC, permission-based resource access control</div>
+                </div>
+            </div>
+            <div class="collapsible-content">
+
+                <div class="data-flow">
+                    <div class="data-flow-item">Admin Request</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">JwtAuthGuard (verify token)</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">RolesGuard (check @Roles decorator)</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">Controller Handler</div>
+                    <div class="data-flow-arrow">&#8594;</div>
+                    <div class="data-flow-item">Response</div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Role-Based Access Control (RBAC) Matrix</div>
+                    <div class="status-badges">
+                        <span class="status-badge">SUPER_ADMIN: Full Access</span>
+                        <span class="status-badge">ADMIN: CRUD + Approvals</span>
+                        <span class="status-badge">SUPPORT: Read + Password Reset</span>
+                        <span class="status-badge">VIEWER: Read Only</span>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#128101;</div>
+                            <div class="portal-name">Role Permission Entity</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>admin_role_permissions table with unique (role, resource) constraint</li>
+                            <li>JSON permissions column: { create, read, update, delete, export }</li>
+                            <li>@Roles decorator sets required roles per endpoint</li>
+                            <li>RolesGuard checks user.role against required roles</li>
+                            <li>JwtAuthGuard applied globally as APP_GUARD</li>
+                            <li>@Public() decorator to skip auth for login/register endpoints</li>
+                            <li>@CurrentAdmin() decorator extracts admin ID from JWT payload</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/roles/entities/role-permission.entity.ts</span>
+                            <span class="component">RolePermission</span> -- @Entity('admin_role_permissions'), unique index on [role, resource]<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/common/guards/roles.guard.ts</span>
+                            <span class="component">RolesGuard</span> -- Reflector-based role check from @Roles metadata<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/common/guards/jwt-auth.guard.ts</span>
+                            <span class="component">JwtAuthGuard</span> -- Global guard, skips @Public() routes<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/common/decorators/roles.decorator.ts</span>
+                            <span class="component">@Roles()</span> -- SetMetadata decorator for role requirements<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/common/decorators/public.decorator.ts</span>
+                            <span class="component">@Public()</span> -- Marks route as publicly accessible<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/common/decorators/current-admin.decorator.ts</span>
+                            <span class="component">@CurrentAdmin()</span> -- Extracts admin from request user
+                        </div>
+                    </div>
+
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#128187;</div>
+                            <div class="portal-name">Admin Registration with Portal Roles</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Register page has 4 admin role options with descriptions</li>
+                            <li>Super Admin: Full system access and control</li>
+                            <li>System Admin: System configuration and monitoring</li>
+                            <li>User Admin: User management across portals</li>
+                            <li>Portal Admin: Manage specific portal settings</li>
+                            <li>2-step registration: Personal Info then Security (password)</li>
+                            <li>Password requirements: 8+ chars, uppercase, lowercase, number, special char</li>
+                            <li>Registration can also onboard hospitals and doctors via dedicated endpoints</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/client/src/pages/auth/Register.tsx</span>
+                            <span class="component">Register</span> -- 2-step form with role selection grid<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/auth/dto/register-admin.dto.ts</span>
+                            <span class="component">RegisterAdminDto</span><br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/auth/dto/register-hospital.dto.ts</span>
+                            <span class="component">RegisterHospitalDto</span> -- Hospital details, infrastructure, services, specialties<br>
+                            <span class="file-path">SUPER-ADMIN-PORTAL/server/src/modules/auth/dto/register-doctor.dto.ts</span>
+                            <span class="component">RegisterDoctorDto</span> -- Credentials, specialization, education, practice details
+                        </div>
+                        <div class="db-section">
+                            <div class="db-section-title">Database Tables</div>
+                            <div class="db-tables">
+                                <span class="db-table">master_user</span>
+                                <span class="db-table">admin_role_permissions</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Architecture Overview -->
+    <div class="architecture">
+        <h2>Architecture Overview</h2>
+        <div class="arch-layers">
+            <div class="arch-layer">
+                <div class="arch-layer-title">Frontend Layer (React + TypeScript + Vite)</div>
+                <div class="arch-items">
+                    <div class="arch-item">Login.tsx -- Password + OTP login</div>
+                    <div class="arch-item">Register.tsx -- 2-step admin registration</div>
+                    <div class="arch-item">Dashboard.tsx -- KPI cards + activity feed</div>
+                    <div class="arch-item">PatientsList.tsx -- Search/filter/paginate</div>
+                    <div class="arch-item">ProviderApproval.tsx -- Approve/reject cards</div>
+                    <div class="arch-item">AdminAuthContext.tsx -- Auth state provider</div>
+                    <div class="arch-item">ProtectedRoute.tsx -- Role-based route guard</div>
+                    <div class="arch-item">AppLayout.tsx -- Sidebar navigation</div>
+                    <div class="arch-item">api-client.ts -- Axios with JWT interceptors</div>
+                    <div class="arch-item">auth.service.ts -- Auth API calls</div>
+                    <div class="arch-item">patients.service.ts -- Patient API calls</div>
+                    <div class="arch-item">providers.service.ts -- Provider API calls</div>
+                    <div class="arch-item">TanStack React Query -- Data fetching</div>
+                    <div class="arch-item">Sonner -- Toast notifications</div>
+                    <div class="arch-item">Tailwind CSS -- Styling</div>
+                    <div class="arch-item">Lucide React -- Icons</div>
+                </div>
+            </div>
+
+            <div class="arch-layer">
+                <div class="arch-layer-title">API Layer (NestJS -- Port 3001, Prefix: /api/v1/admin)</div>
+                <div class="arch-items">
+                    <div class="arch-item">AuthController -- 13 endpoints</div>
+                    <div class="arch-item">PatientsController -- 8 endpoints</div>
+                    <div class="arch-item">ProvidersController -- 11 endpoints</div>
+                    <div class="arch-item">ContentController -- 12 endpoints</div>
+                    <div class="arch-item">SettingsController -- 13 endpoints</div>
+                    <div class="arch-item">AuditController -- 4 endpoints</div>
+                    <div class="arch-item">AnalyticsController -- 6 endpoints</div>
+                    <div class="arch-item">JwtAuthGuard -- Global auth</div>
+                    <div class="arch-item">RolesGuard -- RBAC</div>
+                    <div class="arch-item">ThrottlerGuard -- Rate limiting</div>
+                    <div class="arch-item">AllExceptionsFilter -- Error handling</div>
+                    <div class="arch-item">LoggingInterceptor -- Request logging</div>
+                    <div class="arch-item">TransformInterceptor -- Response transform</div>
+                    <div class="arch-item">Swagger/OpenAPI -- /api/docs</div>
+                    <div class="arch-item">Helmet -- Security headers</div>
+                    <div class="arch-item">CORS -- Cross-origin support</div>
+                </div>
+            </div>
+
+            <div class="arch-layer">
+                <div class="arch-layer-title">Backend Modules (NestJS Modular Architecture)</div>
+                <div class="arch-items">
+                    <div class="arch-item">AuthModule -- Login, register, 2FA, OTP, JWT</div>
+                    <div class="arch-item">AuditModule -- Logging, sessions, compliance</div>
+                    <div class="arch-item">ContentModule -- Specialties, accreditations</div>
+                    <div class="arch-item">SettingsModule -- System settings, email templates</div>
+                    <div class="arch-item">PatientsModule -- Cross-portal patient management</div>
+                    <div class="arch-item">ProvidersModule -- Approval, verification, performance</div>
+                    <div class="arch-item">AnalyticsModule -- Dashboard, growth, revenue stats</div>
+                    <div class="arch-item">TreatmentsModule -- Treatment oversight</div>
+                    <div class="arch-item">EmailModule -- Email sending service</div>
+                </div>
+            </div>
+
+            <div class="arch-layer">
+                <div class="arch-layer-title">Database Layer (Dual MySQL Connection via TypeORM)</div>
+                <div class="arch-items">
+                    <div class="arch-item">carebrew_super_admin -- Primary DB (8 entities, synchronize=true)</div>
+                    <div class="arch-item">Patient Portal DB -- Secondary DB (raw SQL, synchronize=false)</div>
+                    <div class="arch-item">master_user -- Unified identity table</div>
+                    <div class="arch-item">admin_audit_logs -- Action tracking (4 indexes)</div>
+                    <div class="arch-item">admin_sessions -- Session management</div>
+                    <div class="arch-item">specialties -- Medical specialties</div>
+                    <div class="arch-item">accreditations -- Provider accreditations</div>
+                    <div class="arch-item">system_settings -- Key-value config</div>
+                    <div class="arch-item">email_templates -- Email templates with variables</div>
+                    <div class="arch-item">admin_role_permissions -- RBAC permissions</div>
+                    <div class="arch-item">MySQL -- utf8mb4, timezone UTC</div>
+                    <div class="arch-item">UUID primary keys -- PrimaryGeneratedColumn('uuid')</div>
+                    <div class="arch-item">Soft deletes -- DeleteDateColumn</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Statistics -->
+    <div class="summary">
+        <h2>Super Admin Portal -- Summary Statistics</h2>
+        <div class="summary-grid">
+            <div class="summary-item">
+                <div class="summary-number">10</div>
+                <div class="summary-label">Journey Stages</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-number">67+</div>
+                <div class="summary-label">API Endpoints</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-number">8</div>
+                <div class="summary-label">Database Entities</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-number">11</div>
+                <div class="summary-label">Database Tables</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-number">9</div>
+                <div class="summary-label">Backend Modules</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-number">6</div>
+                <div class="summary-label">Portals Managed</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-number">4</div>
+                <div class="summary-label">Admin Roles</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-number">13</div>
+                <div class="summary-label">Audit Action Types</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-number">3</div>
+                <div class="summary-label">Auth Methods</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-number">2</div>
+                <div class="summary-label">Database Connections</div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function toggleSection(header) {
+        const content = header.nextElementSibling;
+        header.classList.toggle('collapsed');
+        content.classList.toggle('hidden');
+    }
+</script>
+
+</body>
+</html>

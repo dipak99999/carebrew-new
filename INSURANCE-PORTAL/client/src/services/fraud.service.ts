@@ -28,22 +28,22 @@ export const fraudService = {
       });
     }
 
-    return apiClient.get(`/fraud/alerts?${params.toString()}`);
+    return apiClient.get(`/fraud-detection/alerts?${params.toString()}`);
   },
 
   // Get fraud alert by ID
   async getAlertById(id: string): Promise<ApiResponse<FraudAlert>> {
-    return apiClient.get(`/fraud/alerts/${id}`);
+    return apiClient.get(`/fraud-detection/alerts/${id}`);
   },
 
   // Get risk score for a claim
   async getRiskScore(claimId: string): Promise<ApiResponse<{ claimId: string; riskScore: number; factors: any[] }>> {
-    return apiClient.get(`/fraud/risk-score/${claimId}`);
+    return apiClient.get(`/fraud-detection/risk-score/${claimId}`);
   },
 
   // Scan claim for fraud
   async scanClaim(claimId: string): Promise<ApiResponse<{ alerts: FraudAlert[]; riskScore: number }>> {
-    return apiClient.post(`/fraud/scan/${claimId}`);
+    return apiClient.post(`/fraud-detection/scan/${claimId}`);
   },
 
   // Investigate alert
@@ -62,7 +62,7 @@ export const fraudService = {
 
   // Get fraud patterns
   async getPatterns(): Promise<ApiResponse<FraudPattern[]>> {
-    return apiClient.get('/fraud/patterns');
+    return apiClient.get('/fraud-detection/patterns');
   },
 
   // Get fraud statistics
@@ -79,6 +79,6 @@ export const fraudService = {
     if (startDate) params.append('startDate', startDate);
     if (endDate) params.append('endDate', endDate);
 
-    return apiClient.get(`/fraud/statistics?${params.toString()}`);
+    return apiClient.get(`/fraud-detection/statistics?${params.toString()}`);
   },
 };

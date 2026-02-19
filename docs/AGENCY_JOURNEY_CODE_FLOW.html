@@ -1,0 +1,2212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediBridge - Agency Journey End-to-End Code Flow</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --patient: #10b981;
+            --doctor: #8b5cf6;
+            --hospital: #f59e0b;
+            --agency: #ec4899;
+            --insurance: #06b6d4;
+            --superadmin: #ef4444;
+            --blockchain: #6366f1;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            padding: 3rem 0;
+            background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-dark) 100%);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--agency) 0%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* Portal Legend */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+            padding: 1.5rem;
+            background: var(--bg-card);
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            font-size: 0.875rem;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.patient { background: var(--patient); }
+        .legend-dot.doctor { background: var(--doctor); }
+        .legend-dot.hospital { background: var(--hospital); }
+        .legend-dot.agency { background: var(--agency); }
+        .legend-dot.insurance { background: var(--insurance); }
+        .legend-dot.superadmin { background: var(--superadmin); }
+        .legend-dot.blockchain { background: var(--blockchain); }
+
+        /* Journey Section */
+        .journey-section {
+            position: relative;
+            margin-bottom: 3rem;
+        }
+
+        /* Stage Card */
+        .stage {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        .stage::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            bottom: -2rem;
+            width: 4px;
+            height: 2rem;
+            background: linear-gradient(to bottom, var(--agency), transparent);
+        }
+
+        .stage:last-child::before {
+            display: none;
+        }
+
+        .stage-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stage-number {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--agency) 0%, var(--primary-dark) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .stage-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .stage-subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Portal Interaction */
+        .portal-interactions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .portal-card {
+            background: var(--bg-dark);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border-left: 4px solid;
+        }
+
+        .portal-card.patient { border-left-color: var(--patient); }
+        .portal-card.doctor { border-left-color: var(--doctor); }
+        .portal-card.hospital { border-left-color: var(--hospital); }
+        .portal-card.agency { border-left-color: var(--agency); }
+        .portal-card.insurance { border-left-color: var(--insurance); }
+        .portal-card.superadmin { border-left-color: var(--superadmin); }
+        .portal-card.blockchain { border-left-color: var(--blockchain); }
+
+        .portal-card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .portal-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .portal-icon.patient { background: rgba(16, 185, 129, 0.2); }
+        .portal-icon.doctor { background: rgba(139, 92, 246, 0.2); }
+        .portal-icon.hospital { background: rgba(245, 158, 11, 0.2); }
+        .portal-icon.agency { background: rgba(236, 72, 153, 0.2); }
+        .portal-icon.insurance { background: rgba(6, 182, 212, 0.2); }
+        .portal-icon.superadmin { background: rgba(239, 68, 68, 0.2); }
+        .portal-icon.blockchain { background: rgba(99, 102, 241, 0.2); }
+
+        .portal-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .actions-list {
+            list-style: none;
+            margin-bottom: 1rem;
+        }
+
+        .actions-list li {
+            padding: 0.5rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .actions-list li::before {
+            content: '>';
+            position: absolute;
+            left: 0;
+            color: var(--agency);
+            font-weight: bold;
+        }
+
+        /* Code Reference */
+        .code-ref {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            border: 1px solid #30363d;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.8rem;
+            overflow-x: auto;
+        }
+
+        .code-ref-title {
+            color: var(--agency);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .code-ref-title::before {
+            content: '</>';
+            font-family: monospace;
+        }
+
+        .file-path {
+            color: #58a6ff;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .api-endpoint {
+            color: #7ee787;
+        }
+
+        .method {
+            color: #ff7b72;
+            font-weight: bold;
+        }
+
+        .component {
+            color: #d2a8ff;
+        }
+
+        .ws-event {
+            color: #ffa657;
+        }
+
+        /* Data Flow Arrow */
+        .data-flow {
+            background: linear-gradient(90deg, var(--bg-dark) 0%, var(--bg-card) 50%, var(--bg-dark) 100%);
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .data-flow-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .data-flow-arrow {
+            color: var(--agency);
+            font-size: 1.25rem;
+        }
+
+        /* Database Section */
+        .db-section {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px dashed var(--blockchain);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .db-section-title {
+            color: var(--blockchain);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .db-tables {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .db-table {
+            background: var(--bg-dark);
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-family: monospace;
+            color: var(--blockchain);
+        }
+
+        /* Flow Diagram */
+        .flow-diagram {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 2rem 0;
+            border: 1px solid var(--border);
+        }
+
+        .flow-diagram h3 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            color: var(--agency);
+        }
+
+        .flow-steps {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .flow-step {
+            background: var(--bg-dark);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 120px;
+            border: 2px solid;
+        }
+
+        .flow-step.patient { border-color: var(--patient); }
+        .flow-step.doctor { border-color: var(--doctor); }
+        .flow-step.hospital { border-color: var(--hospital); }
+        .flow-step.agency { border-color: var(--agency); }
+        .flow-step.insurance { border-color: var(--insurance); }
+        .flow-step.blockchain { border-color: var(--blockchain); }
+        .flow-step.superadmin { border-color: var(--superadmin); }
+
+        .flow-arrow {
+            font-size: 1.5rem;
+            color: var(--agency);
+        }
+
+        /* Status Flow */
+        .status-flow {
+            background: var(--bg-dark);
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin: 1rem 0;
+            border: 1px solid var(--border);
+        }
+
+        .status-flow-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--agency);
+            margin-bottom: 0.75rem;
+        }
+
+        .status-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(236, 72, 153, 0.15);
+            color: var(--agency);
+            border: 1px solid rgba(236, 72, 153, 0.3);
+        }
+
+        .status-arrow {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* Summary Section */
+        .summary {
+            background: linear-gradient(135deg, var(--bg-card) 0%, rgba(236, 72, 153, 0.1) 100%);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-top: 3rem;
+            border: 1px solid var(--agency);
+        }
+
+        .summary h2 {
+            color: var(--agency);
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .summary-item {
+            background: var(--bg-dark);
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .summary-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--agency);
+        }
+
+        .summary-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Architecture Diagram */
+        .architecture {
+            margin: 3rem 0;
+        }
+
+        .architecture h2 {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .arch-layers {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .arch-layer {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .arch-layer-title {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--agency);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .arch-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .arch-item {
+            background: var(--bg-dark);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            border: 1px solid var(--border);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            header h1 {
+                font-size: 1.75rem;
+            }
+
+            .portal-interactions {
+                grid-template-columns: 1fr;
+            }
+
+            .legend {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                background: white;
+                color: black;
+            }
+
+            .stage, .portal-card, .code-ref {
+                break-inside: avoid;
+            }
+        }
+
+        /* Collapsible sections */
+        .collapsible-header {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .collapsible-header::after {
+            content: '[ - ]';
+            font-family: monospace;
+            color: var(--text-muted);
+        }
+
+        .collapsible-header.collapsed::after {
+            content: '[ + ]';
+        }
+
+        .collapsible-content.hidden {
+            display: none;
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+        }
+
+        .tooltip:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-dark);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            border: 1px solid var(--border);
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>MediBridge Agency Journey</h1>
+            <p>End-to-End Code Flow Documentation &mdash; Agency Portal Across All Interactions</p>
+        </div>
+    </header>
+
+    <div class="container">
+
+        <!-- Legend -->
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-dot patient"></div>
+                Patient Portal
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot doctor"></div>
+                Doctor Portal
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot hospital"></div>
+                Hospital Portal
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot agency"></div>
+                Agency Portal (Current)
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot insurance"></div>
+                Insurance Portal
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot superadmin"></div>
+                Super Admin
+            </div>
+            <div class="legend-item">
+                <div class="legend-dot blockchain"></div>
+                Blockchain / Database
+            </div>
+        </div>
+
+        <!-- Flow Diagram -->
+        <div class="flow-diagram">
+            <h3>Agency Portal &mdash; Complete Workflow Overview</h3>
+            <div class="flow-steps">
+                <div class="flow-step agency">Register<br><small>Agency</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step agency">Setup Team<br><small>Roles</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step patient">Add Patient<br><small>Inquiry</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step hospital">Match Hospital<br><small>Network</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step agency">Treatment<br><small>Request</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step hospital">Proposals<br><small>Review</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step agency">Schedule<br><small>Treatment</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step agency">Travel<br><small>Arrange</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step agency">Billing<br><small>Invoice</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step agency">Commission<br><small>Track</small></div>
+                <div class="flow-arrow">&rarr;</div>
+                <div class="flow-step blockchain">Analytics<br><small>Report</small></div>
+            </div>
+        </div>
+
+        <!-- Journey Stages -->
+        <div class="journey-section">
+
+            <!-- ==================== STAGE 1: Registration & Team Setup ==================== -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">1</div>
+                    <div>
+                        <div class="stage-title">Registration &amp; Team Setup</div>
+                        <div class="stage-subtitle">Agency registration, owner account creation, and team member management with role-based access</div>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Team Member Roles</div>
+                    <div class="status-badges">
+                        <span class="status-badge">OWNER</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">OPERATIONS_MANAGER</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">PATIENT_COORDINATOR</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">TRAVEL_COORDINATOR</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">FINANCE</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">VIEWER</span>
+                    </div>
+                </div>
+
+                <div class="data-flow">
+                    <div class="data-flow-item">Agency Owner</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">Register (2-step form)</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">JWT Auth</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">Dashboard</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">Invite Team Members</div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#9992;</div>
+                            <div class="portal-name">Agency Portal &mdash; Auth &amp; Registration</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>2-step registration: Agency Details &rarr; Security (password)</li>
+                            <li>Fields: agencyName, agencyEmail, ownerFirstName, ownerLastName, ownerEmail, password</li>
+                            <li>Login with email/password or OTP-based passwordless login</li>
+                            <li>2FA support (enable/verify/disable)</li>
+                            <li>Token refresh with JWT access + refresh tokens</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/auth/Register.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/auth/Login.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/hooks/useAuth.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/api/auth.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/contexts/AuthContext.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/auth/auth.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/auth/auth.service.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/auth/strategies/jwt.strategy.ts</span>
+                            <br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/register</span> &mdash; Register new agency with owner<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/login</span> &mdash; Login with email/password<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/login/otp/send</span> &mdash; Send OTP for passwordless login<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/login/otp/verify</span> &mdash; Verify OTP and login<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/refresh-token</span> &mdash; Refresh access token<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/logout</span> &mdash; Logout<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/auth/me</span> &mdash; Get current user profile<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/2fa/enable</span> &mdash; Enable 2FA<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/2fa/verify</span> &mdash; Verify 2FA token<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/auth/2fa/disable</span> &mdash; Disable 2FA
+                        </div>
+                    </div>
+
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#128101;</div>
+                            <div class="portal-name">Agency Portal &mdash; Team Management</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Create team members with roles: OWNER, OPERATIONS_MANAGER, PATIENT_COORDINATOR, TRAVEL_COORDINATOR, FINANCE, VIEWER</li>
+                            <li>Update member details, phone, department, position, hire date</li>
+                            <li>Toggle member status (active/inactive/suspended)</li>
+                            <li>Manage permissions per role with granular access control</li>
+                            <li>Language preference, timezone, notification settings per member</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/settings/Team.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/api/settings.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/hooks/useSettings.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/team-members/team-members.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/team-members/team-members.service.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/team-members/entities/team-member.entity.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/common/enums/roles.enum.ts</span>
+                            <br>
+                            <span class="method">GET</span> <span class="api-endpoint">/settings/team</span> &mdash; List all team members<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/settings/team/:id</span> &mdash; Get team member details<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/settings/team</span> &mdash; Create team member<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/settings/team/:id</span> &mdash; Update team member<br>
+                            <span class="method">DELETE</span> <span class="api-endpoint">/settings/team/:id</span> &mdash; Remove team member<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/settings/team/:id/toggle-status</span> &mdash; Toggle active/inactive
+                        </div>
+                    </div>
+
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#128737;</div>
+                            <div class="portal-name">Super Admin &mdash; Agency Verification</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Verify agency registration and license</li>
+                            <li>Approve/reject agency accounts</li>
+                            <li>Manage subscription plans (BASIC, PROFESSIONAL, ENTERPRISE)</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="db-section">
+                    <div class="db-section-title">&#128451; Database Tables</div>
+                    <div class="db-tables">
+                        <span class="db-table">agencies</span>
+                        <span class="db-table">team_members</span>
+                        <span class="db-table">audit_logs</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 2: Dashboard ==================== -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">2</div>
+                    <div>
+                        <div class="stage-title">Dashboard &amp; Overview</div>
+                        <div class="stage-subtitle">Agency KPIs, patient pipeline, alerts, quick actions, and team activity feed</div>
+                    </div>
+                </div>
+
+                <div class="data-flow">
+                    <div class="data-flow-item">Dashboard Load</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">useDashboardStats()</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">GET /analytics/dashboard</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">Stats + Pipeline + Alerts</div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#128202;</div>
+                            <div class="portal-name">Agency Portal &mdash; Dashboard KPIs</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Active Patients count with month-over-month trend</li>
+                            <li>Pending Bookings count</li>
+                            <li>Monthly Revenue with percentage change</li>
+                            <li>Partner Hospitals count with growth metrics</li>
+                            <li>Patient Pipeline: Inquiry &rarr; Documentation &rarr; Hospital Selection &rarr; Treatment Scheduled &rarr; In Treatment &rarr; Post-Care</li>
+                            <li>Recent Alerts: urgent (visa expiry, flight changes), requests (documents), responses (hospital approvals)</li>
+                            <li>Quick Actions: Add Patient, Send Inquiry, View Calendar, Generate Report</li>
+                            <li>Today's Overview: Unread Messages, Appointments, Pending Documents, Urgent Tasks</li>
+                            <li>Recent Activity feed with timeline: Patient Added, Proposal Sent, Document Uploaded, Payment Received, Travel Booked, Treatment Completed</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/dashboard/Dashboard.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/hooks/useAnalytics.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/api/analytics.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/analytics/analytics.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/analytics/analytics.service.ts</span>
+                            <br>
+                            <span class="method">GET</span> <span class="api-endpoint">/analytics/dashboard</span> &mdash; Dashboard stats, pipeline, alerts, activity
+                        </div>
+                    </div>
+                </div>
+
+                <div class="db-section">
+                    <div class="db-section-title">&#128451; Database Tables</div>
+                    <div class="db-tables">
+                        <span class="db-table">patients</span>
+                        <span class="db-table">scheduled_treatments</span>
+                        <span class="db-table">invoices</span>
+                        <span class="db-table">agency_hospital_partnerships</span>
+                        <span class="db-table">notifications</span>
+                        <span class="db-table">audit_logs</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 3: Patient Management ==================== -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">3</div>
+                    <div>
+                        <div class="stage-title">Patient Management &amp; Journey Tracking</div>
+                        <div class="stage-subtitle">12-stage patient journey from inquiry through case closure, coordinator assignment, and document management</div>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Patient Journey Stages (12 Stages)</div>
+                    <div class="status-badges">
+                        <span class="status-badge">INQUIRY</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">REQUIREMENTS_GATHERING</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">HOSPITAL_MATCHING</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">PROPOSAL_REVIEW</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">BOOKING_CONFIRMED</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">TRAVEL_ARRANGEMENTS</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">PRE_ARRIVAL</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">IN_COUNTRY</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">POST_TREATMENT</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">RETURN_TRAVEL</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">FOLLOW_UP</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">CASE_CLOSED</span>
+                    </div>
+                </div>
+
+                <div class="data-flow">
+                    <div class="data-flow-item">Add Patient</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">4-tab Form (Personal, Medical, Travel, Emergency)</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">Assign Coordinator</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">Track Journey</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">Update Stage</div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#128100;</div>
+                            <div class="portal-name">Agency Portal &mdash; Patient CRUD</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Add Patient: personal info (name, email, phone, nationality, passport), medical info (blood type, allergies, chronic conditions, medications, surgeries, chief complaint), travel preferences (destinations, budget, dates, accommodation type, companion count), emergency contact</li>
+                            <li>All Patients list with filtering by journey status, search, pagination</li>
+                            <li>Patient detail view with journey timeline visualization</li>
+                            <li>Assign patient coordinator (OWNER/OPERATIONS_MANAGER only)</li>
+                            <li>Assign travel coordinator separately</li>
+                            <li>Update journey status with audit trail (journey_stage_changed_at)</li>
+                            <li>Patient source tracking: website, referral, social_media, email, phone</li>
+                            <li>Tags and internal notes for categorization</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/patients/AllPatients.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/patients/AddPatient.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/patients/PatientJourney.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/patients/AssignCoordinator.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/patients/Documents.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/hooks/usePatients.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/api/patients.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/patients/patients.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/patients/patients.service.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/patients/entities/patient.entity.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/patients/entities/patient-journey-history.entity.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/common/enums/journey-status.enum.ts</span>
+                            <br>
+                            <span class="method">POST</span> <span class="api-endpoint">/patients</span> &mdash; Create new patient (OWNER, OPS_MANAGER, PATIENT_COORDINATOR)<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/patients</span> &mdash; List all patients with filters<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/patients/stats</span> &mdash; Get patient statistics<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/patients/:id</span> &mdash; Get patient details<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/patients/:id</span> &mdash; Update patient<br>
+                            <span class="method">DELETE</span> <span class="api-endpoint">/patients/:id</span> &mdash; Delete patient (OWNER, OPS_MANAGER only)<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/patients/:id/journey-status</span> &mdash; Update journey stage<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/patients/:id/journey-history</span> &mdash; Get journey audit trail<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/patients/:id/assign-coordinator</span> &mdash; Assign coordinator (OWNER, OPS_MANAGER only)<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/patients/:id/timeline</span> &mdash; Get patient activity timeline<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/patients/:id/documents</span> &mdash; Upload patient document<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/patients/:id/documents</span> &mdash; Get patient documents
+                        </div>
+                    </div>
+
+                    <div class="portal-card patient">
+                        <div class="portal-card-header">
+                            <div class="portal-icon patient">&#128100;</div>
+                            <div class="portal-name">Patient Portal &mdash; Interaction</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Patient receives journey updates via notifications</li>
+                            <li>Upload required documents (passport, medical records, insurance)</li>
+                            <li>View treatment proposals and approve selections</li>
+                            <li>Communication history between patient, coordinator, and hospital</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="db-section">
+                    <div class="db-section-title">&#128451; Database Tables</div>
+                    <div class="db-tables">
+                        <span class="db-table">patients</span>
+                        <span class="db-table">patient_journey_history</span>
+                        <span class="db-table">documents</span>
+                        <span class="db-table">team_members</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 4: Hospital Network & Partnerships ==================== -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">4</div>
+                    <div>
+                        <div class="stage-title">Hospital Network &amp; Partnerships</div>
+                        <div class="stage-subtitle">Browse hospitals, compare facilities, manage partnerships with commission structures</div>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Partnership Status Flow</div>
+                    <div class="status-badges">
+                        <span class="status-badge">PENDING</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">ACTIVE</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">SUSPENDED</span>
+                        <span class="status-arrow">|</span>
+                        <span class="status-badge">TERMINATED</span>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card hospital">
+                        <div class="portal-card-header">
+                            <div class="portal-icon hospital">&#127973;</div>
+                            <div class="portal-name">Hospital Portal &mdash; Network Browsing</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Browse hospitals with filters: city, country, specialties, accreditations (JCI, ISO, NABH, TEMOS, ACHSI)</li>
+                            <li>Hospital profiles: bed count, doctor count, facilities (ICU, NICU, blood bank, lab, pharmacy, radiology, emergency, translation services)</li>
+                            <li>View international patient department availability, airport pickup, accommodation</li>
+                            <li>Compare hospitals side-by-side (CompareHospitals page)</li>
+                            <li>Send inquiry to hospital with patient context</li>
+                            <li>Hospital performance metrics: rating, review count, completed treatments</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/hospitals/index.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/hospitals/HospitalProfile.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/hospitals/CompareHospitals.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/hospitals/SendInquiry.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/hooks/useHospitals.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/api/hospitals.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/hospitals/hospitals.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/hospitals/hospitals.service.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/hospitals/entities/hospital.entity.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/hospitals/entities/hospital-specialty.entity.ts</span>
+                            <br>
+                            <span class="method">GET</span> <span class="api-endpoint">/hospitals</span> &mdash; List hospitals with filters<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/hospitals/:id</span> &mdash; Get hospital profile<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/hospitals/:id/inquiries</span> &mdash; Send inquiry to hospital<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/hospitals/:id/performance</span> &mdash; Get hospital performance metrics
+                        </div>
+                    </div>
+
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#129309;</div>
+                            <div class="portal-name">Agency Portal &mdash; Partnership Management</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Create partnerships with hospitals: commission structure (percentage, flat, tiered)</li>
+                            <li>Define commission rates and tiered rate brackets [{min, max, rate}]</li>
+                            <li>Payment terms: net30, net45, net60, net90, immediate</li>
+                            <li>Contract management: start date, end date, auto-renew, contract documents</li>
+                            <li>Track performance metrics: total referrals, completed treatments, total revenue, total commission earned</li>
+                            <li>Hospital contact info per partnership</li>
+                            <li>Exclusive partnership flag and special benefits</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/settings/Partnerships.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/hospitals/partnerships.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/hospitals/partnerships.service.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/hospitals/entities/agency-hospital-partnership.entity.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/hospitals/dto/create-partnership.dto.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/hospitals/dto/update-partnership.dto.ts</span>
+                            <br>
+                            <span class="method">GET</span> <span class="api-endpoint">/settings/partnerships</span> &mdash; List all partnerships<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/settings/partnerships</span> &mdash; Create partnership<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/settings/partnerships/:id</span> &mdash; Update partnership<br>
+                            <span class="method">DELETE</span> <span class="api-endpoint">/settings/partnerships/:id</span> &mdash; Delete partnership
+                        </div>
+                    </div>
+                </div>
+
+                <div class="db-section">
+                    <div class="db-section-title">&#128451; Database Tables</div>
+                    <div class="db-tables">
+                        <span class="db-table">hospitals</span>
+                        <span class="db-table">hospital_specialties</span>
+                        <span class="db-table">agency_hospital_partnerships</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 5: Treatment Requests & Proposals ==================== -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">5</div>
+                    <div>
+                        <div class="stage-title">Treatment Requests &amp; Proposals</div>
+                        <div class="stage-subtitle">Create treatment requests to hospitals, review proposals, patient approval workflow, and scheduling</div>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Treatment Request Status Flow</div>
+                    <div class="status-badges">
+                        <span class="status-badge">DRAFT</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">SENT</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">VIEWED</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">RESPONDED</span>
+                        <span class="status-arrow">|</span>
+                        <span class="status-badge">EXPIRED</span>
+                        <span class="status-arrow">|</span>
+                        <span class="status-badge">CANCELLED</span>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Proposal Status Flow</div>
+                    <div class="status-badges">
+                        <span class="status-badge">PENDING</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">UNDER_REVIEW</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">NEGOTIATING</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">ACCEPTED</span>
+                        <span class="status-arrow">|</span>
+                        <span class="status-badge">REJECTED</span>
+                        <span class="status-arrow">|</span>
+                        <span class="status-badge">EXPIRED</span>
+                    </div>
+                </div>
+
+                <div class="data-flow">
+                    <div class="data-flow-item">Create Request</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">Send to Hospital</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">Hospital Responds</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">Review Proposal</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">Patient Approval</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">Accept/Reject</div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#128203;</div>
+                            <div class="portal-name">Agency Portal &mdash; Treatment Requests</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Create treatment request: patient, hospital, treatment type, medical condition, symptoms, diagnosis, current treatment</li>
+                            <li>Attach medical documents, set urgency (ROUTINE, URGENT, EMERGENCY)</li>
+                            <li>Budget range (min/max) with currency, preferred start date</li>
+                            <li>Special requirements, questions for hospital</li>
+                            <li>Expiry date tracking, proposal count tracking</li>
+                            <li>Assign coordinator to treatment request</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/treatments/index.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/treatments/TreatmentRequests.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/hooks/useTreatments.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/api/treatments.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/treatment-requests/treatment-requests.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/treatment-requests/treatment-requests.service.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/treatment-requests/entities/treatment-request.entity.ts</span>
+                            <br>
+                            <span class="method">POST</span> <span class="api-endpoint">/treatments</span> &mdash; Create treatment request<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/treatments</span> &mdash; List treatment requests with filters<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/treatments/:id</span> &mdash; Get treatment request details<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/treatments/:id</span> &mdash; Update treatment request<br>
+                            <span class="method">DELETE</span> <span class="api-endpoint">/treatments/:id</span> &mdash; Delete treatment request<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/treatments/:id/cancel</span> &mdash; Cancel treatment request
+                        </div>
+                    </div>
+
+                    <div class="portal-card hospital">
+                        <div class="portal-card-header">
+                            <div class="portal-icon hospital">&#128196;</div>
+                            <div class="portal-name">Hospital Portal &mdash; Proposals</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Hospital submits proposal: treatment details, procedure, doctor info (name, specialization, experience, qualifications)</li>
+                            <li>Cost breakdown: treatment cost, hospital stay, medication, tests, other costs</li>
+                            <li>Timeline: estimated duration, hospital stay days, recovery days, availability window</li>
+                            <li>Package inclusions/exclusions, required pre-treatment tests</li>
+                            <li>Success rate and annual procedure count statistics</li>
+                            <li>Payment terms, cancellation policy, follow-up care details</li>
+                            <li>Negotiation rounds with notes</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/treatments/Proposals.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/treatments/PatientApprovals.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/treatments/Scheduling.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/proposals/proposals.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/proposals/proposals.service.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/proposals/entities/proposal.entity.ts</span>
+                            <br>
+                            <span class="method">POST</span> <span class="api-endpoint">/treatments/:id/proposal</span> &mdash; Submit proposal for treatment<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/treatments/:id/approve</span> &mdash; Approve proposal
+                        </div>
+                    </div>
+
+                    <div class="portal-card patient">
+                        <div class="portal-card-header">
+                            <div class="portal-icon patient">&#9989;</div>
+                            <div class="portal-name">Patient Portal &mdash; Approval</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Patient reviews proposal details and cost breakdown</li>
+                            <li>Approve or request modifications</li>
+                            <li>Communication with coordinator about proposal questions</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="db-section">
+                    <div class="db-section-title">&#128451; Database Tables</div>
+                    <div class="db-tables">
+                        <span class="db-table">treatment_requests</span>
+                        <span class="db-table">proposals</span>
+                        <span class="db-table">patients</span>
+                        <span class="db-table">hospitals</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 6: Scheduled Treatments & Checklists ==================== -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">6</div>
+                    <div>
+                        <div class="stage-title">Scheduled Treatments &amp; Checklists</div>
+                        <div class="stage-subtitle">Confirmed treatment scheduling with pre-treatment checklists, doctor assignment, and status tracking</div>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Scheduled Treatment Status Flow</div>
+                    <div class="status-badges">
+                        <span class="status-badge">CONFIRMED</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">PREPARING</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">READY</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">IN_PROGRESS</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">COMPLETED</span>
+                        <span class="status-arrow">|</span>
+                        <span class="status-badge">CANCELLED</span>
+                        <span class="status-arrow">|</span>
+                        <span class="status-badge">POSTPONED</span>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#128197;</div>
+                            <div class="portal-name">Agency Portal &mdash; Scheduled Treatments</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Create scheduled treatment from accepted proposal</li>
+                            <li>Set scheduled date/time, expected discharge date</li>
+                            <li>Doctor assignment: name and specialization</li>
+                            <li>Cost tracking: totalCost, paidAmount, balanceAmount</li>
+                            <li>Pre-treatment checklist items with categories: medical, travel, financial, administrative</li>
+                            <li>Each checklist item: title, description, required flag, completed flag with timestamp</li>
+                            <li>Checklist progress tracking (completedCount / totalCount)</li>
+                            <li>Room number, ward type, special instructions</li>
+                            <li>Post-treatment: outcome, complications, follow-up instructions, next follow-up date</li>
+                            <li>Patient rating and feedback collection</li>
+                            <li>Alert system with priority levels (low, medium, high)</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/scheduled-treatments/scheduled-treatments.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/scheduled-treatments/scheduled-treatments.service.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/scheduled-treatments/entities/scheduled-treatment.entity.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/scheduled-treatments/dto/create-scheduled-treatment.dto.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/scheduled-treatments/dto/update-checklist.dto.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/scheduled-treatments/dto/update-scheduled-treatment.dto.ts</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-card doctor">
+                        <div class="portal-card-header">
+                            <div class="portal-icon doctor">&#129658;</div>
+                            <div class="portal-name">Doctor Portal &mdash; Treatment Execution</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Doctor receives treatment assignment details</li>
+                            <li>Update treatment progress and status</li>
+                            <li>Record treatment outcome and complications</li>
+                            <li>Provide follow-up care instructions</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="db-section">
+                    <div class="db-section-title">&#128451; Database Tables</div>
+                    <div class="db-tables">
+                        <span class="db-table">scheduled_treatments</span>
+                        <span class="db-table">proposals</span>
+                        <span class="db-table">patients</span>
+                        <span class="db-table">hospitals</span>
+                        <span class="db-table">team_members</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 7: Travel Management ==================== -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">7</div>
+                    <div>
+                        <div class="stage-title">Travel Management</div>
+                        <div class="stage-subtitle">Complete travel coordination: visa, flights, accommodation, transport, and itinerary builder</div>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Travel Status Flow</div>
+                    <div class="status-badges">
+                        <span class="status-badge">PLANNING</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">CONFIRMED</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">IN_PROGRESS</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">COMPLETED</span>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Visa Status Flow</div>
+                    <div class="status-badges">
+                        <span class="status-badge">NOT_APPLIED</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">APPLIED</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">APPROVED</span>
+                        <span class="status-arrow">|</span>
+                        <span class="status-badge">REJECTED</span>
+                    </div>
+                </div>
+
+                <div class="data-flow">
+                    <div class="data-flow-item">Visa Application</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">Flight Booking</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">Accommodation</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">Transport</div>
+                    <div class="data-flow-arrow">&rarr;</div>
+                    <div class="data-flow-item">Itinerary</div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#9992;</div>
+                            <div class="portal-name">Agency Portal &mdash; Travel Coordination</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li><strong>Visa:</strong> Track visa type, application date, approval date, expiry date, visa number, document upload, notes</li>
+                            <li><strong>Outbound Flight:</strong> Flight number, airline, departure/arrival date &amp; time, airports, cost</li>
+                            <li><strong>Return Flight:</strong> Return flight details, booking reference, flight documents</li>
+                            <li><strong>Accommodation:</strong> Type (hospital, hotel, apartment, guesthouse), name, address, check-in/out dates, room type, cost, booking reference, contact info</li>
+                            <li><strong>Transport:</strong> Airport pickup (required flag, date, time, driver, cost), local transport arrangements, total transport cost</li>
+                            <li><strong>Itinerary Builder:</strong> Generate complete itinerary document with all travel details linked to patient and scheduled treatment</li>
+                            <li>Cost tracking: total estimated cost vs actual cost per arrangement</li>
+                            <li>Special requirements and internal notes per travel arrangement</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/travel/index.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/travel/Visa.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/travel/Flights.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/travel/Accommodation.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/travel/Transport.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/travel/ItineraryBuilder.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/hooks/useTravel.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/api/travel.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/travel/travel.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/travel/travel.service.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/travel/entities/travel-arrangement.entity.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/travel/dto/create-travel-arrangement.dto.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/travel/dto/update-visa.dto.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/travel/dto/update-flight.dto.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/travel/dto/update-accommodation.dto.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/travel/dto/update-transport.dto.ts</span>
+                            <br>
+                            <span class="method">GET</span> <span class="api-endpoint">/travel</span> &mdash; List travel items with filters<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/travel/:id</span> &mdash; Get travel arrangement details<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/travel</span> &mdash; Create travel arrangement<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/travel/:id</span> &mdash; Update travel arrangement<br>
+                            <span class="method">DELETE</span> <span class="api-endpoint">/travel/:id</span> &mdash; Delete travel arrangement<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/travel/patient/:patientId/itinerary</span> &mdash; Get patient itinerary<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/travel/:id/confirm</span> &mdash; Confirm travel item<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/travel/:id/cancel</span> &mdash; Cancel travel item
+                        </div>
+                    </div>
+
+                    <div class="portal-card patient">
+                        <div class="portal-card-header">
+                            <div class="portal-icon patient">&#127757;</div>
+                            <div class="portal-name">Patient Portal &mdash; Travel Updates</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Receive visa status notifications</li>
+                            <li>View flight booking details and itinerary</li>
+                            <li>Access accommodation and transport information</li>
+                            <li>Upload travel documents (passport, visa)</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="db-section">
+                    <div class="db-section-title">&#128451; Database Tables</div>
+                    <div class="db-tables">
+                        <span class="db-table">travel_arrangements</span>
+                        <span class="db-table">patients</span>
+                        <span class="db-table">scheduled_treatments</span>
+                        <span class="db-table">team_members</span>
+                        <span class="db-table">documents</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 8: Billing & Invoicing ==================== -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">8</div>
+                    <div>
+                        <div class="stage-title">Billing &amp; Invoicing</div>
+                        <div class="stage-subtitle">Invoice creation, tracking, payment recording, and billing overview</div>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Invoice Status Flow</div>
+                    <div class="status-badges">
+                        <span class="status-badge">DRAFT</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">SENT</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">VIEWED</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">PARTIALLY_PAID</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">PAID</span>
+                        <span class="status-arrow">|</span>
+                        <span class="status-badge">OVERDUE</span>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#128176;</div>
+                            <div class="portal-name">Agency Portal &mdash; Invoice Management</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Create invoices with line items: description, quantity, unit price, calculated amount</li>
+                            <li>Unique invoice number per agency, linked to patient and scheduled treatment</li>
+                            <li>Tax calculation: subtotal, tax rate, tax amount, discount, total amount</li>
+                            <li>Track paid amount vs balance amount with currency</li>
+                            <li>Payment terms and notes</li>
+                            <li>Send invoice to patient (sentAt timestamp)</li>
+                            <li>Mark invoice as paid (paidAt timestamp)</li>
+                            <li>Overdue detection based on due date</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/billing/index.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/billing/Invoices.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/hooks/useBilling.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/api/billing.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/invoices/invoices.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/invoices/invoices.service.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/invoices/entities/invoice.entity.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/invoices/dto/create-invoice.dto.ts</span>
+                            <br>
+                            <span class="method">GET</span> <span class="api-endpoint">/billing/invoices</span> &mdash; List invoices with filters<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/billing/invoices/:id</span> &mdash; Get invoice details<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/billing/invoices</span> &mdash; Create invoice<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/billing/invoices/:id</span> &mdash; Update invoice<br>
+                            <span class="method">DELETE</span> <span class="api-endpoint">/billing/invoices/:id</span> &mdash; Delete invoice<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/billing/invoices/:id/send</span> &mdash; Send invoice to patient<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/billing/invoices/:id/mark-paid</span> &mdash; Mark invoice as paid
+                        </div>
+                    </div>
+
+                    <div class="portal-card insurance">
+                        <div class="portal-card-header">
+                            <div class="portal-icon insurance">&#128179;</div>
+                            <div class="portal-name">Insurance Portal &mdash; Claims</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Insurance claims linked to invoices for covered treatments</li>
+                            <li>Pre-authorization verification</li>
+                            <li>Partial payment processing via insurance</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="db-section">
+                    <div class="db-section-title">&#128451; Database Tables</div>
+                    <div class="db-tables">
+                        <span class="db-table">invoices</span>
+                        <span class="db-table">patients</span>
+                        <span class="db-table">scheduled_treatments</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 9: Payments & Commissions ==================== -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">9</div>
+                    <div>
+                        <div class="stage-title">Payments &amp; Commissions</div>
+                        <div class="stage-subtitle">Payment recording, commission calculation from partnerships, revenue reports</div>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Payment Status Flow</div>
+                    <div class="status-badges">
+                        <span class="status-badge">PENDING</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">COMPLETED</span>
+                        <span class="status-arrow">|</span>
+                        <span class="status-badge">FAILED</span>
+                        <span class="status-arrow">|</span>
+                        <span class="status-badge">REFUNDED</span>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Commission Status Flow</div>
+                    <div class="status-badges">
+                        <span class="status-badge">PENDING</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">DUE</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">APPROVED</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">PAID</span>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#128179;</div>
+                            <div class="portal-name">Agency Portal &mdash; Payments</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Record payments against invoices: amount, currency, payment method (CASH, CREDIT_CARD, DEBIT_CARD, BANK_TRANSFER, ONLINE)</li>
+                            <li>Transaction ID, payment reference, payment date</li>
+                            <li>Payment gateway integration with response tracking</li>
+                            <li>Receipt URL generation</li>
+                            <li>Payment recorded by team member (audit trail)</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/billing/Payments.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/payments/payments.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/payments/payments.service.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/payments/entities/payment.entity.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/payments/dto/create-payment.dto.ts</span>
+                            <br>
+                            <span class="method">GET</span> <span class="api-endpoint">/billing/payments</span> &mdash; List payments with filters<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/billing/payments/:id</span> &mdash; Get payment details<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/billing/payments</span> &mdash; Record payment
+                        </div>
+                    </div>
+
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#128200;</div>
+                            <div class="portal-name">Agency Portal &mdash; Commission Tracking</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Auto-calculated commissions based on partnership rates (percentage, flat, tiered)</li>
+                            <li>Commission per treatment: treatment cost, commission rate, commission amount</li>
+                            <li>Linked to hospital, scheduled treatment, and patient</li>
+                            <li>Due date based on partnership commissionDueDays setting</li>
+                            <li>Approval workflow: approvedBy user, approvedAt timestamp</li>
+                            <li>Payment tracking: paidAt, paymentReference</li>
+                            <li>Revenue reports with date range filters</li>
+                            <li>Commission reports with date range filters</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/billing/Commission.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/billing/Reports.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/commissions/commissions.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/commissions/commissions.service.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/commissions/entities/commission-record.entity.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/commissions/dto/calculate-commission.dto.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/commissions/dto/approve-commission.dto.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/commissions/dto/mark-paid.dto.ts</span>
+                            <br>
+                            <span class="method">GET</span> <span class="api-endpoint">/billing/commissions</span> &mdash; List commissions with filters<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/billing/commissions/:id</span> &mdash; Get commission details<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/billing/commissions/:id/mark-paid</span> &mdash; Mark commission as paid<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/billing/reports/revenue</span> &mdash; Revenue report (startDate, endDate)<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/billing/reports/commission</span> &mdash; Commission report (startDate, endDate)
+                        </div>
+                    </div>
+
+                    <div class="portal-card blockchain">
+                        <div class="portal-card-header">
+                            <div class="portal-icon blockchain">&#128279;</div>
+                            <div class="portal-name">Blockchain &mdash; Payment Verification</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Immutable payment records on blockchain</li>
+                            <li>Commission calculation verification</li>
+                            <li>Transparent audit trail for financial transactions</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="db-section">
+                    <div class="db-section-title">&#128451; Database Tables</div>
+                    <div class="db-tables">
+                        <span class="db-table">payments</span>
+                        <span class="db-table">commission_records</span>
+                        <span class="db-table">invoices</span>
+                        <span class="db-table">agency_hospital_partnerships</span>
+                        <span class="db-table">scheduled_treatments</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 10: Document Management ==================== -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">10</div>
+                    <div>
+                        <div class="stage-title">Document Management</div>
+                        <div class="stage-subtitle">Secure document storage with encryption, sharing, access logging, and expiry tracking</div>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Document Types</div>
+                    <div class="status-badges">
+                        <span class="status-badge">MEDICAL_RECORD</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">VISA</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">PASSPORT</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">INSURANCE</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">TEST_RESULT</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">PRESCRIPTION</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">TRAVEL_DOCUMENT</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">OTHER</span>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Document Status Flow</div>
+                    <div class="status-badges">
+                        <span class="status-badge">DRAFT</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">ACTIVE</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">EXPIRED</span>
+                        <span class="status-arrow">|</span>
+                        <span class="status-badge">ARCHIVED</span>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#128196;</div>
+                            <div class="portal-name">Agency Portal &mdash; Document Management</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Upload documents linked to patients and treatments</li>
+                            <li>Document metadata: name, fileName, fileSize, fileType, fileUrl</li>
+                            <li>Encryption support: isEncrypted flag with encryptionKey</li>
+                            <li>Document sharing with other portals (sharedWith array)</li>
+                            <li>Access log: userId, userName, accessedAt, action for each access</li>
+                            <li>Expiry date tracking for time-sensitive documents (visa, passport)</li>
+                            <li>Category and tag-based organization</li>
+                            <li>Uploaded by team member tracking</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/patients/Documents.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/documents/documents.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/documents/documents.service.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/documents/entities/document.entity.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/documents/dto/create-document.dto.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/documents/dto/share-document.dto.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/documents/dto/query-documents.dto.ts</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-card hospital">
+                        <div class="portal-card-header">
+                            <div class="portal-icon hospital">&#127973;</div>
+                            <div class="portal-name">Hospital Portal &mdash; Shared Documents</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Access shared medical records and test results</li>
+                            <li>Upload treatment reports and prescriptions</li>
+                            <li>Share admission letters and discharge summaries</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="db-section">
+                    <div class="db-section-title">&#128451; Database Tables</div>
+                    <div class="db-tables">
+                        <span class="db-table">documents</span>
+                        <span class="db-table">patients</span>
+                        <span class="db-table">team_members</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 11: Messaging & Communication ==================== -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">11</div>
+                    <div>
+                        <div class="stage-title">Messaging &amp; Communication</div>
+                        <div class="stage-subtitle">Patient messages, hospital messages, broadcast messaging, and notification system</div>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Notification Types</div>
+                    <div class="status-badges">
+                        <span class="status-badge">PATIENT_UPDATE</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">TREATMENT_REMINDER</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">PAYMENT_DUE</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">COMMISSION_READY</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">VISA_EXPIRY</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">SYSTEM_ALERT</span>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#128172;</div>
+                            <div class="portal-name">Agency Portal &mdash; Messages</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Messages Overview: unified inbox across all conversations</li>
+                            <li>Patient Messages: threaded conversations per patient</li>
+                            <li>Hospital Messages: communication with hospital partners</li>
+                            <li>Broadcast: send messages to multiple recipients simultaneously</li>
+                            <li>Mark messages as read, get unread count</li>
+                            <li>Conversation view with pagination</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/messages/index.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/messages/MessagesOverview.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/messages/PatientMessages.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/messages/HospitalMessages.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/messages/Broadcast.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/hooks/useMessages.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/api/messages.ts</span>
+                            <br>
+                            <span class="method">GET</span> <span class="api-endpoint">/messages</span> &mdash; List messages with filters<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/messages/:id</span> &mdash; Get message details<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/messages</span> &mdash; Send message<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/messages/broadcast</span> &mdash; Broadcast message<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/messages/:id/read</span> &mdash; Mark message as read<br>
+                            <span class="method">DELETE</span> <span class="api-endpoint">/messages/:id</span> &mdash; Delete message<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/messages/conversation</span> &mdash; Get conversation thread<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/messages/unread/count</span> &mdash; Get unread message count
+                        </div>
+                    </div>
+
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#128276;</div>
+                            <div class="portal-name">Agency Portal &mdash; Notifications</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Notification types: patient_update, treatment_reminder, payment_due, commission_ready, visa_expiry, system_alert</li>
+                            <li>Priority levels: LOW, MEDIUM, HIGH</li>
+                            <li>Read/unread tracking with readAt timestamp</li>
+                            <li>Action URL for direct navigation to relevant page</li>
+                            <li>Metadata JSON for contextual information</li>
+                            <li>Expiry support for time-sensitive notifications</li>
+                            <li>Alert rules for automated notification triggers</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/settings/Notifications.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/notifications/notifications.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/notifications/notifications.service.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/notifications/entities/notification.entity.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/notifications/entities/alert-rule.entity.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/notifications/dto/create-notification.dto.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/notifications/dto/create-alert-rule.dto.ts</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-card patient">
+                        <div class="portal-card-header">
+                            <div class="portal-icon patient">&#128100;</div>
+                            <div class="portal-name">Patient Portal &mdash; Communication</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Real-time messaging with assigned coordinator</li>
+                            <li>Receive treatment and travel notifications</li>
+                            <li>Status update alerts for journey progression</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="db-section">
+                    <div class="db-section-title">&#128451; Database Tables</div>
+                    <div class="db-tables">
+                        <span class="db-table">notifications</span>
+                        <span class="db-table">alert_rules</span>
+                        <span class="db-table">team_members</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 12: Analytics & Reporting ==================== -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">12</div>
+                    <div>
+                        <div class="stage-title">Analytics &amp; Reporting</div>
+                        <div class="stage-subtitle">Patient analytics, hospital performance metrics, revenue analytics, and conversion tracking</div>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#128202;</div>
+                            <div class="portal-name">Agency Portal &mdash; Patient Analytics</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Patient acquisition and journey conversion rates</li>
+                            <li>Journey stage distribution across all patients</li>
+                            <li>Country distribution analysis</li>
+                            <li>Treatment type distribution breakdown</li>
+                            <li>Date range filtering for all analytics</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/analytics/index.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/analytics/PatientAnalytics.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/hooks/useAnalytics.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/api/analytics.ts</span>
+                            <br>
+                            <span class="method">GET</span> <span class="api-endpoint">/analytics/patients</span> &mdash; Patient analytics (startDate, endDate)<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/analytics/countries</span> &mdash; Country distribution<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/analytics/treatment-types</span> &mdash; Treatment type distribution
+                        </div>
+                    </div>
+
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#127973;</div>
+                            <div class="portal-name">Agency Portal &mdash; Hospital Performance</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Hospital-level performance metrics across partnerships</li>
+                            <li>Referral conversion rates per hospital</li>
+                            <li>Average patient satisfaction ratings</li>
+                            <li>Revenue generated per hospital partner</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/analytics/HospitalPerformance.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/analytics/analytics.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/analytics/analytics.service.ts</span>
+                            <br>
+                            <span class="method">GET</span> <span class="api-endpoint">/analytics/hospitals</span> &mdash; Hospital performance (startDate, endDate)
+                        </div>
+                    </div>
+
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#128176;</div>
+                            <div class="portal-name">Agency Portal &mdash; Revenue Analytics</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Total revenue trends over time</li>
+                            <li>Commission income tracking and forecasting</li>
+                            <li>Revenue by hospital, by treatment type, by country</li>
+                            <li>Treatment analytics with date range</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/analytics/RevenueAnalytics.tsx</span>
+                            <br>
+                            <span class="method">GET</span> <span class="api-endpoint">/analytics/revenue</span> &mdash; Revenue analytics (startDate, endDate)<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/analytics/treatments</span> &mdash; Treatment analytics (startDate, endDate)
+                        </div>
+                    </div>
+                </div>
+
+                <div class="db-section">
+                    <div class="db-section-title">&#128451; Database Tables</div>
+                    <div class="db-tables">
+                        <span class="db-table">patients</span>
+                        <span class="db-table">scheduled_treatments</span>
+                        <span class="db-table">invoices</span>
+                        <span class="db-table">payments</span>
+                        <span class="db-table">commission_records</span>
+                        <span class="db-table">agency_hospital_partnerships</span>
+                        <span class="db-table">hospitals</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 13: Settings & Configuration ==================== -->
+            <div class="stage">
+                <div class="stage-header">
+                    <div class="stage-number">13</div>
+                    <div>
+                        <div class="stage-title">Settings &amp; Configuration</div>
+                        <div class="stage-subtitle">Agency profile, team management, partnership settings, notification preferences, and audit logs</div>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Agency Status</div>
+                    <div class="status-badges">
+                        <span class="status-badge">PENDING_VERIFICATION</span>
+                        <span class="status-arrow">&rarr;</span>
+                        <span class="status-badge">ACTIVE</span>
+                        <span class="status-arrow">|</span>
+                        <span class="status-badge">SUSPENDED</span>
+                        <span class="status-arrow">|</span>
+                        <span class="status-badge">INACTIVE</span>
+                    </div>
+                </div>
+
+                <div class="status-flow">
+                    <div class="status-flow-title">Subscription Plans</div>
+                    <div class="status-badges">
+                        <span class="status-badge">BASIC</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">PROFESSIONAL</span>
+                        <span class="status-arrow">&bull;</span>
+                        <span class="status-badge">ENTERPRISE</span>
+                    </div>
+                </div>
+
+                <div class="portal-interactions">
+                    <div class="portal-card agency">
+                        <div class="portal-card-header">
+                            <div class="portal-icon agency">&#9881;</div>
+                            <div class="portal-name">Agency Portal &mdash; Agency Profile</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Agency details: name, email, phone, website, description, license number</li>
+                            <li>Address: street, city, state, country, zip</li>
+                            <li>Upload agency logo</li>
+                            <li>Business info: regions served, languages supported, specialties</li>
+                            <li>Subscription management: plan (BASIC, PROFESSIONAL, ENTERPRISE), status (ACTIVE, INACTIVE, SUSPENDED, TRIAL), expiry</li>
+                            <li>Default currency and timezone settings</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/settings/index.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/settings/AgencyProfile.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/settings/Team.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/settings/Partnerships.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/pages/settings/Notifications.tsx</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/hooks/useSettings.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/client/src/api/settings.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/settings/settings.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/settings/settings.service.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/settings/entities/agency.entity.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/settings/dto/update-agency-settings.dto.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/settings/dto/update-preferences.dto.ts</span>
+                            <br>
+                            <span class="method">GET</span> <span class="api-endpoint">/settings/agency-profile</span> &mdash; Get agency profile<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/settings/agency-profile</span> &mdash; Update agency profile<br>
+                            <span class="method">POST</span> <span class="api-endpoint">/settings/agency-profile/logo</span> &mdash; Upload agency logo<br>
+                            <span class="method">GET</span> <span class="api-endpoint">/settings/notifications</span> &mdash; Get notification preferences<br>
+                            <span class="method">PATCH</span> <span class="api-endpoint">/settings/notifications</span> &mdash; Update notification preferences
+                        </div>
+                    </div>
+
+                    <div class="portal-card blockchain">
+                        <div class="portal-card-header">
+                            <div class="portal-icon blockchain">&#128451;</div>
+                            <div class="portal-name">Audit &amp; Compliance</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Audit log for all actions: CREATE, UPDATE, DELETE, LOGIN, LOGOUT, EXPORT, SHARE, APPROVE, REJECT, SUBMIT, CANCEL</li>
+                            <li>Entity types tracked: PATIENT, HOSPITAL, TREATMENT_REQUEST, PROPOSAL, SCHEDULED_TREATMENT, INVOICE, PAYMENT, COMMISSION, TEAM_MEMBER, NOTIFICATION, SETTINGS</li>
+                            <li>Change tracking: field-level old value vs new value</li>
+                            <li>Request metadata: IP address, user agent, request method, URL, status code</li>
+                        </ul>
+                        <div class="code-ref">
+                            <div class="code-ref-title">Code References</div>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/audit-logs/audit-logs.controller.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/audit-logs/audit-logs.service.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/audit-logs/entities/audit-log.entity.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/audit-logs/dto/create-audit-log.dto.ts</span>
+                            <span class="file-path">AGENCY-PORTAL/server/src/modules/audit-logs/dto/query-audit-logs.dto.ts</span>
+                        </div>
+                    </div>
+
+                    <div class="portal-card superadmin">
+                        <div class="portal-card-header">
+                            <div class="portal-icon superadmin">&#128737;</div>
+                            <div class="portal-name">Super Admin &mdash; Agency Oversight</div>
+                        </div>
+                        <ul class="actions-list">
+                            <li>Verify agency accounts and licenses</li>
+                            <li>Manage subscription plans and billing</li>
+                            <li>Suspend or deactivate non-compliant agencies</li>
+                            <li>View aggregate platform metrics</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="db-section">
+                    <div class="db-section-title">&#128451; Database Tables</div>
+                    <div class="db-tables">
+                        <span class="db-table">agencies</span>
+                        <span class="db-table">team_members</span>
+                        <span class="db-table">agency_hospital_partnerships</span>
+                        <span class="db-table">notifications</span>
+                        <span class="db-table">alert_rules</span>
+                        <span class="db-table">audit_logs</span>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- end journey-section -->
+
+        <!-- Architecture Overview -->
+        <div class="architecture">
+            <h2>Architecture Overview</h2>
+            <div class="arch-layers">
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#127912; Frontend Layer (React + TypeScript + Vite)</div>
+                    <div class="arch-items">
+                        <div class="arch-item">pages/auth/Login.tsx</div>
+                        <div class="arch-item">pages/auth/Register.tsx</div>
+                        <div class="arch-item">pages/dashboard/Dashboard.tsx</div>
+                        <div class="arch-item">pages/patients/* (6 pages)</div>
+                        <div class="arch-item">pages/hospitals/* (4 pages)</div>
+                        <div class="arch-item">pages/treatments/* (4 pages)</div>
+                        <div class="arch-item">pages/travel/* (6 pages)</div>
+                        <div class="arch-item">pages/billing/* (5 pages)</div>
+                        <div class="arch-item">pages/messages/* (4 pages)</div>
+                        <div class="arch-item">pages/analytics/* (4 pages)</div>
+                        <div class="arch-item">pages/settings/* (5 pages)</div>
+                        <div class="arch-item">hooks/* (10 hooks)</div>
+                        <div class="arch-item">contexts/AuthContext.tsx</div>
+                        <div class="arch-item">components/ui/* (shadcn/ui)</div>
+                        <div class="arch-item">components/layout/*</div>
+                        <div class="arch-item">components/ProtectedRoute.tsx</div>
+                        <div class="arch-item">TanStack React Query</div>
+                        <div class="arch-item">React Router v6</div>
+                        <div class="arch-item">Tailwind CSS</div>
+                        <div class="arch-item">Lucide Icons</div>
+                        <div class="arch-item">Sonner (toast notifications)</div>
+                    </div>
+                </div>
+
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#128268; API Layer (9 API Service Modules)</div>
+                    <div class="arch-items">
+                        <div class="arch-item">api/auth.ts &mdash; login, register, logout, refresh, 2FA</div>
+                        <div class="arch-item">api/patients.ts &mdash; CRUD, coordinator, documents</div>
+                        <div class="arch-item">api/hospitals.ts &mdash; browse, inquiries, performance</div>
+                        <div class="arch-item">api/treatments.ts &mdash; requests, proposals, approval</div>
+                        <div class="arch-item">api/travel.ts &mdash; arrangements, itinerary, confirm/cancel</div>
+                        <div class="arch-item">api/billing.ts &mdash; invoices, payments, commissions, reports</div>
+                        <div class="arch-item">api/messages.ts &mdash; messaging, broadcast, conversations</div>
+                        <div class="arch-item">api/analytics.ts &mdash; dashboard, patients, hospitals, revenue</div>
+                        <div class="arch-item">api/settings.ts &mdash; profile, team, partnerships, notifications</div>
+                    </div>
+                </div>
+
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#9881; Backend Modules (NestJS + TypeORM)</div>
+                    <div class="arch-items">
+                        <div class="arch-item">modules/auth</div>
+                        <div class="arch-item">modules/patients</div>
+                        <div class="arch-item">modules/hospitals</div>
+                        <div class="arch-item">modules/treatment-requests</div>
+                        <div class="arch-item">modules/proposals</div>
+                        <div class="arch-item">modules/scheduled-treatments</div>
+                        <div class="arch-item">modules/travel</div>
+                        <div class="arch-item">modules/invoices</div>
+                        <div class="arch-item">modules/payments</div>
+                        <div class="arch-item">modules/commissions</div>
+                        <div class="arch-item">modules/documents</div>
+                        <div class="arch-item">modules/notifications</div>
+                        <div class="arch-item">modules/analytics</div>
+                        <div class="arch-item">modules/settings</div>
+                        <div class="arch-item">modules/team-members</div>
+                        <div class="arch-item">modules/audit-logs</div>
+                    </div>
+                </div>
+
+                <div class="arch-layer">
+                    <div class="arch-layer-title">&#128451; Database Layer (PostgreSQL + TypeORM Entities)</div>
+                    <div class="arch-items">
+                        <div class="arch-item">agencies</div>
+                        <div class="arch-item">team_members</div>
+                        <div class="arch-item">patients</div>
+                        <div class="arch-item">patient_journey_history</div>
+                        <div class="arch-item">hospitals</div>
+                        <div class="arch-item">hospital_specialties</div>
+                        <div class="arch-item">agency_hospital_partnerships</div>
+                        <div class="arch-item">treatment_requests</div>
+                        <div class="arch-item">proposals</div>
+                        <div class="arch-item">scheduled_treatments</div>
+                        <div class="arch-item">travel_arrangements</div>
+                        <div class="arch-item">invoices</div>
+                        <div class="arch-item">payments</div>
+                        <div class="arch-item">commission_records</div>
+                        <div class="arch-item">documents</div>
+                        <div class="arch-item">notifications</div>
+                        <div class="arch-item">alert_rules</div>
+                        <div class="arch-item">audit_logs</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Statistics -->
+        <div class="summary">
+            <h2>Agency Portal &mdash; Summary Statistics</h2>
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <div class="summary-number">13</div>
+                    <div class="summary-label">Journey Stages</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">43</div>
+                    <div class="summary-label">Frontend Pages</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">9</div>
+                    <div class="summary-label">API Service Modules</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">16</div>
+                    <div class="summary-label">Backend Modules</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">18</div>
+                    <div class="summary-label">Database Tables</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">60+</div>
+                    <div class="summary-label">API Endpoints</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">6</div>
+                    <div class="summary-label">Team Roles</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">12</div>
+                    <div class="summary-label">Patient Journey Stages</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">10</div>
+                    <div class="summary-label">React Hooks</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-number">7</div>
+                    <div class="summary-label">Portal Interactions</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Collapsible functionality
+        document.querySelectorAll('.collapsible-header').forEach(header => {
+            header.addEventListener('click', () => {
+                header.classList.toggle('collapsed');
+                const content = header.nextElementSibling;
+                if (content && content.classList.contains('collapsible-content')) {
+                    content.classList.toggle('hidden');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
