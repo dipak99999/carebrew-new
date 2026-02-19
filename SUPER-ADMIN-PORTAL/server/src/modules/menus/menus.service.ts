@@ -290,10 +290,13 @@ export class MenusService {
   }
 
   // Get active menu structure for a portal (for frontend sidebar)
+  // Case-insensitive portal lookup
   async getActiveMenuStructure(portal: string): Promise<MenuStructure | null> {
-    const menu = await this.menuRepository.findOne({
-      where: { portal, isActive: true },
-    });
+    const menu = await this.menuRepository
+      .createQueryBuilder('menu')
+      .where('LOWER(menu.portal) = LOWER(:portal)', { portal })
+      .andWhere('menu.isActive = :isActive', { isActive: true })
+      .getOne();
     return menu?.menu_structure || null;
   }
 }

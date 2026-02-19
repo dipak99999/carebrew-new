@@ -10,6 +10,7 @@ import {
 import { MenusService } from './menus.service';
 import { CreateMenuDto, UpdateMenuDto } from './dto';
 import { MenuItemNode } from './entities/menu.entity';
+import { Public } from '../../common/decorators/public.decorator';
 
 @Controller('menus')
 export class MenusController {
@@ -40,6 +41,8 @@ export class MenusController {
   }
 
   // Get active menu structure for a portal (for frontend sidebar)
+  // Public endpoint - no auth required so other portals can fetch their menus
+  @Public()
   @Get('active/:portal')
   getActiveMenuStructure(@Param('portal') portal: string) {
     return this.menusService.getActiveMenuStructure(portal);
