@@ -57,4 +57,15 @@ export const authService = {
   async resetPassword(token: string, newPassword: string): Promise<ApiResponse<{ message: string }>> {
     return apiClient.post('/auth/reset-password', { token, newPassword });
   },
+
+  // Validate invitation token
+  async validateInviteToken(token: string): Promise<ApiResponse<{
+    valid: boolean;
+    firstName: string;
+    lastName: string;
+    email: string;
+    type: string;
+  }>> {
+    return apiClient.get(`/auth/invite/validate/${token}`);
+  },
 };

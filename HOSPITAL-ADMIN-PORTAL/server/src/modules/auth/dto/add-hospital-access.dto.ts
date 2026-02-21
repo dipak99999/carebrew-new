@@ -29,10 +29,10 @@ export class AddHospitalAccessDto {
   @IsNotEmpty()
   email: string;
 
-  @ApiProperty({ example: '123456' })
+  @ApiPropertyOptional({ example: '123456' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  otp: string;
+  otp?: string;
 
   // Hospital Info
   @ApiProperty({ example: 'City General Hospital' })
@@ -205,4 +205,9 @@ export class RegisterHospitalAdminDto extends AddHospitalAccessDto {
   @IsOptional()
   @IsString()
   pincode?: string;
+
+  @ApiPropertyOptional({ example: 'uuid-invite-token' })
+  @IsOptional()
+  @IsString()
+  inviteToken?: string;
 }

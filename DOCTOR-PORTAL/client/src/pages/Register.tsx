@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
@@ -38,16 +38,22 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import apiClient from '@/lib/api/client';
 
 type Step = 1 | 2 | 3 | 4;
 
 export default function Register() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const inviteToken = searchParams.get('token');
   const [loading, setLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState<Step>(1);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [inviteLoading, setInviteLoading] = useState(!!inviteToken);
+  const [inviteError, setInviteError] = useState('');
+  const [inviteData, setInviteData] = useState<{ firstName: string; lastName: string; email: string } | null>(null);
 
   const [formData, setFormData] = useState({
     // Step 1: Personal Information
@@ -93,6 +99,29 @@ export default function Register() {
   const updateFormData = (field: string, value: string | boolean) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
+
+  useEffect(() => {
+    if (!inviteToken) return;
+    const validateToken = async () => {
+      try {
+        const response = await apiClient.get(`/auth/invite/validate/${inviteToken}`);
+        const data = response.data;
+        setInviteData({ firstName: data.firstName, lastName: data.lastName, email: data.email });
+        setFormData(prev => ({
+          ...prev,
+          firstName: data.firstName || '',
+          lastName: data.lastName || '',
+          email: data.email || '',
+        }));
+        setInviteLoading(false);
+      } catch (error: any) {
+        const message = error.response?.data?.message || 'Invalid or expired invitation link.';
+        setInviteError(message);
+        setInviteLoading(false);
+      }
+    };
+    validateToken();
+  }, [inviteToken]);
 
   const validateStep1 = () => {
     if (!formData.firstName || !formData.lastName || !formData.email) {
@@ -171,11 +200,11 @@ export default function Register() {
     setLoading(true);
 
     try {
-      // TODO: Implement actual registration API call
-      // const response = await authService.registerDoctor(formData);
-
-      // Simulating API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      const registrationData = {
+        ...formData,
+        ...(inviteToken ? { inviteToken } : {}),
+      };
+      await apiClient.post('/auth/register', registrationData);
 
       toast.success('Registration submitted! Your credentials will be verified within 24-48 hours.');
       setTimeout(() => navigate('/login'), 2000);
@@ -208,6 +237,64 @@ export default function Register() {
     { icon: Calendar, title: 'Smart Scheduling', desc: 'Efficient appointments' },
     { icon: Shield, title: 'Secure Platform', desc: 'HIPAA compliant' },
   ];
+
+  // No token — show invitation required message
+  if (!inviteToken) {
+    return (
+      <div className="min-h-screen flex items-center justify-center dark bg-[#0F1D18]">
+        <div className="w-full max-w-md p-8 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/10 border border-amber-500/20 mx-auto mb-4">
+            <Shield className="h-8 w-8 text-amber-500" />
+          </div>
+          <h2 className="text-xl font-bold text-white mb-2">Invitation Required</h2>
+          <p className="text-sm text-gray-400 mb-6">
+            Doctor registration is by invitation only. Please contact your hospital administrator or our support team to receive an invitation link.
+          </p>
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-white font-medium text-sm hover:opacity-90 transition-opacity"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Login
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Loading invitation validation
+  if (inviteLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center dark bg-[#0F1D18]">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto mb-4" />
+          <p className="text-sm text-gray-400">Validating your invitation...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Invite token validation error
+  if (inviteError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center dark bg-[#0F1D18]">
+        <div className="w-full max-w-md p-8 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-destructive/10 border border-destructive/20 mx-auto mb-4">
+            <Shield className="h-8 w-8 text-destructive" />
+          </div>
+          <h2 className="text-xl font-bold text-white mb-2">Invalid Invitation</h2>
+          <p className="text-sm text-gray-400 mb-6">{inviteError}</p>
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-white font-medium text-sm hover:opacity-90 transition-opacity"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Login
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex dark bg-[#0F1D18]">
@@ -422,9 +509,13 @@ export default function Register() {
                         <Input
                           type="text"
                           placeholder="John"
-                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          className={cn(
+                            "h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary",
+                            inviteData && "opacity-60 cursor-not-allowed"
+                          )}
                           value={formData.firstName}
                           onChange={(e) => updateFormData('firstName', e.target.value)}
+                          readOnly={!!inviteData}
                           required
                         />
                       </div>
@@ -436,9 +527,13 @@ export default function Register() {
                         <Input
                           type="text"
                           placeholder="Doe"
-                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          className={cn(
+                            "h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary",
+                            inviteData && "opacity-60 cursor-not-allowed"
+                          )}
                           value={formData.lastName}
                           onChange={(e) => updateFormData('lastName', e.target.value)}
+                          readOnly={!!inviteData}
                           required
                         />
                       </div>
@@ -454,9 +549,13 @@ export default function Register() {
                         <Input
                           type="email"
                           placeholder="doctor@example.com"
-                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          className={cn(
+                            "h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary",
+                            inviteData && "opacity-60 cursor-not-allowed"
+                          )}
                           value={formData.email}
                           onChange={(e) => updateFormData('email', e.target.value)}
+                          readOnly={!!inviteData}
                           required
                         />
                       </div>

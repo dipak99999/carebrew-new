@@ -434,27 +434,16 @@ export default function Login() {
             <a href="#" className="text-primary hover:underline">Privacy Policy</a>
           </p>
 
-          {/* Divider */}
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[#2a3f35]" />
+          {/* Invitation Only Notice */}
+          <div className="mt-6 p-4 rounded-xl bg-amber-500/5 border border-amber-500/20">
+            <div className="flex items-center gap-2 mb-2">
+              <Stethoscope className="h-4 w-4 text-amber-500" />
+              <span className="text-sm font-medium text-gray-300">Want to join as a doctor?</span>
             </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-4 bg-[#0F1D18] text-gray-500">New to CareBrew+?</span>
-            </div>
+            <p className="text-xs text-gray-500">
+              Doctor registration is by invitation only. Please contact our team or your hospital administrator to receive an invitation link.
+            </p>
           </div>
-
-          {/* Register Link */}
-          <Link to="/register">
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full h-12 border-[#2a3f35] text-white hover:bg-[#192A23] hover:border-primary/50 transition-all"
-            >
-              Register as a Doctor
-              <ArrowRight className="h-4 w-4 ml-2" />
-            </Button>
-          </Link>
 
           {/* Support Link */}
           <div className="text-center mt-4">

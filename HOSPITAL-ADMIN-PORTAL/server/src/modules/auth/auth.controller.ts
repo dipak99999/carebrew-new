@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Get,
+  Param,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
@@ -55,6 +56,15 @@ export class AuthController {
   @ApiOperation({ summary: 'Add hospital access to existing user after OTP verification' })
   async addHospitalAccess(@Body() addHospitalAccessDto: AddHospitalAccessDto) {
     return this.authService.addHospitalAccess(addHospitalAccessDto);
+  }
+
+  @Public()
+  @Get('invite/validate/:token')
+  @ApiOperation({ summary: 'Validate an invitation token' })
+  @ApiResponse({ status: 200, description: 'Invitation is valid' })
+  @ApiResponse({ status: 400, description: 'Invalid or expired invitation' })
+  async validateInviteToken(@Param('token') token: string) {
+    return this.authService.validateInviteToken(token);
   }
 
   @Public()

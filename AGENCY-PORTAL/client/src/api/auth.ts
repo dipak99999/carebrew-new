@@ -7,11 +7,14 @@ export interface LoginCredentials {
 }
 
 export interface RegisterData {
-  name: string;
-  email: string;
+  agencyName: string;
+  agencyEmail: string;
+  ownerFirstName: string;
+  ownerLastName: string;
+  ownerEmail: string;
   password: string;
   phone?: string;
-  country?: string;
+  inviteToken?: string;
 }
 
 export interface AuthResponse {
@@ -60,4 +63,15 @@ export const resetPassword = async (data: {
   password: string;
 }): Promise<void> => {
   return apiClient.post('/auth/reset-password', data);
+};
+
+export const validateInviteToken = async (token: string): Promise<{
+  valid: boolean;
+  firstName: string;
+  lastName: string;
+  email: string;
+  agencyName?: string;
+  type: string;
+}> => {
+  return apiClient.get(`/auth/invite/validate/${token}`);
 };

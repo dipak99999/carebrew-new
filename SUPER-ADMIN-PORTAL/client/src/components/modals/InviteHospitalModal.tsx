@@ -1,58 +1,7 @@
 import { useState } from 'react';
-import {
-  X, Building2, Mail, Phone, MapPin, ChevronRight, ChevronLeft,
-  Eye, EyeOff, RefreshCw, CheckCircle, Shuffle, Globe, User,
-} from 'lucide-react';
+import { X, Building2, Mail, RefreshCw, CheckCircle, Globe, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { authService } from '@/services/auth.service';
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function generatePassword(): string {
-  const lower = 'abcdefghijklmnopqrstuvwxyz';
-  const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  const nums = '0123456789';
-  const special = '@$!%*?&';
-  const pick = (s: string) => s[Math.floor(Math.random() * s.length)];
-  const base = Array.from({ length: 5 }, () => pick(lower + upper + nums)).join('');
-  return pick(upper) + pick(lower) + pick(nums) + pick(special) + base;
-}
-
-interface FormState {
-  // Step 1 — Hospital Info
-  hospitalName: string;
-  hospitalEmail: string;
-  hospitalPhone: string;
-  hospitalType: string;
-  registrationNumber: string;
-  city: string;
-  state: string;
-  country: string;
-  specialties: string;
-  // Step 2 — Admin Account
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  password: string;
-}
-
-const INITIAL_FORM: FormState = {
-  hospitalName: '',
-  hospitalEmail: '',
-  hospitalPhone: '',
-  hospitalType: 'Private',
-  registrationNumber: '',
-  city: '',
-  state: '',
-  country: '',
-  specialties: '',
-  firstName: '',
-  lastName: '',
-  email: '',
-  phone: '',
-  password: '',
-};
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -81,68 +30,38 @@ const inputCls =
 // ─── Main Modal ───────────────────────────────────────────────────────────────
 
 export function InviteHospitalModal({ onClose }: { onClose: () => void }) {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [form, setForm] = useState<FormState>(INITIAL_FORM);
-  const [showPassword, setShowPassword] = useState(false);
+  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', hospitalName: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [success, setSuccess] = useState(false);
   const [invitedEmail, setInvitedEmail] = useState('');
 
-  const set = (field: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+  const set = (field: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
 
-  const handleGeneratePassword = () => {
-    const pw = generatePassword();
-    setForm((prev) => ({ ...prev, password: pw }));
-    setShowPassword(true);
-  };
-
-  const validateStep1 = () => {
-    if (!form.hospitalName.trim()) { toast.error('Hospital name is required'); return false; }
-    if (!form.hospitalEmail.trim() || !/\S+@\S+\.\S+/.test(form.hospitalEmail)) {
-      toast.error('Valid hospital email is required'); return false;
-    }
-    return true;
-  };
-
-  const validateStep2 = () => {
+  const validate = () => {
     if (!form.firstName.trim()) { toast.error('First name is required'); return false; }
     if (!form.lastName.trim()) { toast.error('Last name is required'); return false; }
     if (!form.email.trim() || !/\S+@\S+\.\S+/.test(form.email)) {
-      toast.error('Valid admin login email is required'); return false;
+      toast.error('Valid email is required'); return false;
     }
-    if (!form.password) { toast.error('Password is required'); return false; }
-    const pwRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-    if (!pwRegex.test(form.password)) {
-      toast.error('Password must be 8+ chars with uppercase, lowercase, number & special char (@$!%*?&)');
-      return false;
-    }
+    if (!form.hospitalName.trim()) { toast.error('Hospital name is required'); return false; }
     return true;
   };
 
   const handleSubmit = async () => {
-    if (!validateStep2()) return;
+    if (!validate()) return;
     setIsSubmitting(true);
     try {
-      await authService.registerHospital({
-        hospitalName: form.hospitalName,
-        hospitalEmail: form.hospitalEmail,
-        hospitalPhone: form.hospitalPhone || undefined,
-        hospitalType: form.hospitalType || undefined,
-        registrationNumber: form.registrationNumber || undefined,
-        city: form.city || undefined,
-        state: form.state || undefined,
-        country: form.country || undefined,
-        specialties: form.specialties || undefined,
+      await authService.inviteHospital({
         firstName: form.firstName,
         lastName: form.lastName,
         email: form.email,
-        phone: form.phone || undefined,
-        password: form.password,
+        hospitalName: form.hospitalName,
       });
       setInvitedEmail(form.email);
-      setStep(3);
+      setSuccess(true);
     } catch (err: any) {
-      const message = err?.response?.data?.message || 'Failed to register hospital';
+      const message = err?.response?.data?.message || 'Failed to send invitation';
       toast.error(Array.isArray(message) ? message.join(', ') : message);
     } finally {
       setIsSubmitting(false);
@@ -162,7 +81,7 @@ export function InviteHospitalModal({ onClose }: { onClose: () => void }) {
             <div>
               <h2 className="text-base font-bold text-gray-900 dark:text-white">Invite Hospital</h2>
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                {step === 1 ? 'Hospital information' : step === 2 ? 'Admin account & credentials' : 'Invitation sent'}
+                {success ? 'Invitation sent' : 'Send a registration invite'}
               </p>
             </div>
           </div>
@@ -171,91 +90,14 @@ export function InviteHospitalModal({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
-        {/* Step Indicator */}
-        {step !== 3 && (
-          <div className="flex items-center gap-2 px-6 pt-4 pb-0">
-            {[1, 2].map((s) => (
-              <div key={s} className="flex items-center gap-2">
-                <div className={`flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
-                  step >= s
-                    ? 'bg-amber-500 text-white'
-                    : 'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500'
-                }`}>
-                  {s}
-                </div>
-                <span className={`text-xs font-medium ${step >= s ? 'text-amber-600 dark:text-amber-400' : 'text-gray-400'}`}>
-                  {s === 1 ? 'Hospital' : 'Admin Account'}
-                </span>
-                {s < 2 && <div className="w-8 h-px bg-gray-200 dark:bg-gray-700 mx-1" />}
-              </div>
-            ))}
-          </div>
-        )}
-
         {/* Body */}
         <div className="p-6 max-h-[60vh] overflow-y-auto">
 
-          {/* ── Step 1: Hospital Info ── */}
-          {step === 1 && (
-            <div className="space-y-4">
-              <Field label="Hospital Name" required>
-                <input className={inputCls} placeholder="City General Hospital" value={form.hospitalName} onChange={set('hospitalName')} />
-              </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Hospital Email" required>
-                  <div className="relative">
-                    <Mail className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
-                    <input className={`${inputCls} pl-8`} type="email" placeholder="info@hospital.com" value={form.hospitalEmail} onChange={set('hospitalEmail')} />
-                  </div>
-                </Field>
-                <Field label="Hospital Phone">
-                  <div className="relative">
-                    <Phone className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
-                    <input className={`${inputCls} pl-8`} placeholder="+1234567890" value={form.hospitalPhone} onChange={set('hospitalPhone')} />
-                  </div>
-                </Field>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Hospital Type">
-                  <select className={inputCls} value={form.hospitalType} onChange={set('hospitalType')}>
-                    <option value="Private">Private</option>
-                    <option value="Government">Government</option>
-                    <option value="Semi-Government">Semi-Government</option>
-                    <option value="Trust">Trust</option>
-                    <option value="Corporate">Corporate</option>
-                    <option value="Clinic">Clinic</option>
-                  </select>
-                </Field>
-                <Field label="Registration No.">
-                  <input className={inputCls} placeholder="REG-123456" value={form.registrationNumber} onChange={set('registrationNumber')} />
-                </Field>
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <Field label="City">
-                  <div className="relative">
-                    <MapPin className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
-                    <input className={`${inputCls} pl-8`} placeholder="New York" value={form.city} onChange={set('city')} />
-                  </div>
-                </Field>
-                <Field label="State">
-                  <input className={inputCls} placeholder="NY" value={form.state} onChange={set('state')} />
-                </Field>
-                <Field label="Country">
-                  <input className={inputCls} placeholder="USA" value={form.country} onChange={set('country')} />
-                </Field>
-              </div>
-              <Field label="Specialties (comma-separated)">
-                <input className={inputCls} placeholder="Cardiology, Neurology, Orthopedics" value={form.specialties} onChange={set('specialties')} />
-              </Field>
-            </div>
-          )}
-
-          {/* ── Step 2: Admin Account ── */}
-          {step === 2 && (
+          {!success ? (
             <div className="space-y-4">
               <div className="rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 p-3 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
                 <Mail className="h-4 w-4 shrink-0 mt-0.5" />
-                <span>The login email and password entered here will be sent to the hospital admin via invitation email, along with the Hospital Admin Portal URL.</span>
+                <span>A registration link will be emailed to the hospital admin. They will complete all remaining details during registration.</span>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="First Name" required>
@@ -268,59 +110,27 @@ export function InviteHospitalModal({ onClose }: { onClose: () => void }) {
                   <input className={inputCls} placeholder="Doe" value={form.lastName} onChange={set('lastName')} />
                 </Field>
               </div>
-              <Field label="Admin Login Email" required>
+              <Field label="Email" required>
                 <div className="relative">
                   <Mail className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
                   <input className={`${inputCls} pl-8`} type="email" placeholder="admin@hospital.com" value={form.email} onChange={set('email')} />
                 </div>
               </Field>
-              <Field label="Admin Phone">
+              <Field label="Hospital Name" required>
                 <div className="relative">
-                  <Phone className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
-                  <input className={`${inputCls} pl-8`} placeholder="+1234567890" value={form.phone} onChange={set('phone')} />
+                  <Building2 className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
+                  <input className={`${inputCls} pl-8`} placeholder="City General Hospital" value={form.hospitalName} onChange={set('hospitalName')} />
                 </div>
-              </Field>
-              <Field label="Temporary Password" required>
-                <div className="relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    className={`${inputCls} pr-20`}
-                    placeholder="Auto-generate or type"
-                    value={form.password}
-                    onChange={set('password')}
-                  />
-                  <div className="absolute right-2 top-2 flex gap-1">
-                    <button
-                      type="button"
-                      onClick={handleGeneratePassword}
-                      title="Generate password"
-                      className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-amber-500"
-                    >
-                      <Shuffle className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-400"
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-                </div>
-                <p className="mt-1 text-xs text-gray-400">Min 8 chars, uppercase, lowercase, number & special char (@$!%*?&)</p>
               </Field>
             </div>
-          )}
-
-          {/* ── Step 3: Success ── */}
-          {step === 3 && (
+          ) : (
             <div className="text-center py-4">
               <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/30 mb-4">
                 <CheckCircle className="h-9 w-9 text-emerald-600 dark:text-emerald-400" />
               </div>
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Invitation Sent!</h3>
               <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                <strong className="text-gray-900 dark:text-white">{form.hospitalName}</strong> has been registered.
+                A registration invite has been sent for <strong className="text-gray-900 dark:text-white">{form.hospitalName}</strong>.
               </p>
               <div className="rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 text-left space-y-2">
                 <div className="flex items-center gap-2 text-sm">
@@ -330,16 +140,16 @@ export function InviteHospitalModal({ onClose }: { onClose: () => void }) {
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <Globe className="h-4 w-4 text-blue-500 shrink-0" />
-                  <span className="text-gray-500 dark:text-gray-400">Email includes Hospital Admin Portal URL + login credentials</span>
+                  <span className="text-gray-500 dark:text-gray-400">Email includes a registration link to complete setup</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   <Building2 className="h-4 w-4 text-amber-500 shrink-0" />
                   <span className="text-gray-500 dark:text-gray-400">Status:</span>
-                  <span className="font-semibold text-yellow-600 dark:text-yellow-400">Pending Approval</span>
+                  <span className="font-semibold text-yellow-600 dark:text-yellow-400">Pending Registration</span>
                 </div>
               </div>
               <p className="mt-4 text-xs text-gray-400 dark:text-gray-500">
-                The hospital admin can only log in after a Super Admin approves their application in Provider Approvals.
+                The hospital admin will receive an email with a link to complete their registration with all hospital details and credentials.
               </p>
             </div>
           )}
@@ -347,23 +157,10 @@ export function InviteHospitalModal({ onClose }: { onClose: () => void }) {
 
         {/* Footer */}
         <div className="flex gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
-          {step === 1 && (
+          {!success ? (
             <>
               <button onClick={onClose} className="flex-1 rounded-xl border border-gray-300 dark:border-gray-600 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors font-medium">
                 Cancel
-              </button>
-              <button
-                onClick={() => { if (validateStep1()) setStep(2); }}
-                className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-600 px-4 py-2.5 text-sm text-white font-medium transition-colors"
-              >
-                Next <ChevronRight className="h-4 w-4" />
-              </button>
-            </>
-          )}
-          {step === 2 && (
-            <>
-              <button onClick={() => setStep(1)} className="flex items-center gap-2 rounded-xl border border-gray-300 dark:border-gray-600 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors font-medium">
-                <ChevronLeft className="h-4 w-4" /> Back
               </button>
               <button
                 onClick={handleSubmit}
@@ -374,8 +171,7 @@ export function InviteHospitalModal({ onClose }: { onClose: () => void }) {
                 {isSubmitting ? 'Sending Invite...' : 'Send Invitation'}
               </button>
             </>
-          )}
-          {step === 3 && (
+          ) : (
             <button onClick={onClose} className="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 text-sm text-white font-medium transition-colors">
               Done
             </button>

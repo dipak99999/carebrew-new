@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Get,
+  Param,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
@@ -51,6 +52,13 @@ export class AuthController {
   @ApiOperation({ summary: 'Add doctor access to existing user after OTP verification' })
   async addDoctorAccess(@Body() addDoctorAccessDto: AddDoctorAccessDto) {
     return this.authService.addDoctorAccess(addDoctorAccessDto);
+  }
+
+  @Public()
+  @Get('invite/validate/:token')
+  @ApiOperation({ summary: 'Validate an invitation token' })
+  async validateInviteToken(@Param('token') token: string) {
+    return this.authService.validateInviteToken(token);
   }
 
   @Public()

@@ -199,7 +199,7 @@ export class AuthService {
    */
   async addHospitalAccess(data: {
     email: string;
-    otp: string;
+    otp?: string;
     hospitalName: string;
     hospitalEmail: string;
     hospitalPhone: string;
@@ -223,6 +223,9 @@ export class AuthService {
     hasDiagnostics?: boolean;
     specialties?: string[];
   }): Promise<any> {
+    if (!data.otp) {
+      throw new BadRequestException('OTP is required');
+    }
     const connection = await this.getSuperAdminConnection();
 
     try {
@@ -369,6 +372,69 @@ export class AuthService {
   }
 
   /**
+   * Validate an invitation token from the Super Admin invitations table
+   */
+  async validateInviteToken(token: string): Promise<any> {
+    const connection = await this.getSuperAdminConnection();
+
+    try {
+      const [rows] = await connection.execute(
+        `SELECT id, email, firstName, lastName, hospitalName, type, status, expiresAt
+         FROM invitations WHERE inviteToken = ?`,
+        [token],
+      );
+
+      const invitations = rows as any[];
+
+      if (!invitations || invitations.length === 0) {
+        throw new BadRequestException('Invalid invitation token');
+      }
+
+      const invitation = invitations[0];
+
+      if (invitation.status !== 'pending') {
+        throw new BadRequestException(`This invitation has already been ${invitation.status}`);
+      }
+
+      if (new Date(invitation.expiresAt) < new Date()) {
+        // Mark as expired
+        await connection.execute(
+          `UPDATE invitations SET status = 'expired' WHERE id = ?`,
+          [invitation.id],
+        );
+        throw new BadRequestException('This invitation has expired. Please request a new one.');
+      }
+
+      return {
+        valid: true,
+        firstName: invitation.firstName,
+        lastName: invitation.lastName,
+        email: invitation.email,
+        hospitalName: invitation.hospitalName,
+        type: invitation.type,
+      };
+    } finally {
+      await connection.end();
+    }
+  }
+
+  /**
+   * Mark an invitation as accepted
+   */
+  private async markInvitationAccepted(token: string): Promise<void> {
+    const connection = await this.getSuperAdminConnection();
+
+    try {
+      await connection.execute(
+        `UPDATE invitations SET status = 'accepted', updatedAt = NOW() WHERE inviteToken = ?`,
+        [token],
+      );
+    } finally {
+      await connection.end();
+    }
+  }
+
+  /**
    * Register a new hospital admin user
    */
   async registerHospitalAdmin(data: {
@@ -406,7 +472,13 @@ export class AuthService {
     hasPharmacy?: boolean;
     hasDiagnostics?: boolean;
     specialties?: string[];
+    inviteToken?: string;
   }): Promise<any> {
+    // Validate invitation token if provided
+    if (data.inviteToken) {
+      await this.validateInviteToken(data.inviteToken);
+    }
+
     const connection = await this.getSuperAdminConnection();
 
     try {
@@ -550,6 +622,15 @@ export class AuthService {
         'UPDATE master_user SET refreshToken = ? WHERE id = ?',
         [refreshToken, userId],
       );
+
+      // Mark invitation as accepted if token was provided
+      if (data.inviteToken) {
+        try {
+          await this.markInvitationAccepted(data.inviteToken);
+        } catch (e) {
+          console.error('Failed to mark invitation as accepted:', e);
+        }
+      }
 
       return {
         accessToken,

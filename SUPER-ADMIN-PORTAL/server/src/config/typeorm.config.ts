@@ -13,6 +13,7 @@ import { EmailTemplate } from '../modules/settings/entities/email-template.entit
 import { RolePermission } from '../modules/roles/entities/role-permission.entity';
 import { Menu } from '../modules/menus/entities/menu.entity';
 import { MenuPath } from '../modules/menus/entities/menu-path.entity';
+import { Invitation } from '../modules/auth/entities/invitation.entity';
 
 // Super Admin Database Configuration
 export const typeOrmConfig = (
@@ -26,6 +27,7 @@ export const typeOrmConfig = (
   database: configService.get('DB_DATABASE'),
   entities: [
     AdminUser,
+    Invitation,
     AuditLog,
     AdminSession,
     Specialty,
@@ -73,6 +75,7 @@ export const AppDataSource = new DataSource({
   database: process.env.DB_DATABASE || 'carebrew_super_admin',
   entities: [
     AdminUser,
+    Invitation,
     AuditLog,
     AdminSession,
     Specialty,

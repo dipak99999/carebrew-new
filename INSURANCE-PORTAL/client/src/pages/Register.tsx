@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { useNavigate, Link, Navigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { authService } from '@/services/auth.service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
@@ -22,6 +23,8 @@ import {
   Zap,
   Users,
   Building2,
+  AlertCircle,
+  CheckCircle2,
 } from 'lucide-react';
 
 interface FormData {
@@ -34,6 +37,13 @@ interface FormData {
   password: string;
   confirmPassword: string;
   agreeToTerms: boolean;
+}
+
+interface InvitationData {
+  firstName: string;
+  lastName: string;
+  email: string;
+  type: string;
 }
 
 const roles = [
@@ -58,6 +68,13 @@ const departments = [
 export default function Register() {
   const navigate = useNavigate();
   const { register: registerUser, isAuthenticated } = useAuth();
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get('token');
+
+  const [inviteLoading, setInviteLoading] = useState(!!token);
+  const [inviteError, setInviteError] = useState('');
+  const [invitationData, setInvitationData] = useState<InvitationData | null>(null);
+
   const [currentStep, setCurrentStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -78,6 +95,130 @@ export default function Register() {
   // Redirect if already authenticated
   if (isAuthenticated) {
     return <Navigate to="/" replace />;
+  }
+
+  // Validate invitation token on mount
+  useEffect(() => {
+    if (!token) return;
+
+    const validate = async () => {
+      try {
+        const response = await authService.validateInviteToken(token);
+        const data = response.data;
+        setInvitationData(data);
+        setFormData((prev) => ({
+          ...prev,
+          firstName: data.firstName || '',
+          lastName: data.lastName || '',
+          email: data.email || '',
+        }));
+      } catch (error: any) {
+        setInviteError(
+          error.message || 'Invalid or expired invitation token'
+        );
+      } finally {
+        setInviteLoading(false);
+      }
+    };
+
+    validate();
+  }, [token]);
+
+  // No token — show invitation required message
+  if (!token) {
+    return (
+      <div className="min-h-screen flex bg-[#0F1D18]">
+        {/* Left Side - Branding */}
+        <div className="hidden lg:flex lg:w-[55%] relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-[#0F1D18] via-[#192A23] to-[#0F1D18]">
+            <div className="absolute inset-0 opacity-10">
+              <div className="absolute top-20 left-20 w-72 h-72 bg-primary/30 rounded-full blur-3xl" />
+              <div className="absolute bottom-40 right-20 w-96 h-96 bg-emerald-500/20 rounded-full blur-3xl" />
+            </div>
+          </div>
+          <div className="relative z-10 flex flex-col justify-center p-12 w-full">
+            <div className="flex items-center gap-3 mb-12">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-emerald-600 flex items-center justify-center">
+                <Shield className="h-7 w-7 text-white" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-white">CareBrew+</h1>
+                <p className="text-xs text-gray-400">Insurance Claims Portal</p>
+              </div>
+            </div>
+            <h2 className="text-4xl font-bold text-white leading-tight mb-6">
+              Intelligent Claims<br />
+              <span className="text-primary">Processing Platform</span>
+            </h2>
+            <p className="text-lg text-gray-400 max-w-md">
+              Streamline claim verification, detect fraud in real-time, and accelerate payments with AI-powered automation.
+            </p>
+          </div>
+        </div>
+
+        {/* Right Side - Invitation Required */}
+        <div className="w-full lg:w-[45%] flex items-center justify-center p-8">
+          <div className="w-full max-w-md text-center">
+            <div className="lg:hidden flex items-center gap-3 mb-8 justify-center">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-emerald-600 flex items-center justify-center">
+                <Shield className="h-7 w-7 text-white" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-white">CareBrew+</h1>
+                <p className="text-xs text-gray-400">Insurance Claims Portal</p>
+              </div>
+            </div>
+
+            <div className="w-20 h-20 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto mb-6">
+              <ShieldCheck className="h-10 w-10 text-primary" />
+            </div>
+            <h2 className="text-2xl font-bold text-white mb-3">Invitation Required</h2>
+            <p className="text-gray-400 mb-8 max-w-sm mx-auto">
+              Insurance portal registration is by invitation only. Please contact the Super Admin to receive an invitation link to create your account.
+            </p>
+            <Link to="/login">
+              <Button className="h-12 px-8 bg-primary hover:bg-primary/90 text-white font-medium">
+                Back to Sign In
+                <ArrowRight className="h-4 w-4 ml-2" />
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Loading invitation validation
+  if (inviteLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0F1D18]">
+        <div className="text-center">
+          <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
+          <p className="text-gray-400">Validating your invitation...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Invalid/expired token
+  if (inviteError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0F1D18] p-6">
+        <div className="w-full max-w-md text-center">
+          <div className="w-20 h-20 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto mb-6">
+            <AlertCircle className="h-10 w-10 text-red-400" />
+          </div>
+          <h2 className="text-2xl font-bold text-white mb-3">Invalid Invitation</h2>
+          <p className="text-gray-400 mb-8">{inviteError}</p>
+          <Link to="/login">
+            <Button className="h-12 px-8 bg-primary hover:bg-primary/90 text-white font-medium">
+              Back to Sign In
+              <ArrowRight className="h-4 w-4 ml-2" />
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   const updateFormData = (field: keyof FormData, value: string | boolean) => {
@@ -151,6 +292,7 @@ export default function Register() {
         lastName: formData.lastName,
         phoneNumber: formData.phone,
         role: formData.role,
+        inviteToken: token || undefined,
       });
       navigate('/');
     } catch (error: unknown) {
@@ -297,6 +439,19 @@ export default function Register() {
             </div>
           </div>
 
+          {/* Invitation Banner */}
+          {invitationData && (
+            <div className="mb-6 p-4 rounded-xl bg-primary/5 border border-primary/20">
+              <div className="flex items-center gap-2 text-primary text-sm font-medium mb-1">
+                <CheckCircle2 className="h-4 w-4" />
+                Invitation Verified
+              </div>
+              <p className="text-xs text-gray-400">
+                You've been invited to join the Insurance Claims Portal. Some fields have been pre-filled from your invitation.
+              </p>
+            </div>
+          )}
+
           {/* Progress Steps */}
           <div className="flex items-center justify-between mb-8">
             {[1, 2, 3].map((step) => (
@@ -355,7 +510,10 @@ export default function Register() {
                         placeholder="John"
                         value={formData.firstName}
                         onChange={(e) => updateFormData('firstName', e.target.value)}
-                        className="pl-10 h-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                        className={`pl-10 h-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary ${
+                          invitationData ? 'bg-[#192A23]/50 text-gray-300' : ''
+                        }`}
+                        readOnly={!!invitationData}
                         required
                       />
                     </div>
@@ -367,7 +525,10 @@ export default function Register() {
                       placeholder="Doe"
                       value={formData.lastName}
                       onChange={(e) => updateFormData('lastName', e.target.value)}
-                      className="h-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                      className={`h-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary ${
+                        invitationData ? 'bg-[#192A23]/50 text-gray-300' : ''
+                      }`}
+                      readOnly={!!invitationData}
                       required
                     />
                   </div>
@@ -382,7 +543,10 @@ export default function Register() {
                       placeholder="john.doe@insurance.com"
                       value={formData.email}
                       onChange={(e) => updateFormData('email', e.target.value)}
-                      className="pl-10 h-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                      className={`pl-10 h-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary ${
+                        invitationData ? 'bg-[#192A23]/50 text-gray-300' : ''
+                      }`}
+                      readOnly={!!invitationData}
                       required
                     />
                   </div>

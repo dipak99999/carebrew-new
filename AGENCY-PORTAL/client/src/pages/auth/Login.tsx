@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useLogin } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +16,7 @@ import {
   Users,
   Globe,
   Building2,
+  Shield,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -242,27 +243,20 @@ export default function Login() {
             </Button>
           </form>
 
-          {/* Divider */}
-          <div className="relative my-8">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[#2a3f35]" />
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-4 bg-[#0F1D18] text-gray-500">New to CareBrew+?</span>
+          {/* Invitation Only Notice */}
+          <div className="mt-8 p-4 rounded-xl bg-primary/5 border border-primary/20">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <Shield className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-white">Invitation Only Registration</p>
+                <p className="text-xs text-gray-400 mt-1">
+                  Agency registration requires an invitation from the Super Admin. If you've received an invitation email, please use the link provided.
+                </p>
+              </div>
             </div>
           </div>
-
-          {/* Sign Up Link */}
-          <Link to="/register">
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full h-12 border-[#2a3f35] text-white hover:bg-[#192A23] hover:border-primary/50 transition-all"
-            >
-              Create an Agency Account
-              <ArrowRight className="h-4 w-4 ml-2" />
-            </Button>
-          </Link>
 
           {/* Footer */}
           <p className="text-center text-sm text-gray-500 mt-8">

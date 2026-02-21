@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
+import * as mysql from 'mysql2/promise';
 import { authenticator } from 'otplib';
 import * as qrcode from 'qrcode';
 import { TeamMember, TeamMemberStatus } from '../team-members/entities/team-member.entity';
@@ -42,7 +43,13 @@ export class AuthService {
       email,
       password,
       phone,
+      inviteToken,
     } = registerDto;
+
+    // Validate invitation token if provided
+    if (inviteToken) {
+      await this.validateInviteToken(inviteToken);
+    }
 
     // Check if agency email exists
     const existingAgency = await this.agencyRepository.findOne({
@@ -93,6 +100,11 @@ export class AuthService {
     });
 
     await this.teamMemberRepository.save(owner);
+
+    // Mark invitation as accepted if token was provided
+    if (inviteToken) {
+      await this.markInvitationAccepted(inviteToken);
+    }
 
     // Send welcome email
     await this.emailService.sendWelcomeEmail(email, firstName);
@@ -343,6 +355,79 @@ export class AuthService {
   // Generate a 6-digit OTP
   private generateOtp(): string {
     return Math.floor(100000 + Math.random() * 900000).toString();
+  }
+
+  // Helper method to get Super Admin database connection
+  private async getSuperAdminConnection(): Promise<mysql.Connection> {
+    return mysql.createConnection({
+      host: this.configService.get('DB_HOST') || 'localhost',
+      port: parseInt(this.configService.get('DB_PORT') || '3306'),
+      user: this.configService.get('DB_USERNAME') || 'root',
+      password: this.configService.get('DB_PASSWORD'),
+      database: 'carebrew_super_admin',
+    });
+  }
+
+  /**
+   * Validate an invitation token from the Super Admin invitations table
+   */
+  async validateInviteToken(token: string): Promise<any> {
+    const connection = await this.getSuperAdminConnection();
+
+    try {
+      const [rows] = await connection.execute(
+        `SELECT id, email, firstName, lastName, agencyName, type, status, expiresAt
+         FROM invitations WHERE inviteToken = ?`,
+        [token],
+      );
+
+      const invitations = rows as any[];
+
+      if (!invitations || invitations.length === 0) {
+        throw new BadRequestException('Invalid invitation token');
+      }
+
+      const invitation = invitations[0];
+
+      if (invitation.status !== 'pending') {
+        throw new BadRequestException(`This invitation has already been ${invitation.status}`);
+      }
+
+      if (new Date(invitation.expiresAt) < new Date()) {
+        await connection.execute(
+          `UPDATE invitations SET status = 'expired' WHERE id = ?`,
+          [invitation.id],
+        );
+        throw new BadRequestException('This invitation has expired. Please request a new one.');
+      }
+
+      return {
+        valid: true,
+        firstName: invitation.firstName,
+        lastName: invitation.lastName,
+        email: invitation.email,
+        agencyName: invitation.agencyName,
+        type: invitation.type,
+      };
+    } finally {
+      await connection.end();
+    }
+  }
+
+  /**
+   * Mark an invitation as accepted
+   */
+  private async markInvitationAccepted(token: string): Promise<void> {
+    const connection = await this.getSuperAdminConnection();
+
+    try {
+      await connection.execute(
+        `UPDATE invitations SET status = 'accepted', updatedAt = NOW() WHERE inviteToken = ?`,
+        [token],
+      );
+    } finally {
+      await connection.end();
+    }
   }
 
   async sendLoginOtp(sendOtpDto: SendOtpDto): Promise<{ message: string }> {

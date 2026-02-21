@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
@@ -64,17 +64,59 @@ type Step = 0 | 1 | 2 | 3;
 
 export default function Register() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const inviteToken = searchParams.get('token');
   const [loading, setLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState<Step>(0);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
 
+  // Invitation state
+  const [inviteLoading, setInviteLoading] = useState(!!inviteToken);
+  const [inviteError, setInviteError] = useState('');
+  const [inviteData, setInviteData] = useState<{ firstName: string; lastName: string; email: string; hospitalName: string } | null>(null);
+
   // Email check state
   const [emailCheckResult, setEmailCheckResult] = useState<CheckEmailResponse | null>(null);
   const [isExistingUser, setIsExistingUser] = useState(false);
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
+
+  // Validate invitation token on mount
+  useEffect(() => {
+    if (!inviteToken) return;
+
+    const validateToken = async () => {
+      setInviteLoading(true);
+      try {
+        const response = await apiClient.get(`/auth/invite/validate/${inviteToken}`);
+        const data = (response.data as any).data || response.data;
+        setInviteData({
+          firstName: data.firstName,
+          lastName: data.lastName,
+          email: data.email,
+          hospitalName: data.hospitalName,
+        });
+        // Pre-fill form and skip to step 1
+        setFormData(prev => ({
+          ...prev,
+          adminFirstName: data.firstName,
+          adminLastName: data.lastName,
+          adminEmail: data.email,
+          hospitalName: data.hospitalName || '',
+        }));
+        setCurrentStep(1);
+      } catch (error: any) {
+        const message = error.response?.data?.message || 'Invalid or expired invitation';
+        setInviteError(message);
+      } finally {
+        setInviteLoading(false);
+      }
+    };
+
+    validateToken();
+  }, [inviteToken]);
 
   const [formData, setFormData] = useState({
     // Step 1: Hospital & Admin Information
@@ -310,6 +352,10 @@ export default function Register() {
 
   const handleBack = () => {
     if (currentStep === 1) {
+      if (inviteData) {
+        // Can't go back past step 1 in invitation flow
+        return;
+      }
       // Go back to email check step
       setCurrentStep(0);
       setEmailCheckResult(null);
@@ -370,6 +416,9 @@ export default function Register() {
 
         // Password
         password: formData.password,
+
+        // Include invite token if present
+        ...(inviteToken ? { inviteToken } : {}),
       };
 
       // Call Hospital Admin API to register
@@ -396,12 +445,18 @@ export default function Register() {
     }
   };
 
-  const steps = [
-    { number: 0, title: 'Email', icon: Mail },
-    { number: 1, title: 'Hospital & Admin Details', icon: Building2 },
-    { number: 2, title: 'Hospital Profile', icon: Stethoscope },
-    { number: 3, title: isExistingUser ? 'Verify OTP' : 'Security', icon: isExistingUser ? Shield : Lock },
-  ];
+  const steps = inviteData
+    ? [
+        { number: 1, title: 'Hospital & Admin Details', icon: Building2 },
+        { number: 2, title: 'Hospital Profile', icon: Stethoscope },
+        { number: 3, title: 'Security', icon: Lock },
+      ]
+    : [
+        { number: 0, title: 'Email', icon: Mail },
+        { number: 1, title: 'Hospital & Admin Details', icon: Building2 },
+        { number: 2, title: 'Hospital Profile', icon: Stethoscope },
+        { number: 3, title: isExistingUser ? 'Verify OTP' : 'Security', icon: isExistingUser ? Shield : Lock },
+      ];
 
   const stats = [
     { value: '500+', label: 'Partner Hospitals' },
@@ -416,6 +471,67 @@ export default function Register() {
     { icon: BarChart3, title: 'Real-time Analytics', desc: 'Track revenue and KPIs' },
     { icon: Shield, title: 'HIPAA Compliant', desc: 'Enterprise-grade security' },
   ];
+
+  // Show invitation required message if no token
+  if (!inviteToken) {
+    return (
+      <div className="min-h-screen flex items-center justify-center dark bg-[#0F1D18] p-4">
+        <div className="w-full max-w-md text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/10 border border-amber-500/20 mx-auto mb-6">
+            <Shield className="h-8 w-8 text-amber-500" />
+          </div>
+          <h1 className="text-2xl font-bold text-white mb-3">Invitation Required</h1>
+          <p className="text-gray-400 mb-6">
+            Hospital registration is by invitation only. You need a valid invitation link from a Super Admin to register your hospital.
+          </p>
+          <div className="p-4 rounded-xl bg-[#192A23]/50 border border-[#2a3f35] mb-6">
+            <p className="text-sm text-gray-400">
+              If you've received an invitation email, please click the registration link in that email to get started.
+            </p>
+          </div>
+          <Link to="/login">
+            <Button className="w-full h-12 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold">
+              Go to Login
+              <ArrowRight className="h-4 w-4 ml-2" />
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Show loading while validating token
+  if (inviteLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center dark bg-[#0F1D18]">
+        <div className="text-center">
+          <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto mb-4" />
+          <p className="text-gray-400">Validating your invitation...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error if token is invalid
+  if (inviteError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center dark bg-[#0F1D18] p-4">
+        <div className="w-full max-w-md text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-red-500/10 border border-red-500/20 mx-auto mb-6">
+            <AlertCircle className="h-8 w-8 text-red-500" />
+          </div>
+          <h1 className="text-2xl font-bold text-white mb-3">Invalid Invitation</h1>
+          <p className="text-gray-400 mb-6">{inviteError}</p>
+          <Link to="/login">
+            <Button className="w-full h-12 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold">
+              Go to Login
+              <ArrowRight className="h-4 w-4 ml-2" />
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex dark bg-[#0F1D18]">
@@ -597,7 +713,12 @@ export default function Register() {
           <div className="text-center mb-4">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-3">
               <Sparkles className="h-3.5 w-3.5 text-primary" />
-              <span className="text-xs text-primary font-medium">Step {currentStep + 1} of 4</span>
+              <span className="text-xs text-primary font-medium">
+                {inviteData
+                  ? `Step ${currentStep} of 3`
+                  : `Step ${currentStep + 1} of 4`
+                }
+              </span>
             </div>
             <h2 className="text-xl font-bold text-white mb-1">
               {currentStep === 0 && 'Enter Your Email'}
@@ -694,9 +815,10 @@ export default function Register() {
                       <Input
                         type="text"
                         placeholder="City General Hospital"
-                        className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                        className={cn("h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary", inviteData?.hospitalName && "opacity-60 cursor-not-allowed")}
                         value={formData.hospitalName}
                         onChange={(e) => updateFormData('hospitalName', e.target.value)}
+                        readOnly={!!inviteData?.hospitalName}
                         required
                       />
                     </div>
@@ -809,9 +931,10 @@ export default function Register() {
                         <Input
                           type="text"
                           placeholder="John"
-                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          className={cn("h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary", inviteData && "opacity-60 cursor-not-allowed")}
                           value={formData.adminFirstName}
                           onChange={(e) => updateFormData('adminFirstName', e.target.value)}
+                          readOnly={!!inviteData}
                           required
                         />
                       </div>
@@ -823,9 +946,10 @@ export default function Register() {
                         <Input
                           type="text"
                           placeholder="Doe"
-                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          className={cn("h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary", inviteData && "opacity-60 cursor-not-allowed")}
                           value={formData.adminLastName}
                           onChange={(e) => updateFormData('adminLastName', e.target.value)}
+                          readOnly={!!inviteData}
                           required
                         />
                       </div>
@@ -841,9 +965,10 @@ export default function Register() {
                         <Input
                           type="email"
                           placeholder="admin@hospital.com"
-                          className="h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary"
+                          className={cn("h-10 pl-10 text-sm bg-[#0F1D18] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary", inviteData && "opacity-60 cursor-not-allowed")}
                           value={formData.adminEmail}
                           onChange={(e) => updateFormData('adminEmail', e.target.value)}
+                          readOnly={!!inviteData}
                           required
                         />
                       </div>

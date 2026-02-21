@@ -166,34 +166,29 @@ export class EmailService {
   }
 
   async sendHospitalInvitationEmail(
-    adminEmail: string,
+    email: string,
     firstName: string,
     hospitalName: string,
-    loginEmail: string,
-    password: string,
+    registrationLink: string,
   ): Promise<boolean> {
-    const portalUrl =
-      this.configService.get('HOSPITAL_PORTAL_URL') ||
-      'https://hospital-admin.carebrew.com';
-    const subject = `You're Invited to CareBrew – Hospital Admin Portal`;
+    const subject = `You're Invited to CareBrew – Complete Your Hospital Registration`;
     const html = `<!DOCTYPE html><html><head><style>
       body{font-family:Arial,sans-serif;line-height:1.6;color:#333;margin:0}
       .wrap{max-width:600px;margin:0 auto;padding:20px}
       .hdr{background:linear-gradient(135deg,#1e40af,#1d4ed8);color:#fff;padding:30px;text-align:center;border-radius:12px 12px 0 0}
       .badge{background:rgba(255,255,255,.2);padding:5px 14px;border-radius:20px;font-size:13px;font-weight:700;display:inline-block;margin:6px 0}
       .body{background:#f8fafc;padding:30px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 12px 12px}
-      .creds{background:#fff;border:2px solid #3b82f6;border-radius:10px;padding:20px;margin:20px 0}
+      .info{background:#fff;border:2px solid #3b82f6;border-radius:10px;padding:20px;margin:20px 0}
       .crow{padding:10px 0;border-bottom:1px solid #f1f5f9}
       .crow:last-child{border-bottom:none}
       .clabel{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:1px}
-      .cval{font-size:16px;font-weight:700;color:#1e293b;font-family:monospace;background:#f8fafc;padding:3px 8px;border-radius:4px;display:inline-block;margin-top:3px}
-      .purl{background:#f0fdf4;border:2px solid #22c55e;border-radius:10px;padding:16px;margin:16px 0;text-align:center}
-      .purl a{color:#16a34a;font-weight:700;font-size:16px}
-      .pend{background:#fff7ed;border-left:4px solid #f97316;padding:14px;border-radius:0 8px 8px 0;margin:16px 0;font-size:14px}
+      .cval{font-size:16px;font-weight:700;color:#1e293b;background:#f8fafc;padding:3px 8px;border-radius:4px;display:inline-block;margin-top:3px}
+      .cta{text-align:center;margin:24px 0}
+      .cta a{background:linear-gradient(135deg,#1e40af,#1d4ed8);color:#fff;padding:14px 40px;text-decoration:none;border-radius:8px;font-size:16px;font-weight:700;display:inline-block}
+      .expire{background:#fff7ed;border-left:4px solid #f97316;padding:14px;border-radius:0 8px 8px 0;margin:16px 0;font-size:14px}
       .steps{background:#fff;border-radius:8px;padding:16px 20px;margin:16px 0;border:1px solid #e2e8f0}
       .step{display:flex;align-items:flex-start;gap:12px;padding:7px 0}
       .snum{background:#3b82f6;color:#fff;min-width:24px;height:24px;border-radius:50%;text-align:center;font-size:12px;font-weight:700;line-height:24px}
-      .warn{background:#fefce8;border-left:4px solid #eab308;padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;font-size:13px}
       .foot{text-align:center;margin-top:20px;color:#94a3b8;font-size:12px}
     </style></head><body>
     <div class="wrap">
@@ -204,25 +199,23 @@ export class EmailService {
       </div>
       <div class="body">
         <h2 style="margin-top:0">Hello ${firstName}!</h2>
-        <p>Your hospital <strong>${hospitalName}</strong> has been registered on CareBrew. Use the credentials below to access the <strong>Hospital Admin Portal</strong>.</p>
-        <div class="creds">
-          <h3 style="margin:0 0 12px;color:#1e40af;font-size:12px;text-transform:uppercase;letter-spacing:1px">Your Login Credentials</h3>
-          <div class="crow"><div class="clabel">Login Email</div><div class="cval">${loginEmail}</div></div>
-          <div class="crow"><div class="clabel">Temporary Password</div><div class="cval">${password}</div></div>
+        <p>You have been invited to register <strong>${hospitalName}</strong> on the CareBrew Hospital Admin Portal. Click the button below to complete your registration.</p>
+        <div class="info">
+          <h3 style="margin:0 0 12px;color:#1e40af;font-size:12px;text-transform:uppercase;letter-spacing:1px">Invitation Details</h3>
+          <div class="crow"><div class="clabel">Hospital</div><div class="cval">${hospitalName}</div></div>
+          <div class="crow"><div class="clabel">Email</div><div class="cval">${email}</div></div>
         </div>
-        <div class="purl">
-          <p style="margin:0 0 6px;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:1px">Hospital Admin Portal</p>
-          <a href="${portalUrl}">${portalUrl}</a>
+        <div class="cta">
+          <a href="${registrationLink}">Complete Your Registration</a>
         </div>
-        <div class="pend"><strong>Account Status: Pending Approval</strong><br>Your account awaits Super Admin review. You'll receive a confirmation email once activated.</div>
+        <div class="expire"><strong>This invitation expires in 7 days.</strong><br>If the link has expired, please contact your CareBrew administrator for a new invitation.</div>
         <div class="steps">
-          <strong style="font-size:14px">Next Steps After Approval:</strong>
-          <div class="step"><div class="snum">1</div><div>Visit the Hospital Admin Portal using the URL above</div></div>
-          <div class="step"><div class="snum">2</div><div>Log in with your email and temporary password</div></div>
-          <div class="step"><div class="snum">3</div><div>Change your password immediately</div></div>
-          <div class="step"><div class="snum">4</div><div>Complete your hospital profile and add medical staff</div></div>
+          <strong style="font-size:14px">What You'll Need:</strong>
+          <div class="step"><div class="snum">1</div><div>Hospital details (address, phone, registration number)</div></div>
+          <div class="step"><div class="snum">2</div><div>Hospital profile (type, accreditation, specialties, infrastructure)</div></div>
+          <div class="step"><div class="snum">3</div><div>Create a secure password for your account</div></div>
         </div>
-        <div class="warn"><strong>Security Notice:</strong> Change your password on first login. Keep credentials confidential.</div>
+        <p style="font-size:13px;color:#64748b">If you didn't expect this invitation, you can safely ignore this email.</p>
         <p>Questions? Contact CareBrew support.<br><br>Best regards,<br><strong>The CareBrew Super Admin Team</strong></p>
       </div>
       <div class="foot">
@@ -231,40 +224,34 @@ export class EmailService {
       </div>
     </div></body></html>`;
 
-    const text = `Hello ${firstName}!\n\nYour hospital ${hospitalName} is registered on CareBrew.\n\nLogin Email: ${loginEmail}\nTemporary Password: ${password}\nPortal URL: ${portalUrl}\n\nYour account is PENDING APPROVAL. You'll get a confirmation email once activated.\n\nNext Steps (after approval):\n1. Visit the portal URL above\n2. Log in with your credentials\n3. Change your password immediately\n4. Complete your hospital profile\n\nBest regards,\nCareBrew Super Admin Team`;
+    const text = `Hello ${firstName}!\n\nYou have been invited to register ${hospitalName} on CareBrew Hospital Admin Portal.\n\nComplete your registration here: ${registrationLink}\n\nThis invitation expires in 7 days.\n\nBest regards,\nCareBrew Super Admin Team`;
 
-    return this.sendEmail({ to: adminEmail, subject, html, text });
+    return this.sendEmail({ to: email, subject, html, text });
   }
 
   async sendDoctorInvitationEmail(
-    doctorEmail: string,
+    email: string,
     firstName: string,
-    specialization: string,
-    loginEmail: string,
-    password: string,
+    registrationLink: string,
   ): Promise<boolean> {
-    const portalUrl =
-      this.configService.get('DOCTOR_PORTAL_URL') ||
-      'https://doctor.carebrew.com';
-    const subject = `You're Invited to CareBrew – Doctor Portal`;
+    const subject = `You're Invited to CareBrew – Complete Your Doctor Registration`;
     const html = `<!DOCTYPE html><html><head><style>
       body{font-family:Arial,sans-serif;line-height:1.6;color:#333;margin:0}
       .wrap{max-width:600px;margin:0 auto;padding:20px}
       .hdr{background:linear-gradient(135deg,#065f46,#047857);color:#fff;padding:30px;text-align:center;border-radius:12px 12px 0 0}
       .badge{background:rgba(255,255,255,.2);padding:5px 14px;border-radius:20px;font-size:13px;font-weight:700;display:inline-block;margin:6px 0}
       .body{background:#f8fafc;padding:30px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 12px 12px}
-      .creds{background:#fff;border:2px solid #10b981;border-radius:10px;padding:20px;margin:20px 0}
+      .info{background:#fff;border:2px solid #10b981;border-radius:10px;padding:20px;margin:20px 0}
       .crow{padding:10px 0;border-bottom:1px solid #f1f5f9}
       .crow:last-child{border-bottom:none}
       .clabel{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:1px}
-      .cval{font-size:16px;font-weight:700;color:#1e293b;font-family:monospace;background:#f8fafc;padding:3px 8px;border-radius:4px;display:inline-block;margin-top:3px}
-      .purl{background:#f0fdf4;border:2px solid #22c55e;border-radius:10px;padding:16px;margin:16px 0;text-align:center}
-      .purl a{color:#16a34a;font-weight:700;font-size:16px}
-      .pend{background:#fff7ed;border-left:4px solid #f97316;padding:14px;border-radius:0 8px 8px 0;margin:16px 0;font-size:14px}
+      .cval{font-size:16px;font-weight:700;color:#1e293b;background:#f8fafc;padding:3px 8px;border-radius:4px;display:inline-block;margin-top:3px}
+      .cta{text-align:center;margin:24px 0}
+      .cta a{background:linear-gradient(135deg,#065f46,#047857);color:#fff;padding:14px 40px;text-decoration:none;border-radius:8px;font-size:16px;font-weight:700;display:inline-block}
+      .expire{background:#fff7ed;border-left:4px solid #f97316;padding:14px;border-radius:0 8px 8px 0;margin:16px 0;font-size:14px}
       .steps{background:#fff;border-radius:8px;padding:16px 20px;margin:16px 0;border:1px solid #e2e8f0}
       .step{display:flex;align-items:flex-start;gap:12px;padding:7px 0}
       .snum{background:#10b981;color:#fff;min-width:24px;height:24px;border-radius:50%;text-align:center;font-size:12px;font-weight:700;line-height:24px}
-      .warn{background:#fefce8;border-left:4px solid #eab308;padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;font-size:13px}
       .foot{text-align:center;margin-top:20px;color:#94a3b8;font-size:12px}
     </style></head><body>
     <div class="wrap">
@@ -275,25 +262,23 @@ export class EmailService {
       </div>
       <div class="body">
         <h2 style="margin-top:0">Hello Dr. ${firstName}!</h2>
-        <p>You have been registered as a <strong>${specialization || 'Medical Professional'}</strong> on CareBrew. Use the credentials below to access the <strong>Doctor Portal</strong>.</p>
-        <div class="creds">
-          <h3 style="margin:0 0 12px;color:#065f46;font-size:12px;text-transform:uppercase;letter-spacing:1px">Your Login Credentials</h3>
-          <div class="crow"><div class="clabel">Login Email</div><div class="cval">${loginEmail}</div></div>
-          <div class="crow"><div class="clabel">Temporary Password</div><div class="cval">${password}</div></div>
+        <p>You have been invited to join the CareBrew Doctor Portal. Click the button below to complete your registration and set up your profile.</p>
+        <div class="info">
+          <h3 style="margin:0 0 12px;color:#065f46;font-size:12px;text-transform:uppercase;letter-spacing:1px">Invitation Details</h3>
+          <div class="crow"><div class="clabel">Email</div><div class="cval">${email}</div></div>
         </div>
-        <div class="purl">
-          <p style="margin:0 0 6px;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:1px">Doctor Portal</p>
-          <a href="${portalUrl}">${portalUrl}</a>
+        <div class="cta">
+          <a href="${registrationLink}">Complete Your Registration</a>
         </div>
-        <div class="pend"><strong>Account Status: Pending Approval</strong><br>Your account awaits Super Admin review. You'll receive a confirmation email once activated.</div>
+        <div class="expire"><strong>This invitation expires in 7 days.</strong><br>If the link has expired, please contact your CareBrew administrator for a new invitation.</div>
         <div class="steps">
-          <strong style="font-size:14px">Next Steps After Approval:</strong>
-          <div class="step"><div class="snum">1</div><div>Visit the Doctor Portal using the URL above</div></div>
-          <div class="step"><div class="snum">2</div><div>Log in with your email and temporary password</div></div>
-          <div class="step"><div class="snum">3</div><div>Change your password immediately</div></div>
-          <div class="step"><div class="snum">4</div><div>Complete your profile and set your availability</div></div>
+          <strong style="font-size:14px">What You'll Need:</strong>
+          <div class="step"><div class="snum">1</div><div>Personal information and contact details</div></div>
+          <div class="step"><div class="snum">2</div><div>Medical credentials (license number, specialization)</div></div>
+          <div class="step"><div class="snum">3</div><div>Education and practice details</div></div>
+          <div class="step"><div class="snum">4</div><div>Create a secure password for your account</div></div>
         </div>
-        <div class="warn"><strong>Security Notice:</strong> Change your password on first login. Keep credentials confidential.</div>
+        <p style="font-size:13px;color:#64748b">If you didn't expect this invitation, you can safely ignore this email.</p>
         <p>Questions? Contact CareBrew support.<br><br>Best regards,<br><strong>The CareBrew Super Admin Team</strong></p>
       </div>
       <div class="foot">
@@ -302,9 +287,134 @@ export class EmailService {
       </div>
     </div></body></html>`;
 
-    const text = `Hello Dr. ${firstName}!\n\nYou have been registered as a ${specialization || 'Medical Professional'} on CareBrew.\n\nLogin Email: ${loginEmail}\nTemporary Password: ${password}\nPortal URL: ${portalUrl}\n\nYour account is PENDING APPROVAL.\n\nBest regards,\nCareBrew Super Admin Team`;
+    const text = `Hello Dr. ${firstName}!\n\nYou have been invited to join the CareBrew Doctor Portal.\n\nComplete your registration here: ${registrationLink}\n\nThis invitation expires in 7 days.\n\nBest regards,\nCareBrew Super Admin Team`;
 
-    return this.sendEmail({ to: doctorEmail, subject, html, text });
+    return this.sendEmail({ to: email, subject, html, text });
+  }
+
+  async sendAgencyInvitationEmail(
+    email: string,
+    firstName: string,
+    agencyName: string,
+    registrationLink: string,
+  ): Promise<boolean> {
+    const subject = `You're Invited to CareBrew – Complete Your Agency Registration`;
+    const html = `<!DOCTYPE html><html><head><style>
+      body{font-family:Arial,sans-serif;line-height:1.6;color:#333;margin:0}
+      .wrap{max-width:600px;margin:0 auto;padding:20px}
+      .hdr{background:linear-gradient(135deg,#7c3aed,#8b5cf6);color:#fff;padding:30px;text-align:center;border-radius:12px 12px 0 0}
+      .badge{background:rgba(255,255,255,.2);padding:5px 14px;border-radius:20px;font-size:13px;font-weight:700;display:inline-block;margin:6px 0}
+      .body{background:#f8fafc;padding:30px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 12px 12px}
+      .info{background:#fff;border:2px solid #8b5cf6;border-radius:10px;padding:20px;margin:20px 0}
+      .crow{padding:10px 0;border-bottom:1px solid #f1f5f9}
+      .crow:last-child{border-bottom:none}
+      .clabel{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:1px}
+      .cval{font-size:16px;font-weight:700;color:#1e293b;background:#f8fafc;padding:3px 8px;border-radius:4px;display:inline-block;margin-top:3px}
+      .cta{text-align:center;margin:24px 0}
+      .cta a{background:linear-gradient(135deg,#7c3aed,#8b5cf6);color:#fff;padding:14px 40px;text-decoration:none;border-radius:8px;font-size:16px;font-weight:700;display:inline-block}
+      .expire{background:#fff7ed;border-left:4px solid #f97316;padding:14px;border-radius:0 8px 8px 0;margin:16px 0;font-size:14px}
+      .steps{background:#fff;border-radius:8px;padding:16px 20px;margin:16px 0;border:1px solid #e2e8f0}
+      .step{display:flex;align-items:flex-start;gap:12px;padding:7px 0}
+      .snum{background:#8b5cf6;color:#fff;min-width:24px;height:24px;border-radius:50%;text-align:center;font-size:12px;font-weight:700;line-height:24px}
+      .foot{text-align:center;margin-top:20px;color:#94a3b8;font-size:12px}
+    </style></head><body>
+    <div class="wrap">
+      <div class="hdr">
+        <h1 style="margin:0 0 8px;font-size:26px">CareBrew Healthcare</h1>
+        <div class="badge">Agency Portal</div>
+        <p style="margin:8px 0 0;opacity:.85;font-size:14px">Invitation from CareBrew Super Admin</p>
+      </div>
+      <div class="body">
+        <h2 style="margin-top:0">Hello ${firstName}!</h2>
+        <p>You have been invited to register <strong>${agencyName}</strong> on the CareBrew Agency Portal. Click the button below to complete your registration.</p>
+        <div class="info">
+          <h3 style="margin:0 0 12px;color:#7c3aed;font-size:12px;text-transform:uppercase;letter-spacing:1px">Invitation Details</h3>
+          <div class="crow"><div class="clabel">Agency</div><div class="cval">${agencyName}</div></div>
+          <div class="crow"><div class="clabel">Email</div><div class="cval">${email}</div></div>
+        </div>
+        <div class="cta">
+          <a href="${registrationLink}">Complete Your Registration</a>
+        </div>
+        <div class="expire"><strong>This invitation expires in 7 days.</strong><br>If the link has expired, please contact your CareBrew administrator for a new invitation.</div>
+        <div class="steps">
+          <strong style="font-size:14px">What You'll Need:</strong>
+          <div class="step"><div class="snum">1</div><div>Agency details (name, email, contact info)</div></div>
+          <div class="step"><div class="snum">2</div><div>Create a secure password for your account</div></div>
+        </div>
+        <p style="font-size:13px;color:#64748b">If you didn't expect this invitation, you can safely ignore this email.</p>
+        <p>Questions? Contact CareBrew support.<br><br>Best regards,<br><strong>The CareBrew Super Admin Team</strong></p>
+      </div>
+      <div class="foot">
+        <p>&copy; ${new Date().getFullYear()} CareBrew Healthcare Platform. All rights reserved.</p>
+        <p>Automated invitation — please do not reply.</p>
+      </div>
+    </div></body></html>`;
+
+    const text = `Hello ${firstName}!\n\nYou have been invited to register ${agencyName} on CareBrew Agency Portal.\n\nComplete your registration here: ${registrationLink}\n\nThis invitation expires in 7 days.\n\nBest regards,\nCareBrew Super Admin Team`;
+
+    return this.sendEmail({ to: email, subject, html, text });
+  }
+
+  async sendInsuranceInvitationEmail(
+    email: string,
+    firstName: string,
+    registrationLink: string,
+  ): Promise<boolean> {
+    const subject = `You're Invited to CareBrew – Complete Your Insurance Registration`;
+    const html = `<!DOCTYPE html><html><head><style>
+      body{font-family:Arial,sans-serif;line-height:1.6;color:#333;margin:0}
+      .wrap{max-width:600px;margin:0 auto;padding:20px}
+      .hdr{background:linear-gradient(135deg,#0369a1,#0284c7);color:#fff;padding:30px;text-align:center;border-radius:12px 12px 0 0}
+      .badge{background:rgba(255,255,255,.2);padding:5px 14px;border-radius:20px;font-size:13px;font-weight:700;display:inline-block;margin:6px 0}
+      .body{background:#f8fafc;padding:30px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 12px 12px}
+      .info{background:#fff;border:2px solid #0284c7;border-radius:10px;padding:20px;margin:20px 0}
+      .crow{padding:10px 0;border-bottom:1px solid #f1f5f9}
+      .crow:last-child{border-bottom:none}
+      .clabel{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:1px}
+      .cval{font-size:16px;font-weight:700;color:#1e293b;background:#f8fafc;padding:3px 8px;border-radius:4px;display:inline-block;margin-top:3px}
+      .cta{text-align:center;margin:24px 0}
+      .cta a{background:linear-gradient(135deg,#0369a1,#0284c7);color:#fff;padding:14px 40px;text-decoration:none;border-radius:8px;font-size:16px;font-weight:700;display:inline-block}
+      .expire{background:#fff7ed;border-left:4px solid #f97316;padding:14px;border-radius:0 8px 8px 0;margin:16px 0;font-size:14px}
+      .steps{background:#fff;border-radius:8px;padding:16px 20px;margin:16px 0;border:1px solid #e2e8f0}
+      .step{display:flex;align-items:flex-start;gap:12px;padding:7px 0}
+      .snum{background:#0284c7;color:#fff;min-width:24px;height:24px;border-radius:50%;text-align:center;font-size:12px;font-weight:700;line-height:24px}
+      .foot{text-align:center;margin-top:20px;color:#94a3b8;font-size:12px}
+    </style></head><body>
+    <div class="wrap">
+      <div class="hdr">
+        <h1 style="margin:0 0 8px;font-size:26px">CareBrew Healthcare</h1>
+        <div class="badge">Insurance Portal</div>
+        <p style="margin:8px 0 0;opacity:.85;font-size:14px">Invitation from CareBrew Super Admin</p>
+      </div>
+      <div class="body">
+        <h2 style="margin-top:0">Hello ${firstName}!</h2>
+        <p>You have been invited to join the CareBrew Insurance Portal. Click the button below to complete your registration and set up your profile.</p>
+        <div class="info">
+          <h3 style="margin:0 0 12px;color:#0369a1;font-size:12px;text-transform:uppercase;letter-spacing:1px">Invitation Details</h3>
+          <div class="crow"><div class="clabel">Email</div><div class="cval">${email}</div></div>
+        </div>
+        <div class="cta">
+          <a href="${registrationLink}">Complete Your Registration</a>
+        </div>
+        <div class="expire"><strong>This invitation expires in 7 days.</strong><br>If the link has expired, please contact your CareBrew administrator for a new invitation.</div>
+        <div class="steps">
+          <strong style="font-size:14px">What You'll Need:</strong>
+          <div class="step"><div class="snum">1</div><div>Personal information and contact details</div></div>
+          <div class="step"><div class="snum">2</div><div>Role and department information</div></div>
+          <div class="step"><div class="snum">3</div><div>Create a secure password for your account</div></div>
+        </div>
+        <p style="font-size:13px;color:#64748b">If you didn't expect this invitation, you can safely ignore this email.</p>
+        <p>Questions? Contact CareBrew support.<br><br>Best regards,<br><strong>The CareBrew Super Admin Team</strong></p>
+      </div>
+      <div class="foot">
+        <p>&copy; ${new Date().getFullYear()} CareBrew Healthcare Platform. All rights reserved.</p>
+        <p>Automated invitation — please do not reply.</p>
+      </div>
+    </div></body></html>`;
+
+    const text = `Hello ${firstName}!\n\nYou have been invited to join the CareBrew Insurance Portal.\n\nComplete your registration here: ${registrationLink}\n\nThis invitation expires in 7 days.\n\nBest regards,\nCareBrew Super Admin Team`;
+
+    return this.sendEmail({ to: email, subject, html, text });
   }
 
   async sendWelcomeEmail(

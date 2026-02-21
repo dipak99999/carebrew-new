@@ -14,25 +14,353 @@ import * as bcrypt from 'bcrypt';
 const { authenticator } = require('otplib');
 import * as QRCode from 'qrcode';
 import { AdminUser } from './entities/admin-user.entity';
+import { Invitation, InvitationType, InvitationStatus } from './entities/invitation.entity';
 import { EmailService } from '../../common/services/email.service';
 import { RegisterAdminDto } from './dto/register-admin.dto';
 import { RegisterHospitalDto } from './dto/register-hospital.dto';
 import { RegisterDoctorDto } from './dto/register-doctor.dto';
+import { InviteHospitalDto } from './dto/invite-hospital.dto';
+import { InviteDoctorDto } from './dto/invite-doctor.dto';
+import { InviteAgencyDto } from './dto/invite-agency.dto';
+import { InviteInsuranceDto } from './dto/invite-insurance.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { AdminStatus, PortalType, AdminRole } from '../../common/types/admin-role.enum';
+import { randomUUID } from 'crypto';
 
 @Injectable()
 export class AuthService {
   constructor(
     @InjectRepository(AdminUser)
     private readonly adminUserRepository: Repository<AdminUser>,
+    @InjectRepository(Invitation)
+    private readonly invitationRepository: Repository<Invitation>,
     @InjectDataSource('patientPortal')
     private readonly patientPortalDb: DataSource,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
     private readonly emailService: EmailService,
   ) {}
+
+  // ─── Invitation Methods ──────────────────────────────────────────────────────
+
+  // Invite a hospital (Super Admin enters only: firstName, lastName, email, hospitalName)
+  async inviteHospital(dto: InviteHospitalDto, invitedByAdminId: string): Promise<any> {
+    // Check if email already has hospital access
+    const existingUser = await this.adminUserRepository.findOne({
+      where: { email: dto.email },
+    });
+    if (existingUser?.hasHospitalAccess) {
+      throw new ConflictException('This email already has hospital access');
+    }
+
+    // Revoke any existing pending invitation for this email + type
+    await this.invitationRepository.update(
+      { email: dto.email, type: InvitationType.HOSPITAL, status: InvitationStatus.PENDING },
+      { status: InvitationStatus.REVOKED },
+    );
+
+    // Create new invitation
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7); // 7 days to register
+
+    const invitation = this.invitationRepository.create({
+      email: dto.email,
+      firstName: dto.firstName,
+      lastName: dto.lastName,
+      hospitalName: dto.hospitalName,
+      type: InvitationType.HOSPITAL,
+      inviteToken: randomUUID(),
+      status: InvitationStatus.PENDING,
+      invitedBy: invitedByAdminId,
+      expiresAt,
+    });
+
+    await this.invitationRepository.save(invitation);
+
+    // Build registration link
+    const hospitalPortalUrl = this.configService.get('HOSPITAL_PORTAL_URL') || 'http://localhost:8003';
+    const registrationLink = `${hospitalPortalUrl}/register?token=${invitation.inviteToken}`;
+
+    // Send invitation email with registration link
+    try {
+      await this.emailService.sendHospitalInvitationEmail(
+        dto.email,
+        dto.firstName,
+        dto.hospitalName,
+        registrationLink,
+      );
+    } catch {
+      // Non-blocking — email failure should not fail the invitation
+    }
+
+    return {
+      message: 'Hospital invitation sent successfully',
+      invitationId: invitation.id,
+      email: dto.email,
+      hospitalName: dto.hospitalName,
+      expiresAt: invitation.expiresAt,
+    };
+  }
+
+  // Invite a doctor (Super Admin enters only: firstName, lastName, email)
+  async inviteDoctor(dto: InviteDoctorDto, invitedByAdminId: string): Promise<any> {
+    // Check if email already has doctor access
+    const existingUser = await this.adminUserRepository.findOne({
+      where: { email: dto.email },
+    });
+    if (existingUser?.hasDoctorAccess) {
+      throw new ConflictException('This email already has doctor access');
+    }
+
+    // Revoke any existing pending invitation for this email + type
+    await this.invitationRepository.update(
+      { email: dto.email, type: InvitationType.DOCTOR, status: InvitationStatus.PENDING },
+      { status: InvitationStatus.REVOKED },
+    );
+
+    // Create new invitation
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7);
+
+    const invitation = this.invitationRepository.create({
+      email: dto.email,
+      firstName: dto.firstName,
+      lastName: dto.lastName,
+      hospitalName: null,
+      type: InvitationType.DOCTOR,
+      inviteToken: randomUUID(),
+      status: InvitationStatus.PENDING,
+      invitedBy: invitedByAdminId,
+      expiresAt,
+    });
+
+    await this.invitationRepository.save(invitation);
+
+    // Build registration link
+    const doctorPortalUrl = this.configService.get('DOCTOR_PORTAL_URL') || 'http://localhost:8002';
+    const registrationLink = `${doctorPortalUrl}/register?token=${invitation.inviteToken}`;
+
+    // Send invitation email with registration link
+    try {
+      await this.emailService.sendDoctorInvitationEmail(
+        dto.email,
+        dto.firstName,
+        registrationLink,
+      );
+    } catch {
+      // Non-blocking
+    }
+
+    return {
+      message: 'Doctor invitation sent successfully',
+      invitationId: invitation.id,
+      email: dto.email,
+      expiresAt: invitation.expiresAt,
+    };
+  }
+
+  // Invite an agency (Super Admin enters: firstName, lastName, email, agencyName)
+  async inviteAgency(dto: InviteAgencyDto, invitedByAdminId: string): Promise<any> {
+    // Revoke any existing pending invitation for this email + type
+    await this.invitationRepository.update(
+      { email: dto.email, type: InvitationType.AGENCY, status: InvitationStatus.PENDING },
+      { status: InvitationStatus.REVOKED },
+    );
+
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7);
+
+    const invitation = this.invitationRepository.create({
+      email: dto.email,
+      firstName: dto.firstName,
+      lastName: dto.lastName,
+      hospitalName: null,
+      agencyName: dto.agencyName,
+      type: InvitationType.AGENCY,
+      inviteToken: randomUUID(),
+      status: InvitationStatus.PENDING,
+      invitedBy: invitedByAdminId,
+      expiresAt,
+    });
+
+    await this.invitationRepository.save(invitation);
+
+    const agencyPortalUrl = this.configService.get('AGENCY_PORTAL_URL') || 'http://localhost:8001';
+    const registrationLink = `${agencyPortalUrl}/register?token=${invitation.inviteToken}`;
+
+    try {
+      await this.emailService.sendAgencyInvitationEmail(
+        dto.email,
+        dto.firstName,
+        dto.agencyName,
+        registrationLink,
+      );
+    } catch {
+      // Non-blocking
+    }
+
+    return {
+      message: 'Agency invitation sent successfully',
+      invitationId: invitation.id,
+      email: dto.email,
+      agencyName: dto.agencyName,
+      expiresAt: invitation.expiresAt,
+    };
+  }
+
+  // Invite an insurance user (Super Admin enters: firstName, lastName, email)
+  async inviteInsurance(dto: InviteInsuranceDto, invitedByAdminId: string): Promise<any> {
+    // Revoke any existing pending invitation for this email + type
+    await this.invitationRepository.update(
+      { email: dto.email, type: InvitationType.INSURANCE, status: InvitationStatus.PENDING },
+      { status: InvitationStatus.REVOKED },
+    );
+
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7);
+
+    const invitation = this.invitationRepository.create({
+      email: dto.email,
+      firstName: dto.firstName,
+      lastName: dto.lastName,
+      hospitalName: null,
+      agencyName: null,
+      type: InvitationType.INSURANCE,
+      inviteToken: randomUUID(),
+      status: InvitationStatus.PENDING,
+      invitedBy: invitedByAdminId,
+      expiresAt,
+    });
+
+    await this.invitationRepository.save(invitation);
+
+    const insurancePortalUrl = this.configService.get('INSURANCE_PORTAL_URL') || 'http://localhost:8004';
+    const registrationLink = `${insurancePortalUrl}/register?token=${invitation.inviteToken}`;
+
+    try {
+      await this.emailService.sendInsuranceInvitationEmail(
+        dto.email,
+        dto.firstName,
+        registrationLink,
+      );
+    } catch {
+      // Non-blocking
+    }
+
+    return {
+      message: 'Insurance invitation sent successfully',
+      invitationId: invitation.id,
+      email: dto.email,
+      expiresAt: invitation.expiresAt,
+    };
+  }
+
+  // Validate an invitation token (called from registration pages)
+  async validateInviteToken(token: string): Promise<any> {
+    const invitation = await this.invitationRepository.findOne({
+      where: { inviteToken: token },
+    });
+
+    if (!invitation) {
+      throw new NotFoundException('Invalid invitation link');
+    }
+
+    if (invitation.status !== InvitationStatus.PENDING) {
+      throw new BadRequestException(
+        invitation.status === InvitationStatus.ACCEPTED
+          ? 'This invitation has already been used'
+          : 'This invitation has been revoked or expired',
+      );
+    }
+
+    if (new Date() > invitation.expiresAt) {
+      // Mark as expired
+      invitation.status = InvitationStatus.EXPIRED;
+      await this.invitationRepository.save(invitation);
+      throw new BadRequestException('This invitation has expired. Please contact your administrator for a new invitation.');
+    }
+
+    return {
+      firstName: invitation.firstName,
+      lastName: invitation.lastName,
+      email: invitation.email,
+      hospitalName: invitation.hospitalName,
+      agencyName: invitation.agencyName,
+      type: invitation.type,
+    };
+  }
+
+  // Get all invitations with registration details (for Super Admin dashboard)
+  async getInvitations(type?: string): Promise<any[]> {
+    const where: any = {};
+    if (type === 'hospital' || type === 'doctor' || type === 'agency' || type === 'insurance') {
+      where.type = type as InvitationType;
+    }
+
+    const invitations = await this.invitationRepository.find({
+      where,
+      order: { createdAt: 'DESC' },
+      relations: ['inviter'],
+    });
+
+    // For each accepted invitation, find the associated registered user
+    const result = await Promise.all(
+      invitations.map(async (inv) => {
+        let registrationDetails: any = null;
+
+        if (inv.status === InvitationStatus.ACCEPTED) {
+          const user = await this.adminUserRepository.findOne({
+            where: { email: inv.email },
+          });
+
+          if (user) {
+            registrationDetails = {
+              userId: user.id,
+              firstName: user.firstName,
+              lastName: user.lastName,
+              email: user.email,
+              phone: user.phone,
+              status: user.status,
+              types: user.types,
+              hospitalDetails: user.hospitalDetails || null,
+              doctorDetails: user.doctorDetails || null,
+              addressDetails: user.addressDetails || null,
+              registeredAt: user.createdAt,
+            };
+          }
+        }
+
+        return {
+          id: inv.id,
+          email: inv.email,
+          firstName: inv.firstName,
+          lastName: inv.lastName,
+          hospitalName: inv.hospitalName,
+          type: inv.type,
+          status: inv.status,
+          inviteToken: inv.inviteToken,
+          invitedBy: inv.inviter
+            ? { id: inv.inviter.id, firstName: inv.inviter.firstName, lastName: inv.inviter.lastName, email: inv.inviter.email }
+            : null,
+          expiresAt: inv.expiresAt,
+          createdAt: inv.createdAt,
+          updatedAt: inv.updatedAt,
+          registrationDetails,
+        };
+      }),
+    );
+
+    return result;
+  }
+
+  // Mark an invitation as accepted (called after successful registration)
+  async markInvitationAccepted(token: string): Promise<void> {
+    await this.invitationRepository.update(
+      { inviteToken: token },
+      { status: InvitationStatus.ACCEPTED },
+    );
+  }
 
   // Register new admin user
   async register(registerDto: RegisterAdminDto): Promise<any> {
@@ -221,14 +549,14 @@ export class AuthService {
       );
     }
 
-    // STEP 3: Send invitation email to hospital admin with portal URL and login credentials
+    // STEP 3: Send welcome email to hospital admin
     try {
+      const hospitalPortalUrl = this.configService.get('HOSPITAL_PORTAL_URL') || 'http://localhost:8003';
       await this.emailService.sendHospitalInvitationEmail(
         registerDto.email,
         registerDto.firstName,
         registerDto.hospitalName,
-        registerDto.email,
-        registerDto.password,
+        `${hospitalPortalUrl}/login`,
       );
     } catch {
       // Non-blocking — email failure should not fail the registration
@@ -342,14 +670,13 @@ export class AuthService {
 
     await this.adminUserRepository.save(doctor);
 
-    // Send invitation email to doctor with portal URL and login credentials
+    // Send welcome email to doctor
     try {
+      const doctorPortalUrl = this.configService.get('DOCTOR_PORTAL_URL') || 'http://localhost:8002';
       await this.emailService.sendDoctorInvitationEmail(
         registerDto.email,
         registerDto.firstName,
-        registerDto.primarySpecialization,
-        registerDto.email,
-        registerDto.password,
+        `${doctorPortalUrl}/login`,
       );
     } catch {
       // Non-blocking — email failure should not fail the registration

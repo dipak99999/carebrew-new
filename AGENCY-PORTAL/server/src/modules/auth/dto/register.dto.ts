@@ -45,4 +45,9 @@ export class RegisterDto {
   @IsOptional()
   @IsString()
   phone?: string;
+
+  @ApiPropertyOptional({ description: 'Invitation token from Super Admin' })
+  @IsOptional()
+  @IsString()
+  inviteToken?: string;
 }

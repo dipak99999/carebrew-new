@@ -47,4 +47,9 @@ export class RegisterDto {
   @IsOptional()
   @IsEnum(UserRole)
   role?: UserRole;
+
+  @ApiPropertyOptional({ description: 'Invitation token from Super Admin' })
+  @IsOptional()
+  @IsString()
+  inviteToken?: string;
 }

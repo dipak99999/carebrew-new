@@ -61,4 +61,10 @@ export const providersService = {
     const response = await apiClient.get('/providers/statistics');
     return response.data;
   },
+
+  async getInvitations(type?: string): Promise<any[]> {
+    const params = type ? { type } : {};
+    const response = await apiClient.get('/auth/invitations', { params });
+    return response.data;
+  },
 };

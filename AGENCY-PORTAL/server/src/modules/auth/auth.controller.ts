@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, UseGuards } from '@nestjs/common';
+import { Controller, Post, Get, Body, UseGuards, Param } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
@@ -22,6 +22,15 @@ export class AuthController {
   @ApiResponse({ status: 409, description: 'Email already registered' })
   async register(@Body() registerDto: RegisterDto) {
     return this.authService.register(registerDto);
+  }
+
+  @Public()
+  @Get('invite/validate/:token')
+  @ApiOperation({ summary: 'Validate an invitation token' })
+  @ApiResponse({ status: 200, description: 'Invitation is valid' })
+  @ApiResponse({ status: 400, description: 'Invalid or expired invitation' })
+  async validateInviteToken(@Param('token') token: string) {
+    return this.authService.validateInviteToken(token);
   }
 
   @Public()

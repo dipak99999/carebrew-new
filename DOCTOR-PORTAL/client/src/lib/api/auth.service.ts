@@ -156,6 +156,14 @@ class AuthService {
   }
 
   /**
+   * Validate an invitation token
+   */
+  async validateInviteToken(token: string): Promise<{ firstName: string; lastName: string; email: string; hospitalName?: string; type: string }> {
+    const response = await apiClient.get(`/auth/invite/validate/${token}`);
+    return (response.data as any).data || response.data;
+  }
+
+  /**
    * Register a new doctor
    */
   async register(data: RegisterDto): Promise<AuthResponse> {

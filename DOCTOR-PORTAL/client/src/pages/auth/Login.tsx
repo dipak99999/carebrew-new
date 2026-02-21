@@ -435,26 +435,18 @@ export default function Login() {
               )}
             </form>
 
-            {/* Divider */}
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-emerald-900/30" />
-              </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="bg-[#0a1612] px-4 text-gray-500">or</span>
+            {/* Invitation Only Notice */}
+            <div className="mt-6 p-3 rounded-lg bg-emerald-500/5 border border-emerald-900/30">
+              <div className="flex items-start gap-2">
+                <Shield className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-sm text-gray-300 font-medium">Invitation Only</p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Doctor registration is by invitation only. Contact the Super Admin to receive an invitation link.
+                  </p>
+                </div>
               </div>
             </div>
-
-            {/* Register Link */}
-            <p className="text-center text-gray-400">
-              Don't have an account?{' '}
-              <Link
-                to="/register"
-                className="text-emerald-400 hover:text-emerald-300 font-medium transition-colors"
-              >
-                Register as a Doctor
-              </Link>
-            </p>
           </div>
 
           {/* Footer */}

@@ -39,6 +39,26 @@ export const authService = {
     return response.data;
   },
 
+  async inviteHospital(data: { firstName: string; lastName: string; email: string; hospitalName: string }): Promise<any> {
+    const response = await apiClient.post('/auth/invite/hospital', data);
+    return response.data;
+  },
+
+  async inviteDoctor(data: { firstName: string; lastName: string; email: string }): Promise<any> {
+    const response = await apiClient.post('/auth/invite/doctor', data);
+    return response.data;
+  },
+
+  async inviteAgency(data: { firstName: string; lastName: string; email: string; agencyName: string }): Promise<any> {
+    const response = await apiClient.post('/auth/invite/agency', data);
+    return response.data;
+  },
+
+  async inviteInsurance(data: { firstName: string; lastName: string; email: string }): Promise<any> {
+    const response = await apiClient.post('/auth/invite/insurance', data);
+    return response.data;
+  },
+
   async logout(): Promise<void> {
     await apiClient.post('/auth/logout');
     localStorage.removeItem('accessToken');

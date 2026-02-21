@@ -174,4 +174,9 @@ export class RegisterDto {
   @IsOptional()
   @IsString()
   professionalBio?: string;
+
+  @ApiPropertyOptional({ example: 'uuid-invite-token' })
+  @IsOptional()
+  @IsString()
+  inviteToken?: string;
 }

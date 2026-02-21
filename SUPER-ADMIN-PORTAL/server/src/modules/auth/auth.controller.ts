@@ -3,6 +3,8 @@ import {
   Post,
   Body,
   Get,
+  Param,
+  Query,
   HttpCode,
   HttpStatus,
   UseGuards,
@@ -20,6 +22,10 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RegisterAdminDto } from './dto/register-admin.dto';
 import { RegisterHospitalDto } from './dto/register-hospital.dto';
 import { RegisterDoctorDto } from './dto/register-doctor.dto';
+import { InviteHospitalDto } from './dto/invite-hospital.dto';
+import { InviteDoctorDto } from './dto/invite-doctor.dto';
+import { InviteAgencyDto } from './dto/invite-agency.dto';
+import { InviteInsuranceDto } from './dto/invite-insurance.dto';
 import { LoginDto } from './dto/login.dto';
 import { SendOtpDto } from './dto/send-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
@@ -57,6 +63,78 @@ export class AuthController {
   @ApiResponse({ status: 409, description: 'Email or license already exists' })
   async registerDoctor(@Body() registerDto: RegisterDoctorDto) {
     return this.authService.registerDoctor(registerDto);
+  }
+
+  // ─── Invitation Endpoints ────────────────────────────────────────────────────
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Post('invite/hospital')
+  @ApiOperation({ summary: 'Send hospital invitation (Super Admin only)' })
+  @ApiResponse({ status: 201, description: 'Invitation sent successfully' })
+  @ApiResponse({ status: 409, description: 'Email already has hospital access' })
+  async inviteHospital(
+    @CurrentAdmin('id') adminId: string,
+    @Body() inviteDto: InviteHospitalDto,
+  ) {
+    return this.authService.inviteHospital(inviteDto, adminId);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Post('invite/doctor')
+  @ApiOperation({ summary: 'Send doctor invitation (Super Admin only)' })
+  @ApiResponse({ status: 201, description: 'Invitation sent successfully' })
+  @ApiResponse({ status: 409, description: 'Email already has doctor access' })
+  async inviteDoctor(
+    @CurrentAdmin('id') adminId: string,
+    @Body() inviteDto: InviteDoctorDto,
+  ) {
+    return this.authService.inviteDoctor(inviteDto, adminId);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Post('invite/agency')
+  @ApiOperation({ summary: 'Send agency invitation (Super Admin only)' })
+  @ApiResponse({ status: 201, description: 'Invitation sent successfully' })
+  @ApiResponse({ status: 409, description: 'Email already has agency access' })
+  async inviteAgency(
+    @CurrentAdmin('id') adminId: string,
+    @Body() inviteDto: InviteAgencyDto,
+  ) {
+    return this.authService.inviteAgency(inviteDto, adminId);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Post('invite/insurance')
+  @ApiOperation({ summary: 'Send insurance invitation (Super Admin only)' })
+  @ApiResponse({ status: 201, description: 'Invitation sent successfully' })
+  @ApiResponse({ status: 409, description: 'Email already has insurance access' })
+  async inviteInsurance(
+    @CurrentAdmin('id') adminId: string,
+    @Body() inviteDto: InviteInsuranceDto,
+  ) {
+    return this.authService.inviteInsurance(inviteDto, adminId);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Get('invitations')
+  @ApiOperation({ summary: 'Get all invitations with registration details' })
+  @ApiResponse({ status: 200, description: 'List of invitations' })
+  async getInvitations(@Query('type') type?: string) {
+    return this.authService.getInvitations(type);
+  }
+
+  @Public()
+  @Get('invite/validate/:token')
+  @ApiOperation({ summary: 'Validate an invitation token' })
+  @ApiResponse({ status: 200, description: 'Invitation is valid' })
+  @ApiResponse({ status: 400, description: 'Invalid or expired invitation' })
+  async validateInvite(@Param('token') token: string) {
+    return this.authService.validateInviteToken(token);
   }
 
   @Public()

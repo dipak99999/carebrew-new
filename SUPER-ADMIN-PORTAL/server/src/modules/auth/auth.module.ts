@@ -7,11 +7,12 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { AdminUser } from './entities/admin-user.entity';
+import { Invitation } from './entities/invitation.entity';
 import { EmailModule } from '../../common/services/email.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([AdminUser]),
+    TypeOrmModule.forFeature([AdminUser, Invitation]),
     PassportModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
