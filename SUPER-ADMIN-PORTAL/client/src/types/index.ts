@@ -18,7 +18,7 @@ export interface AdminUser {
 }
 
 export interface AuthResponse {
-  user: AdminUser;
+  admin: AdminUser;
   accessToken: string;
   refreshToken: string;
   expiresIn: string;
@@ -96,10 +96,8 @@ export interface DashboardStats {
 
 export interface PaginatedResponse<T> {
   data: T[];
-  meta: {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  };
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }

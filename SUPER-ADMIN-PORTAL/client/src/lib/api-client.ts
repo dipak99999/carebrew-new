@@ -23,9 +23,20 @@ apiClient.interceptors.request.use(
   }
 );
 
-// Response interceptor to handle token refresh
+// Response interceptor: auto-unwrap TransformInterceptor wrapper + handle token refresh
 apiClient.interceptors.response.use(
   (response) => {
+    // Backend TransformInterceptor wraps all responses in { success, data, timestamp }
+    // Auto-unwrap so services get the actual data directly via response.data
+    if (
+      response.data &&
+      typeof response.data === 'object' &&
+      !Array.isArray(response.data) &&
+      'success' in response.data &&
+      'data' in response.data
+    ) {
+      response.data = response.data.data;
+    }
     return response;
   },
   async (error: AxiosError) => {

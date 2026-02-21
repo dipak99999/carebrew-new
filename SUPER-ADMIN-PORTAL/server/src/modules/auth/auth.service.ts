@@ -6,7 +6,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { Repository, DataSource } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
@@ -26,6 +27,8 @@ export class AuthService {
   constructor(
     @InjectRepository(AdminUser)
     private readonly adminUserRepository: Repository<AdminUser>,
+    @InjectDataSource('patientPortal')
+    private readonly patientPortalDb: DataSource,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
     private readonly emailService: EmailService,
@@ -60,18 +63,31 @@ export class AuthService {
 
   // Register new hospital
   async registerHospital(registerDto: RegisterHospitalDto): Promise<any> {
-    // Check if admin email already exists
+    // Check if admin email already exists in Super Admin DB
     const existingAdmin = await this.adminUserRepository.findOne({
       where: { email: registerDto.email },
     });
-
     if (existingAdmin) {
       throw new ConflictException('Admin email already registered');
     }
 
+    // Check if hospital email already exists in Patient Portal providers table
+    const [existingProvider] = await this.patientPortalDb.query(
+      'SELECT id FROM providers WHERE email = ? AND type = ?',
+      [registerDto.hospitalEmail, 'hospital'],
+    );
+    if (existingProvider) {
+      throw new ConflictException('Hospital email already registered as a provider');
+    }
+
     const hashedPassword = await this.hashPassword(registerDto.password);
 
-    // Build hospital details JSON
+    // Build specialties array
+    const specialtiesArray = registerDto.specialties
+      ? registerDto.specialties.split(',').map((s) => s.trim()).filter(Boolean)
+      : [];
+
+    // Build hospital details JSON (stored in master_user for Super Admin reference)
     const hospitalDetails = {
       hospital: {
         name: registerDto.hospitalName,
@@ -102,23 +118,19 @@ export class AuthService {
         pharmacy: registerDto.hasPharmacy || false,
         diagnostics: registerDto.hasDiagnostics || false,
       },
-      specialties: registerDto.specialties ? registerDto.specialties.split(',').map(s => s.trim()) : [],
+      specialties: specialtiesArray,
       registeredAt: new Date().toISOString(),
     };
 
+    // STEP 1: Create master_user record — status PENDING (hospital cannot login until approved)
     const hospital = this.adminUserRepository.create({
-      // Portal type
       types: [PortalType.HOSPITAL],
       role: AdminRole.ADMIN,
-
-      // Admin info
       firstName: registerDto.firstName,
       lastName: registerDto.lastName,
       email: registerDto.email,
       phone: registerDto.phone,
       password: hashedPassword,
-
-      // Address as JSON
       addressDetails: {
         address: registerDto.hospitalAddress,
         city: registerDto.city,
@@ -126,20 +138,104 @@ export class AuthService {
         country: registerDto.country,
         pincode: registerDto.pincode,
       },
-
-      // Portal access flag and JSON details
       hasHospitalAccess: true,
       hospitalDetails,
-
-      // Status
-      status: AdminStatus.ACTIVE,
+      // PENDING — hospital admin cannot login until Super Admin approves
+      status: AdminStatus.PENDING,
       mustChangePassword: false,
     });
 
     await this.adminUserRepository.save(hospital);
 
+    // STEP 2: Create provider record in Patient Portal DB (for approval queue visibility)
+    // This is how the hospital appears in GET /providers/pending
+    try {
+      const accreditationsJson = JSON.stringify(
+        registerDto.accreditation
+          ? [{ type: registerDto.accreditation, number: registerDto.accreditationNumber || '' }]
+          : [],
+      );
+      const facilitiesJson = JSON.stringify({
+        totalBeds: registerDto.totalBeds || 0,
+        icuBeds: registerDto.icuBeds || 0,
+        operationTheaters: registerDto.operationTheaters || 0,
+        numberOfDoctors: registerDto.numberOfDoctors || 0,
+        numberOfNurses: registerDto.numberOfNurses || 0,
+        registrationNumber: registerDto.registrationNumber || '',
+        taxId: registerDto.taxId || '',
+        hospitalType: registerDto.hospitalType || '',
+        yearEstablished: registerDto.yearEstablished || '',
+      });
+      const servicesJson = JSON.stringify({
+        emergency: registerDto.hasEmergency || false,
+        emergency24x7: registerDto.emergencyOpen24x7 || false,
+        ambulance: registerDto.hasAmbulance || false,
+        bloodBank: registerDto.hasBloodBank || false,
+        pharmacy: registerDto.hasPharmacy || false,
+        diagnostics: registerDto.hasDiagnostics || false,
+      });
+      const specialtiesJson = JSON.stringify(specialtiesArray);
+      const yearsOfExperience = registerDto.yearEstablished
+        ? new Date().getFullYear() - parseInt(registerDto.yearEstablished, 10)
+        : null;
+
+      await this.patientPortalDb.query(
+        `INSERT INTO providers
+          (id, type, name, description, specialty, specialties, email, phone, website,
+           address, city, state, country, postalCode,
+           accreditations, facilities, services, yearsOfExperience,
+           status, verified, acceptingNewPatients,
+           rating, reviewCount, procedureCount, patientCount,
+           createdAt, updatedAt)
+         VALUES
+          (UUID(), 'hospital', ?, ?, ?, ?, ?, ?, ?,
+           ?, ?, ?, ?, ?,
+           ?, ?, ?, ?,
+           'pending_verification', 0, 1,
+           0, 0, 0, 0,
+           NOW(), NOW())`,
+        [
+          registerDto.hospitalName,
+          `${registerDto.hospitalType || 'Hospital'} — Reg: ${registerDto.registrationNumber || 'N/A'} | Admin: ${registerDto.firstName} ${registerDto.lastName}`,
+          specialtiesArray[0] || null,
+          specialtiesJson,
+          registerDto.hospitalEmail,
+          registerDto.hospitalPhone || '',
+          registerDto.websiteUrl || null,
+          registerDto.hospitalAddress || '',
+          registerDto.city || '',
+          registerDto.state || '',
+          registerDto.country || '',
+          registerDto.pincode || null,
+          accreditationsJson,
+          facilitiesJson,
+          servicesJson,
+          yearsOfExperience,
+        ],
+      );
+    } catch (providerError) {
+      // Roll back master_user if provider insert fails
+      await this.adminUserRepository.delete(hospital.id);
+      throw new BadRequestException(
+        `Failed to create provider record: ${providerError.message}`,
+      );
+    }
+
+    // STEP 3: Send invitation email to hospital admin with portal URL and login credentials
+    try {
+      await this.emailService.sendHospitalInvitationEmail(
+        registerDto.email,
+        registerDto.firstName,
+        registerDto.hospitalName,
+        registerDto.email,
+        registerDto.password,
+      );
+    } catch {
+      // Non-blocking — email failure should not fail the registration
+    }
+
     return {
-      message: 'Hospital registered successfully',
+      message: 'Hospital registered successfully. Awaiting Super Admin approval before login access is granted.',
       hospitalId: hospital.id,
       hospital: {
         id: hospital.id,
@@ -150,6 +246,22 @@ export class AuthService {
         status: hospital.status,
       },
     };
+  }
+
+  // Update hospital master_user status (called by ProvidersService on approve/reject)
+  // NOTE: providers.email stores hospitalEmail (hospital's official contact email).
+  //       master_user.email stores the admin's login email — these can differ.
+  //       We look up via hospitalDetails->hospital->email (JSON field) to match correctly.
+  async updateHospitalStatusByEmail(
+    hospitalEmail: string,
+    status: AdminStatus,
+  ): Promise<void> {
+    await this.adminUserRepository.manager.query(
+      `UPDATE master_user
+       SET status = ?
+       WHERE JSON_UNQUOTE(JSON_EXTRACT(hospitalDetails, '$.hospital.email')) = ?`,
+      [status, hospitalEmail],
+    );
   }
 
   // Register new doctor
@@ -230,15 +342,17 @@ export class AuthService {
 
     await this.adminUserRepository.save(doctor);
 
-    // Send welcome email
+    // Send invitation email to doctor with portal URL and login credentials
     try {
-      await this.emailService.sendWelcomeEmail(
-        doctor.email,
-        doctor.firstName,
-        'Doctor Portal',
+      await this.emailService.sendDoctorInvitationEmail(
+        registerDto.email,
+        registerDto.firstName,
+        registerDto.primarySpecialization,
+        registerDto.email,
+        registerDto.password,
       );
-    } catch (error) {
-      console.error('Failed to send welcome email:', error);
+    } catch {
+      // Non-blocking — email failure should not fail the registration
     }
 
     return {
@@ -318,19 +432,11 @@ export class AuthService {
     };
   }
 
-  // Send OTP for login
+  // Send OTP for login - Creates user if not exists, updates OTP if exists
   async sendOtp(email: string): Promise<any> {
-    const admin = await this.adminUserRepository.findOne({
+    let admin = await this.adminUserRepository.findOne({
       where: { email },
     });
-
-    if (!admin) {
-      throw new NotFoundException('Admin user not found');
-    }
-
-    if (admin.status !== AdminStatus.ACTIVE) {
-      throw new UnauthorizedException('Account is suspended or inactive');
-    }
 
     // Generate 6-digit OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -340,9 +446,40 @@ export class AuthService {
     );
     expiresAt.setSeconds(expiresAt.getSeconds() + otpExpiration);
 
-    admin.loginOtp = otp;
-    admin.loginOtpExpiresAt = expiresAt;
-    await this.adminUserRepository.save(admin);
+    console.log(`[OTP] Generated OTP: ${otp} for email: ${email}`);
+
+    if (!admin) {
+      // Create new admin user with email - extract name from email
+      const emailParts = email.split('@')[0].split('.');
+      const firstName = emailParts[0] ? this.capitalizeFirstLetter(emailParts[0]) : 'Admin';
+      const lastName = emailParts[1] ? this.capitalizeFirstLetter(emailParts[1]) : 'User';
+
+      admin = this.adminUserRepository.create({
+        email,
+        firstName,
+        lastName,
+        password: '', // No password needed for OTP-only login
+        role: AdminRole.SUPER_ADMIN,
+        status: AdminStatus.ACTIVE,
+        loginOtp: otp,
+        loginOtpExpiresAt: expiresAt,
+        mustChangePassword: false,
+      });
+
+      await this.adminUserRepository.save(admin);
+      console.log(`[OTP] Created new admin user with OTP saved. Admin ID: ${admin.id}`);
+    } else {
+      // Check if account is suspended
+      if (admin.status !== AdminStatus.ACTIVE) {
+        throw new UnauthorizedException('Account is suspended or inactive');
+      }
+
+      // Update OTP for existing user
+      admin.loginOtp = otp;
+      admin.loginOtpExpiresAt = expiresAt;
+      await this.adminUserRepository.save(admin);
+      console.log(`[OTP] Updated OTP for existing admin. Admin ID: ${admin.id}, OTP in DB: ${admin.loginOtp}`);
+    }
 
     // Send OTP via email
     await this.emailService.sendOtpEmail(email, otp, admin.firstName);
@@ -353,6 +490,11 @@ export class AuthService {
       // In development, return OTP (remove in production)
       ...(this.configService.get('NODE_ENV') === 'development' && { otp }),
     };
+  }
+
+  // Helper method to capitalize first letter
+  private capitalizeFirstLetter(str: string): string {
+    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
   }
 
   // Verify OTP and login

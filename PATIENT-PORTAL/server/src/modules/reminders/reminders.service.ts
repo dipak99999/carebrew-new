@@ -133,42 +133,55 @@ export class RemindersService {
   async processReminders(): Promise<void> {
     this.logger.debug('Processing pending reminders...');
 
-    const now = new Date();
-    const reminderWindow = new Date(now.getTime() + 60000); // 1 minute window
+    try {
+      const now = new Date();
+      const reminderWindow = new Date(now.getTime() + 60000); // 1 minute window
 
-    // Find reminders that are due
-    const dueReminders = await this.reminderRepository.find({
-      where: {
-        isEnabled: true,
-        status: ReminderStatus.PENDING,
-        scheduledAt: LessThanOrEqual(reminderWindow),
-      },
-      relations: ['user'],
-    });
+      // Find reminders that are due
+      const dueReminders = await this.reminderRepository.find({
+        where: {
+          isEnabled: true,
+          status: ReminderStatus.PENDING,
+          scheduledAt: LessThanOrEqual(reminderWindow),
+        },
+        relations: ['user'],
+      });
 
-    this.logger.debug(`Found ${dueReminders.length} due reminders`);
-
-    for (const reminder of dueReminders) {
-      try {
-        await this.sendReminderEmail(reminder);
-
-        reminder.status = ReminderStatus.SENT;
-        reminder.emailSent = true;
-        reminder.emailSentAt = new Date();
-
-        await this.reminderRepository.save(reminder);
-
-        this.logger.log(`Reminder sent successfully: ${reminder.id}`);
-
-        // If recurring, create next occurrence
-        if (reminder.isRecurring) {
-          await this.createNextRecurrence(reminder);
-        }
-      } catch (error) {
-        this.logger.error(`Failed to send reminder ${reminder.id}:`, error);
-        reminder.status = ReminderStatus.FAILED;
-        await this.reminderRepository.save(reminder);
+      if (dueReminders.length === 0) {
+        return; // No reminders to process
       }
+
+      this.logger.debug(`Found ${dueReminders.length} due reminders`);
+
+      for (const reminder of dueReminders) {
+        try {
+          await this.sendReminderEmail(reminder);
+
+          reminder.status = ReminderStatus.SENT;
+          reminder.emailSent = true;
+          reminder.emailSentAt = new Date();
+
+          await this.reminderRepository.save(reminder);
+
+          this.logger.log(`Reminder sent successfully: ${reminder.id}`);
+
+          // If recurring, create next occurrence
+          if (reminder.isRecurring) {
+            await this.createNextRecurrence(reminder);
+          }
+        } catch (error) {
+          this.logger.error(`Failed to send reminder ${reminder.id}:`, error.message || error);
+          try {
+            reminder.status = ReminderStatus.FAILED;
+            await this.reminderRepository.save(reminder);
+          } catch (saveError) {
+            this.logger.error(`Failed to update reminder status: ${saveError.message}`);
+          }
+        }
+      }
+    } catch (error) {
+      // Catch database connection errors to prevent crashing the scheduler
+      this.logger.error(`Reminder processing error: ${error.message || error}`);
     }
   }
 

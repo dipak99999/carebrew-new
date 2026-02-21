@@ -16,6 +16,7 @@ export enum PortalType {
 
 export enum AdminStatus {
   ACTIVE = 'active',
+  PENDING = 'pending',
   INACTIVE = 'inactive',
   SUSPENDED = 'suspended',
 }

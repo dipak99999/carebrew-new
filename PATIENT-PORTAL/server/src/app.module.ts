@@ -20,6 +20,7 @@ import { StorageModule } from './modules/storage/storage.module';
 import { EmailModule } from './common/services/email.module';
 import { AddressesModule } from './modules/addresses/addresses.module';
 import { RemindersModule } from './modules/reminders/reminders.module';
+import { MenusModule } from './modules/menus/menus.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { RemindersModule } from './modules/reminders/reminders.module';
     StorageModule,
     AddressesModule,
     RemindersModule,
+    MenusModule,
   ],
 })
 export class AppModule {}

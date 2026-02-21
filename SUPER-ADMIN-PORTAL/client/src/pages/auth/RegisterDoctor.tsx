@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { authService } from '@/services/auth.service';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -207,8 +207,8 @@ export function RegisterDoctor() {
       });
 
       await authService.registerDoctor(payload);
-      toast.success('Doctor registered successfully! Your credentials will be verified.');
-      navigate('/login');
+      toast.success('Doctor registered! They will receive a welcome email and can log in immediately.');
+      navigate('/providers');
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Registration failed. Please try again.');
     } finally {
@@ -234,7 +234,7 @@ export function RegisterDoctor() {
             </div>
             <div>
               <span className="text-2xl font-bold text-white">CareBrew</span>
-              <span className="text-blue-400 text-sm block -mt-1">Doctor Registration</span>
+              <span className="text-blue-400 text-sm block -mt-1">Super Admin → Onboard Doctor</span>
             </div>
           </div>
 
@@ -570,14 +570,15 @@ export function RegisterDoctor() {
             )}
           </div>
 
-          {/* Links */}
+          {/* Back link */}
           <div className="mt-6 text-center">
-            <p className="text-gray-400 text-sm">
-              Already registered?{' '}
-              <Link to="/login" className="text-blue-400 hover:text-blue-300 font-medium">Sign In</Link>
-              {' | '}
-              <Link to="/register" className="text-blue-400 hover:text-blue-300 font-medium">Admin Registration</Link>
-            </p>
+            <button
+              type="button"
+              onClick={() => navigate('/providers')}
+              className="text-gray-400 hover:text-blue-400 text-sm transition-colors"
+            >
+              ← Back to Provider Approval
+            </button>
           </div>
         </div>
       </div>

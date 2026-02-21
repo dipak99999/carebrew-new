@@ -23,6 +23,7 @@ import { TreatmentsModule } from './modules/treatments/treatments.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { ContentModule } from './modules/content/content.module';
 import { SettingsModule } from './modules/settings/settings.module';
+import { MenusModule } from './modules/menus/menus.module';
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import { SettingsModule } from './modules/settings/settings.module';
     AnalyticsModule,
     ContentModule,
     SettingsModule,
+    MenusModule,
   ],
   providers: [
     // Global guards
