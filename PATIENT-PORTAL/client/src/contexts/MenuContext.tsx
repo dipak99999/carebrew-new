@@ -61,9 +61,16 @@ export function MenuProvider({ children }: MenuProviderProps) {
     await fetchMenu();
   }, [fetchMenu]);
 
-  // Fetch menu on mount
+  // Fetch menu on mount and poll for updates every 30 seconds
   useEffect(() => {
     fetchMenu();
+
+    // Poll for menu updates every 30 seconds for instant updates from Super Admin
+    const pollInterval = setInterval(() => {
+      fetchMenu();
+    }, 30 * 1000);
+
+    return () => clearInterval(pollInterval);
   }, [fetchMenu]);
 
   const value: MenuContextType = {

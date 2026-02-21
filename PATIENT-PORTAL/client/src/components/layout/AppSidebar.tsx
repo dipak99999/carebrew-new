@@ -36,9 +36,21 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
     })
   }
 
+  // Map of menu paths to their actual route paths (for redirect handling)
+  const pathRedirectMap: Record<string, string> = {
+    '/find_care': '/find-care',
+    '/my_treatment': '/treatments',
+    '/health_wallet': '/health-wallet',
+    '/follow_up_care': '/follow-up',
+    '/message': '/messages',
+    '/setting': '/settings',
+  }
+
   const isActive = (path: string) => {
     if (path === '/') return location.pathname === '/'
-    return location.pathname.startsWith(path)
+    // Check if the current path matches the menu path or its redirect target
+    const actualPath = pathRedirectMap[path] || path
+    return location.pathname.startsWith(actualPath) || location.pathname.startsWith(path)
   }
 
   const NavItem = ({ item, level = 0 }: { item: FlattenedMenuItem; level?: number }) => {

@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 
@@ -57,6 +57,7 @@ function App() {
           <Route path="/notifications" element={<Notifications />} />
 
           {/* Health Wallet */}
+          <Route path="/health_wallet" element={<Navigate to="/health-wallet" replace />} />
           <Route path="/health-wallet" element={<HealthWallet />} />
           <Route path="/health-wallet/upload" element={<UploadRecords />} />
           <Route path="/health-wallet/record/:id" element={<RecordDetails />} />
@@ -64,16 +65,19 @@ function App() {
           <Route path="/health-wallet/consent-log" element={<ConsentLog />} />
 
           {/* Find Care */}
+          <Route path="/find_care" element={<Navigate to="/find-care" replace />} />
           <Route path="/find-care" element={<FindCare />} />
           <Route path="/find-care/provider/:id" element={<ProviderProfile />} />
           <Route path="/find-care/compare" element={<CompareProviders />} />
           <Route path="/find-care/request-treatment" element={<RequestTreatment />} />
 
           {/* My Treatments */}
+          <Route path="/my_treatment" element={<Navigate to="/treatments" replace />} />
           <Route path="/treatments" element={<MyTreatments />} />
           <Route path="/treatments/:id" element={<TreatmentDetails />} />
 
           {/* Messages */}
+          <Route path="/message" element={<Navigate to="/messages" replace />} />
           <Route path="/messages" element={<Messages />} />
           <Route path="/messages/:id" element={<ChatView />} />
           <Route path="/messages/:id/video" element={<VideoConsult />} />
@@ -83,12 +87,14 @@ function App() {
           <Route path="/billing/insurance" element={<InsuranceClaims />} />
 
           {/* Follow-Up Care */}
+          <Route path="/follow_up_care" element={<Navigate to="/follow-up" replace />} />
           <Route path="/follow-up" element={<FollowUpCare />} />
           <Route path="/follow-up/medications" element={<MedicationReminders />} />
 
           {/* Profile & Settings */}
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/medical" element={<MedicalProfile />} />
+          <Route path="/setting" element={<Navigate to="/settings" replace />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/settings/security" element={<Security />} />
           <Route path="/help" element={<HelpCenter />} />

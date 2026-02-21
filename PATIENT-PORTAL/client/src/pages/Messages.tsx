@@ -109,7 +109,7 @@ export default function Messages() {
               <MessageSquare className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{mockConversations.length}</p>
+              <p className="text-2xl font-bold">{conversations.length}</p>
               <p className="text-sm text-muted-foreground">All Chats</p>
             </div>
             {totalUnread > 0 && (
@@ -119,7 +119,7 @@ export default function Messages() {
         </div>
         {Object.entries(typeConfig).map(([type, config]) => {
           const Icon = config.icon
-          const count = mockConversations.filter(c => c.type === type).length
+          const count = conversations.filter(c => c.type === type).length
           const unread = type === 'doctor' ? doctorUnread : type === 'hospital' ? hospitalUnread : agencyUnread
           return (
             <div

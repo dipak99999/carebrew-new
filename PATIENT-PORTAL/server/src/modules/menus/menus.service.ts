@@ -31,7 +31,7 @@ export class MenusService {
   private readonly superAdminUrl: string;
   private menuCache: MenuStructure | null = null;
   private cacheTimestamp: number = 0;
-  private readonly cacheTTL = 5 * 60 * 1000; // 5 minutes cache
+  private readonly cacheTTL = 10 * 1000; // 10 seconds cache for instant updates
 
   constructor(
     private readonly httpService: HttpService,

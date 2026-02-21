@@ -128,16 +128,16 @@ export class RemindersService {
     }
   }
 
-  // Cron job to process reminders every minute
-  @Cron(CronExpression.EVERY_MINUTE)
+  // Cron job to process reminders every 5 minutes (reduced frequency to prevent memory issues)
+  @Cron(CronExpression.EVERY_5_MINUTES)
   async processReminders(): Promise<void> {
     this.logger.debug('Processing pending reminders...');
 
     try {
       const now = new Date();
-      const reminderWindow = new Date(now.getTime() + 60000); // 1 minute window
+      const reminderWindow = new Date(now.getTime() + 5 * 60000); // 5 minute window
 
-      // Find reminders that are due
+      // Find reminders that are due - limit to 10 at a time to prevent memory issues
       const dueReminders = await this.reminderRepository.find({
         where: {
           isEnabled: true,
@@ -145,6 +145,7 @@ export class RemindersService {
           scheduledAt: LessThanOrEqual(reminderWindow),
         },
         relations: ['user'],
+        take: 10, // Process max 10 reminders per batch
       });
 
       if (dueReminders.length === 0) {
@@ -172,7 +173,9 @@ export class RemindersService {
         } catch (error) {
           this.logger.error(`Failed to send reminder ${reminder.id}:`, error.message || error);
           try {
+            // Mark as FAILED so it doesn't keep retrying infinitely
             reminder.status = ReminderStatus.FAILED;
+            reminder.isEnabled = false; // Disable to prevent retry loop
             await this.reminderRepository.save(reminder);
           } catch (saveError) {
             this.logger.error(`Failed to update reminder status: ${saveError.message}`);
