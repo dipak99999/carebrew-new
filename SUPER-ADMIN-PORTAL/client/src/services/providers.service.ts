@@ -18,7 +18,7 @@ export const providersService = {
     return response.data;
   },
 
-  async getPending(): Promise<Provider[]> {
+  async getPending(): Promise<any[]> {
     const response = await apiClient.get('/providers/pending');
     return response.data;
   },

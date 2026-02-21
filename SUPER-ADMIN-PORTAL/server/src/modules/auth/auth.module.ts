@@ -27,6 +27,7 @@ import { EmailModule } from '../../common/services/email.module';
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy],
-  exports: [AuthService],
+  // Export AuthService so ProvidersModule can call updateHospitalStatusByEmail
+  exports: [AuthService, TypeOrmModule],
 })
 export class AuthModule {}

@@ -23,10 +23,13 @@ export function PatientsList() {
         search: search || undefined,
         status: statusFilter || undefined,
       });
-      setPatients(response.data);
-      setTotalPages(response.meta.totalPages);
+      // response = { data: [...patients], total, page, limit, totalPages }
+      const list = Array.isArray(response?.data) ? response.data : [];
+      setPatients(list);
+      setTotalPages(response?.totalPages || 1);
     } catch (error) {
       toast.error('Failed to load patients');
+      setPatients([]);
     } finally {
       setIsLoading(false);
     }

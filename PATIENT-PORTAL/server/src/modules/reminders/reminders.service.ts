@@ -176,6 +176,7 @@ export class RemindersService {
             // Mark as FAILED so it doesn't keep retrying infinitely
             reminder.status = ReminderStatus.FAILED;
             reminder.isEnabled = false; // Disable to prevent retry loop
+            reminder.status = ReminderStatus.FAILED;
             await this.reminderRepository.save(reminder);
           } catch (saveError) {
             this.logger.error(`Failed to update reminder status: ${saveError.message}`);

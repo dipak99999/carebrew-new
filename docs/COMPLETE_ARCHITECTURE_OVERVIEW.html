@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediBridge - Complete Architecture Overview</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #2563eb;
+            --patient: #10b981;
+            --doctor: #8b5cf6;
+            --hospital: #f59e0b;
+            --agency: #ec4899;
+            --insurance: #06b6d4;
+            --superadmin: #ef4444;
+            --blockchain: #6366f1;
+            --hms: #14b8a6;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-hover: #273548;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container { max-width: 1500px; margin: 0 auto; padding: 2rem; }
+
+        /* Header */
+        header {
+            text-align: center;
+            padding: 3rem 0;
+            background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-dark) 100%);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 2rem;
+        }
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--blockchain) 0%, var(--primary) 50%, var(--patient) 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text; margin-bottom: 0.5rem;
+        }
+        header p { color: var(--text-muted); font-size: 1.1rem; }
+
+        /* Sticky Nav */
+        .sticky-nav {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 0.75rem 0; margin-bottom: 2rem;
+        }
+        .nav-items {
+            display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center;
+            max-width: 1500px; margin: 0 auto; padding: 0 2rem;
+        }
+        .nav-item {
+            padding: 0.4rem 1rem; background: var(--bg-card); border-radius: 20px;
+            font-size: 0.8rem; color: var(--text-muted); cursor: pointer;
+            border: 1px solid var(--border); text-decoration: none; transition: all 0.2s;
+        }
+        .nav-item:hover { border-color: var(--patient); color: var(--text); }
+
+        /* Section */
+        .section {
+            background: var(--bg-card); border-radius: 16px; padding: 2rem;
+            margin-bottom: 2rem; border: 1px solid var(--border);
+        }
+        .section-title {
+            font-size: 1.6rem; margin-bottom: 1.5rem; padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        /* Portal Cards */
+        .portal-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.5rem; margin-bottom: 1.5rem;
+        }
+        .portal-box {
+            background: var(--bg-dark); border-radius: 12px; padding: 1.5rem;
+            border: 2px solid var(--border); transition: border-color 0.3s;
+        }
+        .portal-box:hover { border-color: var(--patient); }
+        .portal-box.patient { border-left: 4px solid var(--patient); }
+        .portal-box.doctor { border-left: 4px solid var(--doctor); }
+        .portal-box.hospital { border-left: 4px solid var(--hospital); }
+        .portal-box.agency { border-left: 4px solid var(--agency); }
+        .portal-box.insurance { border-left: 4px solid var(--insurance); }
+        .portal-box.superadmin { border-left: 4px solid var(--superadmin); }
+        .portal-box.hms { border-left: 4px solid var(--hms); }
+
+        .portal-header {
+            display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;
+        }
+        .portal-icon {
+            width: 45px; height: 45px; border-radius: 12px; display: flex;
+            align-items: center; justify-content: center; font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+        .portal-icon.patient { background: rgba(16, 185, 129, 0.2); }
+        .portal-icon.doctor { background: rgba(139, 92, 246, 0.2); }
+        .portal-icon.hospital { background: rgba(245, 158, 11, 0.2); }
+        .portal-icon.agency { background: rgba(236, 72, 153, 0.2); }
+        .portal-icon.insurance { background: rgba(6, 182, 212, 0.2); }
+        .portal-icon.superadmin { background: rgba(239, 68, 68, 0.2); }
+        .portal-icon.hms { background: rgba(20, 184, 166, 0.2); }
+
+        .portal-name { font-weight: 700; font-size: 1.1rem; }
+        .portal-folder { font-size: 0.75rem; color: var(--text-muted); font-family: monospace; }
+
+        .port-badges { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+        .port-badge {
+            padding: 0.2rem 0.7rem; border-radius: 20px; font-size: 0.75rem;
+            font-family: monospace; font-weight: 600;
+        }
+        .port-badge.client { background: rgba(16, 185, 129, 0.2); color: var(--patient); }
+        .port-badge.server { background: rgba(139, 92, 246, 0.2); color: var(--doctor); }
+        .port-badge.db { background: rgba(245, 158, 11, 0.2); color: var(--hospital); }
+
+        .module-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+        .module-tag {
+            padding: 0.15rem 0.5rem; background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 6px;
+            font-size: 0.7rem; color: var(--text-muted);
+        }
+
+        /* Data Tables */
+        .data-table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.85rem; }
+        .data-table th {
+            background: var(--bg-dark); padding: 0.75rem 1rem; text-align: left;
+            color: var(--text); border-bottom: 2px solid var(--border); font-size: 0.8rem;
+        }
+        .data-table td {
+            padding: 0.6rem 1rem; border-bottom: 1px solid var(--border); color: var(--text-muted);
+        }
+        .data-table tr:hover td { background: var(--bg-hover); }
+        .data-table code { background: var(--bg-dark); padding: 0.1rem 0.4rem; border-radius: 4px; font-size: 0.8rem; color: var(--blockchain); }
+
+        /* Architecture Diagram */
+        .arch-diagram {
+            background: var(--bg-dark); border-radius: 12px; padding: 2rem;
+            border: 1px solid var(--border); margin: 1.5rem 0;
+        }
+        .arch-layer {
+            background: var(--bg-card); border-radius: 12px; padding: 1.5rem;
+            margin-bottom: 1rem; border: 1px solid var(--border);
+        }
+        .arch-layer-title {
+            font-weight: 700; font-size: 1rem; margin-bottom: 1rem;
+            padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);
+        }
+        .arch-items { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .arch-item {
+            padding: 0.3rem 0.8rem; background: var(--bg-dark); border-radius: 8px;
+            font-size: 0.8rem; border: 1px solid var(--border);
+        }
+
+        /* Connection Lines */
+        .connection-diagram {
+            display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem;
+            align-items: center; margin: 1rem 0;
+        }
+        .connection-arrow {
+            font-size: 1.5rem; color: var(--blockchain); text-align: center;
+        }
+
+        /* Flow Diagram */
+        .flow-container {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+            margin: 1rem 0;
+        }
+        .flow-item {
+            padding: 0.5rem 1rem; background: var(--bg-dark); border-radius: 8px;
+            border: 1px solid var(--border); font-size: 0.85rem;
+        }
+        .flow-arrow { color: var(--text-muted); font-size: 1.2rem; }
+
+        /* Stats */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem; margin: 1.5rem 0;
+        }
+        .stat-box {
+            background: var(--bg-dark); border-radius: 12px; padding: 1.25rem;
+            text-align: center; border: 1px solid var(--border);
+        }
+        .stat-number { font-size: 2rem; font-weight: 800; line-height: 1; margin-bottom: 0.3rem; }
+        .stat-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+        /* Contract Card */
+        .contract-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+        .contract-card {
+            background: var(--bg-dark); border-radius: 12px; padding: 1.5rem;
+            border: 2px solid rgba(99, 102, 241, 0.3);
+        }
+        .contract-name { font-weight: 700; color: var(--blockchain); margin-bottom: 0.5rem; }
+        .contract-address {
+            font-family: monospace; font-size: 0.7rem; color: var(--text-muted);
+            word-break: break-all; background: var(--bg-card); padding: 0.4rem 0.6rem;
+            border-radius: 6px; margin-bottom: 0.75rem;
+        }
+
+        /* Event Flow */
+        .event-flow {
+            background: var(--bg-dark); padding: 1rem; border-radius: 8px;
+            font-family: monospace; font-size: 0.82rem; line-height: 1.8;
+            margin: 1rem 0;
+        }
+
+        /* Badge */
+        .badge {
+            display: inline-block; padding: 0.2rem 0.6rem; border-radius: 20px;
+            font-size: 0.75rem; font-weight: 600;
+        }
+        .badge.green { background: rgba(16, 185, 129, 0.2); color: var(--patient); }
+        .badge.red { background: rgba(239, 68, 68, 0.2); color: var(--superadmin); }
+        .badge.yellow { background: rgba(245, 158, 11, 0.2); color: var(--hospital); }
+        .badge.blue { background: rgba(6, 182, 212, 0.2); color: var(--insurance); }
+        .badge.purple { background: rgba(139, 92, 246, 0.2); color: var(--doctor); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .portal-grid { grid-template-columns: 1fr; }
+            .container { padding: 1rem; }
+            header h1 { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <h1>&#x1F3D7;&#xFE0F; MediBridge &mdash; Complete Architecture Overview</h1>
+            <p>How 7 portals, 6 databases, 4 smart contracts, and real-time WebSockets connect to form a medical tourism platform</p>
+        </div>
+    </header>
+
+    <!-- Sticky Nav -->
+    <nav class="sticky-nav">
+        <div class="nav-items">
+            <a class="nav-item" href="#overview">Overview</a>
+            <a class="nav-item" href="#portals">7 Portals</a>
+            <a class="nav-item" href="#tech-stack">Tech Stack</a>
+            <a class="nav-item" href="#databases">Databases</a>
+            <a class="nav-item" href="#api-communication">API Communication</a>
+            <a class="nav-item" href="#auth-flow">Authentication</a>
+            <a class="nav-item" href="#blockchain">Blockchain</a>
+            <a class="nav-item" href="#realtime">Real-Time</a>
+            <a class="nav-item" href="#notifications">Notifications</a>
+            <a class="nav-item" href="#file-storage">File Storage</a>
+            <a class="nav-item" href="#security">Security</a>
+            <a class="nav-item" href="#cross-portal">Cross-Portal Data</a>
+            <a class="nav-item" href="#summary">Summary</a>
+        </div>
+    </nav>
+
+    <div class="container">
+
+        <!-- ==================== OVERVIEW ==================== -->
+        <div class="section" id="overview">
+            <h2 class="section-title" style="color: var(--primary);">&#x1F30D; Platform Overview</h2>
+
+            <p style="color: var(--text-muted); font-size: 1rem; margin-bottom: 1.5rem;">
+                <strong style="color: var(--text);">MediBridge (CareBrew)</strong> is a multi-portal medical tourism platform connecting patients, doctors, hospitals, travel agencies, insurance companies, and platform administrators. Each portal is a <strong style="color: var(--text);">fully independent application</strong> with its own frontend, backend, and database &mdash; communicating via APIs and a shared master user system.
+            </p>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-number" style="color: var(--patient);">7</div>
+                    <div class="stat-label">Portals</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: var(--hospital);">6</div>
+                    <div class="stat-label">Databases</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: var(--blockchain);">4</div>
+                    <div class="stat-label">Smart Contracts</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: var(--doctor);">3</div>
+                    <div class="stat-label">WebSocket Gateways</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: var(--insurance);">85+</div>
+                    <div class="stat-label">API Endpoints</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: var(--agency);">100+</div>
+                    <div class="stat-label">DB Entities</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: var(--superadmin);">5</div>
+                    <div class="stat-label">Delivery Channels</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: var(--hms);">17</div>
+                    <div class="stat-label">Journey Stages</div>
+                </div>
+            </div>
+
+            <!-- High-Level Architecture Diagram -->
+            <div class="arch-diagram">
+                <h3 style="color: var(--text); margin-bottom: 1.5rem; text-align: center; font-size: 1.2rem;">High-Level Architecture</h3>
+                <div style="display: grid; grid-template-columns: 1fr; gap: 0.5rem; font-family: monospace; font-size: 0.85rem; line-height: 1.8;">
+                    <div style="text-align: center; padding: 1rem; background: rgba(16, 185, 129, 0.1); border: 1px solid var(--patient); border-radius: 8px;">
+                        <strong style="color: var(--patient); font-size: 1rem;">&#x1F5A5;&#xFE0F; FRONTEND LAYER (React 18 + TypeScript + Vite + Tailwind + shadcn/ui)</strong><br>
+                        <span style="color: var(--text-muted);">7 independent React apps &mdash; each on its own port (3000, 8001-8005, 8080)</span>
+                    </div>
+                    <div style="text-align: center; color: var(--text-muted); font-size: 1.5rem;">&darr; Axios + Socket.io-client &darr;</div>
+                    <div style="text-align: center; padding: 1rem; background: rgba(139, 92, 246, 0.1); border: 1px solid var(--doctor); border-radius: 8px;">
+                        <strong style="color: var(--doctor); font-size: 1rem;">&#x2699;&#xFE0F; BACKEND LAYER (NestJS + TypeORM + Passport JWT)</strong><br>
+                        <span style="color: var(--text-muted);">6 independent NestJS servers &mdash; each with REST APIs + WebSocket gateways</span>
+                    </div>
+                    <div style="text-align: center; color: var(--text-muted); font-size: 1.5rem;">&darr; TypeORM &darr;</div>
+                    <div style="text-align: center; padding: 1rem; background: rgba(245, 158, 11, 0.1); border: 1px solid var(--hospital); border-radius: 8px;">
+                        <strong style="color: var(--hospital); font-size: 1rem;">&#x1F4E6; DATABASE LAYER (MySQL &mdash; 6 isolated databases)</strong><br>
+                        <span style="color: var(--text-muted);">carebrew_patient | carebrew_doctor | carebrew_hospital_admin | carebrew_agency | carebrew_insurance | carebrew_super_admin</span>
+                    </div>
+                    <div style="text-align: center; color: var(--text-muted); font-size: 1.5rem;">&darr; Ethers.js &darr;</div>
+                    <div style="text-align: center; padding: 1rem; background: rgba(99, 102, 241, 0.1); border: 1px solid var(--blockchain); border-radius: 8px;">
+                        <strong style="color: var(--blockchain); font-size: 1rem;">&#x26D3;&#xFE0F; BLOCKCHAIN LAYER (Ethereum Sepolia + Solidity 0.8.24)</strong><br>
+                        <span style="color: var(--text-muted);">MedicalRecordRegistry | ConsentManager | TreatmentPlanRegistry | ClaimVerification</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 7 PORTALS ==================== -->
+        <div class="section" id="portals">
+            <h2 class="section-title" style="color: var(--patient);">&#x1F5A5;&#xFE0F; The 7 Portals</h2>
+
+            <div class="portal-grid">
+                <!-- Patient Portal -->
+                <div class="portal-box patient">
+                    <div class="portal-header">
+                        <div class="portal-icon patient">&#x1F9D1;&#x200D;&#x2695;&#xFE0F;</div>
+                        <div>
+                            <div class="portal-name" style="color: var(--patient);">Patient Portal</div>
+                            <div class="portal-folder">PATIENT-PORTAL/</div>
+                        </div>
+                    </div>
+                    <div class="port-badges">
+                        <span class="port-badge client">Client :3000</span>
+                        <span class="port-badge server">Server :3000</span>
+                        <span class="port-badge db">carebrew_patient</span>
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem;">Patient's main hub: search providers, manage health records, track treatments, billing, follow-up care.</p>
+                    <div class="module-tags">
+                        <span class="module-tag">auth</span>
+                        <span class="module-tag">find-care</span>
+                        <span class="module-tag">health-wallet</span>
+                        <span class="module-tag">treatments</span>
+                        <span class="module-tag">billing</span>
+                        <span class="module-tag">follow-up</span>
+                        <span class="module-tag">blockchain</span>
+                        <span class="module-tag">messages</span>
+                        <span class="module-tag">notifications</span>
+                        <span class="module-tag">reminders</span>
+                        <span class="module-tag">storage</span>
+                        <span class="module-tag">profile</span>
+                    </div>
+                </div>
+
+                <!-- Doctor Portal -->
+                <div class="portal-box doctor">
+                    <div class="portal-header">
+                        <div class="portal-icon doctor">&#x1F468;&#x200D;&#x2695;&#xFE0F;</div>
+                        <div>
+                            <div class="portal-name" style="color: var(--doctor);">Doctor Portal</div>
+                            <div class="portal-folder">DOCTOR-PORTAL/</div>
+                        </div>
+                    </div>
+                    <div class="port-badges">
+                        <span class="port-badge client">Client :8002</span>
+                        <span class="port-badge server">Server :3001</span>
+                        <span class="port-badge db">carebrew_doctor</span>
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem;">Doctor workspace: review cases, schedule consultations, write SOAP notes, create treatment plans.</p>
+                    <div class="module-tags">
+                        <span class="module-tag">auth</span>
+                        <span class="module-tag">cases</span>
+                        <span class="module-tag">appointments</span>
+                        <span class="module-tag">clinical-notes</span>
+                        <span class="module-tag">treatment-plans</span>
+                        <span class="module-tag">records</span>
+                        <span class="module-tag">blockchain</span>
+                        <span class="module-tag">credentials</span>
+                        <span class="module-tag">availability</span>
+                        <span class="module-tag">messages</span>
+                        <span class="module-tag">notifications</span>
+                        <span class="module-tag">timeline</span>
+                        <span class="module-tag">dashboard</span>
+                        <span class="module-tag">storage</span>
+                    </div>
+                </div>
+
+                <!-- Hospital Admin Portal -->
+                <div class="portal-box hospital">
+                    <div class="portal-header">
+                        <div class="portal-icon hospital">&#x1F3E5;</div>
+                        <div>
+                            <div class="portal-name" style="color: var(--hospital);">Hospital Admin Portal</div>
+                            <div class="portal-folder">HOSPITAL-ADMIN-PORTAL/</div>
+                        </div>
+                    </div>
+                    <div class="port-badges">
+                        <span class="port-badge client">Client :8003</span>
+                        <span class="port-badge server">Server :4000</span>
+                        <span class="port-badge db">carebrew_hospital_admin</span>
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem;">Hospital operations: manage doctors, patients, treatments, billing, analytics, compliance.</p>
+                    <div class="module-tags">
+                        <span class="module-tag">auth</span>
+                        <span class="module-tag">patients</span>
+                        <span class="module-tag">doctors</span>
+                        <span class="module-tag">treatments</span>
+                        <span class="module-tag">billing</span>
+                        <span class="module-tag">analytics</span>
+                        <span class="module-tag">compliance</span>
+                        <span class="module-tag">roles</span>
+                        <span class="module-tag">records</span>
+                        <span class="module-tag">audit</span>
+                        <span class="module-tag">users</span>
+                        <span class="module-tag">settings</span>
+                        <span class="module-tag">notifications</span>
+                    </div>
+                </div>
+
+                <!-- Agency Portal -->
+                <div class="portal-box agency">
+                    <div class="portal-header">
+                        <div class="portal-icon agency">&#x1F30D;</div>
+                        <div>
+                            <div class="portal-name" style="color: var(--agency);">Agency Portal</div>
+                            <div class="portal-folder">AGENCY-PORTAL/</div>
+                        </div>
+                    </div>
+                    <div class="port-badges">
+                        <span class="port-badge client">Client :8001</span>
+                        <span class="port-badge server">Server :3001</span>
+                        <span class="port-badge db">carebrew_agency</span>
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem;">Medical tourism facilitator: manage patients, search hospitals, coordinate travel, track commissions.</p>
+                    <div class="module-tags">
+                        <span class="module-tag">auth</span>
+                        <span class="module-tag">patients</span>
+                        <span class="module-tag">hospitals</span>
+                        <span class="module-tag">treatment-requests</span>
+                        <span class="module-tag">travel</span>
+                        <span class="module-tag">commissions</span>
+                        <span class="module-tag">proposals</span>
+                        <span class="module-tag">documents</span>
+                        <span class="module-tag">scheduled-treatments</span>
+                        <span class="module-tag">invoices</span>
+                        <span class="module-tag">payments</span>
+                        <span class="module-tag">team-members</span>
+                        <span class="module-tag">analytics</span>
+                        <span class="module-tag">audit-logs</span>
+                        <span class="module-tag">settings</span>
+                        <span class="module-tag">notifications</span>
+                    </div>
+                </div>
+
+                <!-- Insurance Portal -->
+                <div class="portal-box insurance">
+                    <div class="portal-header">
+                        <div class="portal-icon insurance">&#x1F3E6;</div>
+                        <div>
+                            <div class="portal-name" style="color: var(--insurance);">Insurance Portal</div>
+                            <div class="portal-folder">INSURANCE-PORTAL/</div>
+                        </div>
+                    </div>
+                    <div class="port-badges">
+                        <span class="port-badge client">Client :8004</span>
+                        <span class="port-badge server">Server :3001</span>
+                        <span class="port-badge db">carebrew_insurance</span>
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem;">Insurance operations: process claims, detect fraud, manage payments, verify providers, compliance.</p>
+                    <div class="module-tags">
+                        <span class="module-tag">auth</span>
+                        <span class="module-tag">claims</span>
+                        <span class="module-tag">fraud-detection</span>
+                        <span class="module-tag">payments</span>
+                        <span class="module-tag">pre-authorization</span>
+                        <span class="module-tag">providers</span>
+                        <span class="module-tag">compliance</span>
+                        <span class="module-tag">documents</span>
+                        <span class="module-tag">analytics</span>
+                        <span class="module-tag">audit</span>
+                        <span class="module-tag">users</span>
+                        <span class="module-tag">storage</span>
+                        <span class="module-tag">notifications</span>
+                    </div>
+                </div>
+
+                <!-- Super Admin Portal -->
+                <div class="portal-box superadmin">
+                    <div class="portal-header">
+                        <div class="portal-icon superadmin">&#x1F6E1;&#xFE0F;</div>
+                        <div>
+                            <div class="portal-name" style="color: var(--superadmin);">Super Admin Portal</div>
+                            <div class="portal-folder">SUPER-ADMIN-PORTAL/</div>
+                        </div>
+                    </div>
+                    <div class="port-badges">
+                        <span class="port-badge client">Client :8005</span>
+                        <span class="port-badge server">Server :3001</span>
+                        <span class="port-badge db">carebrew_super_admin</span>
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem;">Platform control: register hospitals/doctors, approve providers, manage system settings, cross-portal oversight.</p>
+                    <div class="module-tags">
+                        <span class="module-tag">auth</span>
+                        <span class="module-tag">providers</span>
+                        <span class="module-tag">patients</span>
+                        <span class="module-tag">treatments</span>
+                        <span class="module-tag">analytics</span>
+                        <span class="module-tag">content</span>
+                        <span class="module-tag">roles</span>
+                        <span class="module-tag">audit</span>
+                        <span class="module-tag">settings</span>
+                    </div>
+                    <div style="margin-top: 0.75rem; padding: 0.5rem; background: rgba(239, 68, 68, 0.1); border-radius: 8px; font-size: 0.8rem; color: var(--superadmin);">
+                        &#x26A0; Has cross-portal DB access to <code>carebrew_patient</code> (read-only via @InjectDataSource)
+                    </div>
+                </div>
+
+                <!-- Hospital Management Portal -->
+                <div class="portal-box hms">
+                    <div class="portal-header">
+                        <div class="portal-icon hms">&#x1FA7A;</div>
+                        <div>
+                            <div class="portal-name" style="color: var(--hms);">Hospital Management Portal</div>
+                            <div class="portal-folder">HOSPITAL-MANAGEMENT-PORTAL/</div>
+                        </div>
+                    </div>
+                    <div class="port-badges">
+                        <span class="port-badge client">Client :8080</span>
+                        <span class="port-badge" style="background: rgba(239, 68, 68, 0.2); color: var(--superadmin);">No Server</span>
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem;">Clinical operations: OPD/IPD management, operating theatre dashboard, ward occupancy, vital signs monitoring.</p>
+                    <div style="padding: 0.5rem; background: rgba(20, 184, 166, 0.1); border-radius: 8px; font-size: 0.8rem; color: var(--hms);">
+                        &#x2139;&#xFE0F; Frontend only &mdash; connects to Hospital Admin Portal API
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TECH STACK ==================== -->
+        <div class="section" id="tech-stack">
+            <h2 class="section-title" style="color: var(--doctor);">&#x1F527; Tech Stack</h2>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                <div class="arch-layer">
+                    <div class="arch-layer-title" style="color: var(--patient);">&#x1F5A5;&#xFE0F; Frontend (All 7 Portals)</div>
+                    <div class="arch-items">
+                        <span class="arch-item">React 18</span>
+                        <span class="arch-item">TypeScript</span>
+                        <span class="arch-item">Vite</span>
+                        <span class="arch-item">Tailwind CSS</span>
+                        <span class="arch-item">Radix UI / shadcn/ui</span>
+                        <span class="arch-item">TanStack React Query</span>
+                        <span class="arch-item">React Router v6</span>
+                        <span class="arch-item">Axios</span>
+                        <span class="arch-item">Socket.io Client</span>
+                        <span class="arch-item">React Hook Form</span>
+                        <span class="arch-item">Zod</span>
+                        <span class="arch-item">Recharts</span>
+                        <span class="arch-item">Date-fns</span>
+                        <span class="arch-item">Framer Motion</span>
+                        <span class="arch-item">Sonner (Toasts)</span>
+                    </div>
+                </div>
+                <div class="arch-layer">
+                    <div class="arch-layer-title" style="color: var(--doctor);">&#x2699;&#xFE0F; Backend (6 NestJS Servers)</div>
+                    <div class="arch-items">
+                        <span class="arch-item">NestJS 10-11</span>
+                        <span class="arch-item">TypeORM 0.3</span>
+                        <span class="arch-item">MySQL2</span>
+                        <span class="arch-item">Passport JWT</span>
+                        <span class="arch-item">bcrypt</span>
+                        <span class="arch-item">Class Validator</span>
+                        <span class="arch-item">Class Transformer</span>
+                        <span class="arch-item">Ethers.js v6</span>
+                        <span class="arch-item">Socket.io</span>
+                        <span class="arch-item">Multer</span>
+                        <span class="arch-item">Nodemailer</span>
+                        <span class="arch-item">Helmet</span>
+                        <span class="arch-item">otplib</span>
+                        <span class="arch-item">QRCode</span>
+                        <span class="arch-item">Throttler</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== DATABASES ==================== -->
+        <div class="section" id="databases">
+            <h2 class="section-title" style="color: var(--hospital);">&#x1F4E6; Database Architecture</h2>
+
+            <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid var(--hospital); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem;">
+                <h3 style="color: var(--hospital); margin-bottom: 0.75rem;">Database Isolation Pattern</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">
+                    Each portal has its <strong style="color: var(--text);">own isolated MySQL database</strong>. There is NO shared database between portals (except Super Admin which has read-only access to Patient Portal DB). This means: each portal owns its data, there are no cross-database JOINs, and data sync between portals happens through the blockchain layer or manual processes.
+                </p>
+            </div>
+
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Portal</th>
+                        <th>Database Name</th>
+                        <th>Key Entities</th>
+                        <th>Entity Count</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="badge green">Patient</span></td>
+                        <td><code>carebrew_patient</code></td>
+                        <td>User, MedicalRecord, RecordShare, ConsentLog, Provider, TreatmentPlan, Invoice, InsuranceClaim, Appointment, Medication, MedicationLog, Notification, Conversation, Message, VideoConsultation, Reminder</td>
+                        <td>16</td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge purple">Doctor</span></td>
+                        <td><code>carebrew_doctor</code></td>
+                        <td>User, Doctor, PatientCase, Appointment, ClinicalNote, TreatmentPlan, PatientRecord, TimelineEvent, Notification, Credential, Message, Availability</td>
+                        <td>12+</td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge yellow">Hospital Admin</span></td>
+                        <td><code>carebrew_hospital_admin</code></td>
+                        <td>User, Hospital, Doctor, Patient, PatientJourneyStage, Treatment, TreatmentProposal, Invoice, Role, Permission, AuditLog, Notification, Compliance</td>
+                        <td>13+</td>
+                    </tr>
+                    <tr>
+                        <td style="color: var(--agency);"><span class="badge" style="background: rgba(236, 72, 153, 0.2); color: var(--agency);">Agency</span></td>
+                        <td><code>carebrew_agency</code></td>
+                        <td>User, Patient, Hospital, HospitalSpecialty, TreatmentRequest, TravelArrangement, ScheduledTreatment, CommissionRecord, Document, Invoice, Notification, TeamMember, AuditLog, AgencyHospitalPartnership</td>
+                        <td>14+</td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge blue">Insurance</span></td>
+                        <td><code>carebrew_insurance</code></td>
+                        <td>User, Claim, ClaimDocument, Payment, FraudAlert, Provider, PreAuthorization, Notification, AuditLog, Role, Compliance</td>
+                        <td>11+</td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge red">Super Admin</span></td>
+                        <td><code>carebrew_super_admin</code></td>
+                        <td>AdminUser (master_user), AuditLog, AdminSession, Specialty, Accreditation, SystemSetting, EmailTemplate, RolePermission</td>
+                        <td>8</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Cross-Portal DB Access -->
+            <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid var(--superadmin); border-radius: 12px; padding: 1.5rem; margin-top: 1.5rem;">
+                <h3 style="color: var(--superadmin); margin-bottom: 0.75rem;">Cross-Portal Database Access</h3>
+                <div class="event-flow">
+                    <div style="color: var(--superadmin);">Super Admin Portal &mdash; 2 Database Connections:</div>
+                    <br>
+                    <div style="padding-left: 1rem;">
+                        <div style="color: var(--text);">1. <strong>Default Connection</strong> &rarr; <code>carebrew_super_admin</code> (read + write)</div>
+                        <div style="color: var(--text-muted); padding-left: 1.5rem;">Used for: AdminUser, AuditLog, Settings, Specialties</div>
+                        <br>
+                        <div style="color: var(--text);">2. <strong>Named Connection: 'patientPortal'</strong> &rarr; <code>carebrew_patient</code> (read-only)</div>
+                        <div style="color: var(--text-muted); padding-left: 1.5rem;">Used for: Provider approval/rejection, provider verification</div>
+                        <div style="color: var(--text-muted); padding-left: 1.5rem;">Access via: <code>@InjectDataSource('patientPortal')</code></div>
+                        <div style="color: var(--text-muted); padding-left: 1.5rem;">Config: Separate env vars (PATIENT_DB_HOST, PATIENT_DB_NAME, etc.)</div>
+                        <div style="color: var(--text-muted); padding-left: 1.5rem;">Sync: <strong style="color: var(--superadmin);">false</strong> (never modify patient DB schema)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== API COMMUNICATION ==================== -->
+        <div class="section" id="api-communication">
+            <h2 class="section-title" style="color: var(--insurance);">&#x1F4E1; API Communication Pattern</h2>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                <div style="background: var(--bg-dark); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border);">
+                    <h3 style="color: var(--patient); margin-bottom: 1rem;">Frontend &rarr; Backend</h3>
+                    <div class="event-flow">
+                        <div style="color: var(--text);">// Every portal uses the same pattern:</div>
+                        <br>
+                        <div style="color: var(--patient);">const API_URL = import.meta.env.VITE_API_URL</div>
+                        <div style="color: var(--text-muted);">  || 'http://localhost:{PORT}/api/v1'</div>
+                        <br>
+                        <div style="color: var(--text);">// Axios interceptors handle:</div>
+                        <div style="color: var(--text-muted);">  Request: Attach JWT from localStorage</div>
+                        <div style="color: var(--text-muted);">  Response 401: Auto-refresh token</div>
+                        <div style="color: var(--text-muted);">  Refresh fail: Redirect to /login</div>
+                    </div>
+                </div>
+                <div style="background: var(--bg-dark); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border);">
+                    <h3 style="color: var(--doctor); margin-bottom: 1rem;">Token Storage</h3>
+                    <div class="event-flow">
+                        <div style="color: var(--text);">localStorage:</div>
+                        <div style="color: var(--text-muted);">  accessToken  &mdash; JWT (24h expiry)</div>
+                        <div style="color: var(--text-muted);">  refreshToken &mdash; JWT (7d expiry)</div>
+                        <br>
+                        <div style="color: var(--text);">Headers:</div>
+                        <div style="color: var(--text-muted);">  Authorization: Bearer {accessToken}</div>
+                        <br>
+                        <div style="color: var(--text);">Refresh Flow:</div>
+                        <div style="color: var(--text-muted);">  POST /auth/refresh { refreshToken }</div>
+                        <div style="color: var(--text-muted);">  &rarr; New { accessToken, refreshToken }</div>
+                    </div>
+                </div>
+            </div>
+
+            <h3 style="color: var(--text); margin-bottom: 1rem;">Port Mapping</h3>
+            <table class="data-table">
+                <thead>
+                    <tr><th>Portal</th><th>Client Port</th><th>Server Port</th><th>API Base URL</th><th>WebSocket URL</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td style="color: var(--patient);">Patient</td><td>:3000</td><td>:3000</td><td><code>http://localhost:3000/api/v1</code></td><td><code>ws://localhost:3000</code></td></tr>
+                    <tr><td style="color: var(--agency);">Agency</td><td>:8001</td><td>:3001</td><td><code>http://localhost:3001/api/v1</code></td><td>&mdash;</td></tr>
+                    <tr><td style="color: var(--doctor);">Doctor</td><td>:8002</td><td>:3001</td><td><code>http://localhost:3001/api/v1</code></td><td><code>ws://localhost:3001</code></td></tr>
+                    <tr><td style="color: var(--hospital);">Hospital Admin</td><td>:8003</td><td>:4000</td><td><code>http://localhost:4000/api/v1</code></td><td>&mdash;</td></tr>
+                    <tr><td style="color: var(--insurance);">Insurance</td><td>:8004</td><td>:3001</td><td><code>http://localhost:3001/api/v1</code></td><td><code>ws://localhost:3001</code></td></tr>
+                    <tr><td style="color: var(--superadmin);">Super Admin</td><td>:8005</td><td>:3001</td><td><code>http://localhost:3001/api/v1</code></td><td>&mdash;</td></tr>
+                    <tr><td style="color: var(--hms);">Hospital Mgmt</td><td>:8080</td><td>&mdash;</td><td>Uses Hospital Admin API</td><td>&mdash;</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ==================== AUTHENTICATION ==================== -->
+        <div class="section" id="auth-flow">
+            <h2 class="section-title" style="color: var(--superadmin);">&#x1F512; Authentication &amp; Authorization</h2>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                <div style="background: var(--bg-dark); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border);">
+                    <h3 style="color: var(--superadmin); margin-bottom: 1rem;">JWT Payload Structure</h3>
+                    <div class="event-flow">
+                        <div style="color: var(--text);">{</div>
+                        <div style="color: var(--patient); padding-left: 1rem;">sub: "user-uuid",</div>
+                        <div style="color: var(--patient); padding-left: 1rem;">email: "user@email.com",</div>
+                        <div style="color: var(--doctor); padding-left: 1rem;">type: "doctor",</div>
+                        <div style="color: var(--doctor); padding-left: 1rem;">roleId: "role-uuid",</div>
+                        <div style="color: var(--doctor); padding-left: 1rem;">roleName: "admin",</div>
+                        <div style="color: var(--hospital); padding-left: 1rem;">permissions: ["doctors.create", ...],</div>
+                        <div style="color: var(--hospital); padding-left: 1rem;">hasPatientAccess: true,</div>
+                        <div style="color: var(--hospital); padding-left: 1rem;">hasDoctorAccess: true,</div>
+                        <div style="color: var(--hospital); padding-left: 1rem;">hasHospitalAccess: true,</div>
+                        <div style="color: var(--text-muted); padding-left: 1rem;">doctorId: "doctor-uuid"</div>
+                        <div style="color: var(--text);">}</div>
+                    </div>
+                </div>
+                <div style="background: var(--bg-dark); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border);">
+                    <h3 style="color: var(--superadmin); margin-bottom: 1rem;">Security Features</h3>
+                    <table class="data-table">
+                        <tbody>
+                            <tr><td>Password Hashing</td><td><code>bcrypt (10 rounds)</code></td></tr>
+                            <tr><td>OTP</td><td>6-digit, 10-min expiry (otplib)</td></tr>
+                            <tr><td>2FA</td><td>TOTP with QR code (Speakeasy)</td></tr>
+                            <tr><td>Login Lockout</td><td>5 attempts &rarr; 15-min lockout</td></tr>
+                            <tr><td>Access Token</td><td>JWT, 24-hour expiry</td></tr>
+                            <tr><td>Refresh Token</td><td>JWT, 7-day expiry</td></tr>
+                            <tr><td>Rate Limiting</td><td>100 req/60s (Throttler)</td></tr>
+                            <tr><td>CORS</td><td>Per-portal origin whitelist</td></tr>
+                            <tr><td>Headers</td><td>Helmet security headers</td></tr>
+                            <tr><td>Encryption</td><td>AES with 32-char key</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Auth Flow Diagram -->
+            <h3 style="color: var(--text); margin-bottom: 1rem;">Authentication Flow</h3>
+            <div class="event-flow">
+                <div style="color: var(--patient);">&#x2776; User enters email on Login page</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; POST /auth/check-email { email }</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; Backend checks master_user table for existing access flags</div>
+                <br>
+                <div style="color: var(--doctor);">&#x2777; If user exists: Login with password or OTP</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; POST /auth/login { email, password }</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; bcrypt.compare(password, hashedPassword)</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; If 2FA enabled: require TOTP code</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; Returns { accessToken, refreshToken, user }</div>
+                <br>
+                <div style="color: var(--hospital);">&#x2778; If new user: Register</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; POST /auth/register { name, email, password, ... }</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; Send OTP via email (Nodemailer &rarr; Gmail SMTP)</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; POST /auth/otp/verify { email, otp }</div>
+                <br>
+                <div style="color: var(--agency);">&#x2779; Cross-Portal Access (same email, multiple portals)</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; POST /auth/send-add-access-otp { email }</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; POST /auth/add-patient-access { email, otp }</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; Sets hasPatientAccess = true on master_user</div>
+            </div>
+        </div>
+
+        <!-- ==================== BLOCKCHAIN ==================== -->
+        <div class="section" id="blockchain">
+            <h2 class="section-title" style="color: var(--blockchain);">&#x26D3;&#xFE0F; Blockchain Layer</h2>
+
+            <div style="background: rgba(99, 102, 241, 0.1); border: 1px solid var(--blockchain); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem;">
+                <p style="color: var(--text-muted); font-size: 0.9rem;">
+                    <strong style="color: var(--text);">Network:</strong> Ethereum Sepolia Testnet &nbsp;|&nbsp;
+                    <strong style="color: var(--text);">Language:</strong> Solidity ^0.8.24 &nbsp;|&nbsp;
+                    <strong style="color: var(--text);">Library:</strong> Ethers.js v6 &nbsp;|&nbsp;
+                    <strong style="color: var(--text);">Tooling:</strong> Hardhat &nbsp;|&nbsp;
+                    <strong style="color: var(--text);">RPC:</strong> https://ethereum-sepolia-rpc.publicnode.com
+                </p>
+            </div>
+
+            <div class="contract-grid">
+                <div class="contract-card">
+                    <div class="contract-name">&#x1F4CB; MedicalRecordRegistry.sol</div>
+                    <div class="contract-address">0x63dDdc38A0e7Eb21269A69543bFB589d634d3296</div>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem;">Anchors medical record hashes for proof of existence and integrity verification.</p>
+                    <div class="module-tags">
+                        <span class="module-tag">anchorRecord()</span>
+                        <span class="module-tag">verifyRecord()</span>
+                        <span class="module-tag">getPatientRecords()</span>
+                        <span class="module-tag">recordExists()</span>
+                    </div>
+                </div>
+                <div class="contract-card">
+                    <div class="contract-name">&#x1F510; ConsentManager.sol</div>
+                    <div class="contract-address">0xA94912a029c8cccE58Ab16D0B71Dd312E06fc5FD</div>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem;">Manages patient consent for data access with immutable audit trail.</p>
+                    <div class="module-tags">
+                        <span class="module-tag">grantConsent()</span>
+                        <span class="module-tag">revokeConsent()</span>
+                        <span class="module-tag">isConsentValid()</span>
+                        <span class="module-tag">logConsentAccess()</span>
+                    </div>
+                </div>
+                <div class="contract-card">
+                    <div class="contract-name">&#x1FA7A; TreatmentPlanRegistry.sol</div>
+                    <div class="contract-address">0xB737D8ad4132D78BD6B5E6486ED723D0b691dC6b</div>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem;">Anchors treatment plans, tracks milestones, and records patient-doctor agreements.</p>
+                    <div class="module-tags">
+                        <span class="module-tag">anchorPlan()</span>
+                        <span class="module-tag">updatePlanStatus()</span>
+                        <span class="module-tag">signAgreement()</span>
+                        <span class="module-tag">addMilestone()</span>
+                        <span class="module-tag">completeMilestone()</span>
+                    </div>
+                </div>
+                <div class="contract-card">
+                    <div class="contract-name">&#x1F3E6; ClaimVerification.sol</div>
+                    <div class="contract-address">0x50640eA925F196b84B7458b960911Ee933807dFC</div>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem;">Anchors insurance claim proofs with full status tracking and appeal management.</p>
+                    <div class="module-tags">
+                        <span class="module-tag">submitClaim()</span>
+                        <span class="module-tag">approveClaim()</span>
+                        <span class="module-tag">rejectClaim()</span>
+                        <span class="module-tag">fileAppeal()</span>
+                        <span class="module-tag">updateProof()</span>
+                    </div>
+                </div>
+            </div>
+
+            <h3 style="color: var(--text); margin: 1.5rem 0 1rem;">Blockchain Integration by Portal</h3>
+            <table class="data-table">
+                <thead><tr><th>Portal</th><th>Integration Status</th><th>What It Does</th></tr></thead>
+                <tbody>
+                    <tr><td style="color: var(--patient);">Patient Portal</td><td><span class="badge green">Active</span></td><td>Full Ethers.js integration &mdash; anchors records, manages consent, anchors treatment plans, submits claims</td></tr>
+                    <tr><td style="color: var(--doctor);">Doctor Portal</td><td><span class="badge yellow">Stub</span></td><td>Blockchain service exists but generates simulated hashes (TODO: connect to real contracts)</td></tr>
+                    <tr><td style="color: var(--insurance);">Insurance Portal</td><td><span class="badge red">Inactive</span></td><td>Contract addresses zeroed (0x0000...) &mdash; not yet wired up</td></tr>
+                    <tr><td style="color: var(--hospital);">Hospital Admin</td><td><span class="badge red">None</span></td><td>No blockchain module</td></tr>
+                    <tr><td style="color: var(--agency);">Agency</td><td><span class="badge red">None</span></td><td>No blockchain module</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ==================== REAL-TIME ==================== -->
+        <div class="section" id="realtime">
+            <h2 class="section-title" style="color: var(--agency);">&#x26A1; Real-Time Communication (Socket.IO)</h2>
+
+            <div class="portal-grid">
+                <div class="portal-box doctor">
+                    <h3 style="color: var(--doctor); margin-bottom: 1rem;">Doctor Portal &mdash; 3 Gateways</h3>
+
+                    <div style="margin-bottom: 1rem;">
+                        <strong style="color: var(--text); font-size: 0.9rem;">1. /notifications Gateway</strong>
+                        <div class="module-tags" style="margin-top: 0.5rem;">
+                            <span class="module-tag">notification.received</span>
+                            <span class="module-tag">notification.mark_read</span>
+                            <span class="module-tag">notification.mark_all_read</span>
+                            <span class="module-tag">notification.dismiss</span>
+                            <span class="module-tag">notification.unread_count</span>
+                            <span class="module-tag">notification.broadcast</span>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 1rem;">
+                        <strong style="color: var(--text); font-size: 0.9rem;">2. /appointments Gateway</strong>
+                        <div class="module-tags" style="margin-top: 0.5rem;">
+                            <span class="module-tag">appointment.join</span>
+                            <span class="module-tag">appointment.leave</span>
+                            <span class="module-tag">appointment.created</span>
+                            <span class="module-tag">appointment.updated</span>
+                            <span class="module-tag">appointment.cancelled</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <strong style="color: var(--text); font-size: 0.9rem;">3. /messages Gateway</strong>
+                        <div class="module-tags" style="margin-top: 0.5rem;">
+                            <span class="module-tag">Real-time messaging</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="portal-box insurance">
+                    <h3 style="color: var(--insurance); margin-bottom: 1rem;">Insurance Portal &mdash; 1 Gateway</h3>
+
+                    <div style="margin-bottom: 1rem;">
+                        <strong style="color: var(--text); font-size: 0.9rem;">/notifications Gateway</strong>
+                        <div class="module-tags" style="margin-top: 0.5rem;">
+                            <span class="module-tag">notification:new</span>
+                            <span class="module-tag">claim:status_changed</span>
+                            <span class="module-tag">fraud:alert</span>
+                            <span class="module-tag">payment:processed</span>
+                            <span class="module-tag">document:uploaded</span>
+                        </div>
+                    </div>
+
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 1rem;">
+                        Client uses <strong style="color: var(--text);">React Query cache invalidation</strong> on socket events to auto-refresh data.
+                    </p>
+                </div>
+            </div>
+
+            <div style="background: var(--bg-dark); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border); margin-top: 1rem;">
+                <h3 style="color: var(--text); margin-bottom: 1rem;">WebSocket Connection Pattern</h3>
+                <div class="event-flow">
+                    <div style="color: var(--patient);">// Client connection (all portals use same pattern)</div>
+                    <div style="color: var(--text);">const socket = io(WS_URL, {</div>
+                    <div style="color: var(--text-muted); padding-left: 1rem;">auth: { token: accessToken },</div>
+                    <div style="color: var(--text-muted); padding-left: 1rem;">query: { token: accessToken },</div>
+                    <div style="color: var(--text-muted); padding-left: 1rem;">transports: ['websocket', 'polling'],</div>
+                    <div style="color: var(--text-muted); padding-left: 1rem;">reconnectionAttempts: 5,</div>
+                    <div style="color: var(--text-muted); padding-left: 1rem;">reconnectionDelay: 1000</div>
+                    <div style="color: var(--text);">});</div>
+                    <br>
+                    <div style="color: var(--doctor);">// Server validates JWT in handleConnection()</div>
+                    <div style="color: var(--text-muted);">// Maps userId &rarr; socketId for targeted delivery</div>
+                    <div style="color: var(--text-muted);">// Joins user-specific room: 'user:{userId}'</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== NOTIFICATIONS ==================== -->
+        <div class="section" id="notifications">
+            <h2 class="section-title" style="color: var(--doctor);">&#x1F514; Notification System</h2>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                <div>
+                    <h3 style="color: var(--text); margin-bottom: 1rem;">5 Delivery Channels</h3>
+                    <table class="data-table">
+                        <thead><tr><th>Channel</th><th>Status</th><th>Implementation</th></tr></thead>
+                        <tbody>
+                            <tr><td>&#x1F4F1; In-App</td><td><span class="badge green">Active</span></td><td>Database + UI badge/dropdown</td></tr>
+                            <tr><td>&#x1F4E7; Email</td><td><span class="badge green">Active</span></td><td>Nodemailer + Gmail SMTP</td></tr>
+                            <tr><td>&#x1F50C; WebSocket</td><td><span class="badge green">Active</span></td><td>Socket.IO real-time push</td></tr>
+                            <tr><td>&#x1F4F2; Push</td><td><span class="badge yellow">Stub</span></td><td>Entity fields exist, no FCM/APNs</td></tr>
+                            <tr><td>&#x1F4AC; SMS</td><td><span class="badge yellow">Stub</span></td><td>Entity fields exist, no Twilio/SNS</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div>
+                    <h3 style="color: var(--text); margin-bottom: 1rem;">Notification Types</h3>
+                    <div class="module-tags" style="gap: 0.4rem;">
+                        <span class="module-tag">new_case</span>
+                        <span class="module-tag">case_assigned</span>
+                        <span class="module-tag">case_update</span>
+                        <span class="module-tag">message</span>
+                        <span class="module-tag">appointment_scheduled</span>
+                        <span class="module-tag">appointment_reminder</span>
+                        <span class="module-tag">appointment_cancelled</span>
+                        <span class="module-tag">appointment_rescheduled</span>
+                        <span class="module-tag">document_uploaded</span>
+                        <span class="module-tag">document_verified</span>
+                        <span class="module-tag">treatment_plan_approved</span>
+                        <span class="module-tag">treatment_plan_rejected</span>
+                        <span class="module-tag">payment_received</span>
+                        <span class="module-tag">review_received</span>
+                        <span class="module-tag">alert</span>
+                        <span class="module-tag">system</span>
+                        <span class="module-tag">reminder</span>
+                        <span class="module-tag">warning</span>
+                        <span class="module-tag">info</span>
+                    </div>
+                </div>
+            </div>
+
+            <div style="background: var(--bg-dark); padding: 1rem; border-radius: 8px;">
+                <strong style="color: var(--text);">Priority Levels:</strong>
+                <span class="badge green" style="margin-left: 0.5rem;">LOW</span>
+                <span class="badge blue" style="margin-left: 0.3rem;">MEDIUM</span>
+                <span class="badge yellow" style="margin-left: 0.3rem;">HIGH</span>
+                <span class="badge red" style="margin-left: 0.3rem;">URGENT</span>
+            </div>
+        </div>
+
+        <!-- ==================== FILE STORAGE ==================== -->
+        <div class="section" id="file-storage">
+            <h2 class="section-title" style="color: var(--hms);">&#x1F4C1; File Storage</h2>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                <div style="background: var(--bg-dark); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border);">
+                    <h3 style="color: var(--text); margin-bottom: 1rem;">Storage Configuration</h3>
+                    <table class="data-table">
+                        <tbody>
+                            <tr><td>Default Storage</td><td><code>./uploads/</code> (local filesystem)</td></tr>
+                            <tr><td>Configurable</td><td><code>STORAGE_TYPE</code> = local | s3</td></tr>
+                            <tr><td>Max File Size</td><td>50 MB (52,428,800 bytes)</td></tr>
+                            <tr><td>S3 Support</td><td><span class="badge yellow">Config exists, not implemented</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="background: var(--bg-dark); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border);">
+                    <h3 style="color: var(--text); margin-bottom: 1rem;">Supported File Types</h3>
+                    <div class="module-tags" style="gap: 0.4rem;">
+                        <span class="module-tag">image/jpeg</span>
+                        <span class="module-tag">image/png</span>
+                        <span class="module-tag">image/gif</span>
+                        <span class="module-tag">image/webp</span>
+                        <span class="module-tag">application/pdf</span>
+                        <span class="module-tag">application/msword</span>
+                        <span class="module-tag">application/vnd.openxmlformats (docx)</span>
+                        <span class="module-tag">application/dicom</span>
+                    </div>
+                    <div style="margin-top: 0.75rem;">
+                        <strong style="color: var(--text); font-size: 0.85rem;">Directory Structure:</strong>
+                        <div class="event-flow" style="margin-top: 0.5rem; font-size: 0.8rem;">
+                            <div>./uploads/</div>
+                            <div>&nbsp;&nbsp;&#x251C; medical-records/</div>
+                            <div>&nbsp;&nbsp;&#x251C; lab-reports/</div>
+                            <div>&nbsp;&nbsp;&#x251C; imaging/</div>
+                            <div>&nbsp;&nbsp;&#x251C; prescriptions/</div>
+                            <div>&nbsp;&nbsp;&#x2514; treatment-plans/</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== SECURITY ==================== -->
+        <div class="section" id="security">
+            <h2 class="section-title" style="color: var(--superadmin);">&#x1F6E1;&#xFE0F; Security &amp; Compliance</h2>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+                <div style="background: var(--bg-dark); padding: 1.25rem; border-radius: 12px; border: 1px solid var(--border);">
+                    <h4 style="color: var(--superadmin); margin-bottom: 0.75rem;">&#x1F512; Authentication</h4>
+                    <ul style="list-style: none; color: var(--text-muted); font-size: 0.85rem;">
+                        <li>&#x2705; JWT with refresh tokens</li>
+                        <li>&#x2705; bcrypt password hashing (10 rounds)</li>
+                        <li>&#x2705; OTP via email (otplib)</li>
+                        <li>&#x2705; 2FA/TOTP (Speakeasy + QR)</li>
+                        <li>&#x2705; Login lockout (5 attempts)</li>
+                    </ul>
+                </div>
+                <div style="background: var(--bg-dark); padding: 1.25rem; border-radius: 12px; border: 1px solid var(--border);">
+                    <h4 style="color: var(--superadmin); margin-bottom: 0.75rem;">&#x1F6E1;&#xFE0F; Security Headers</h4>
+                    <ul style="list-style: none; color: var(--text-muted); font-size: 0.85rem;">
+                        <li>&#x2705; Helmet (XSS, CSP, HSTS)</li>
+                        <li>&#x2705; CORS per-portal whitelist</li>
+                        <li>&#x2705; Rate limiting (Throttler)</li>
+                        <li>&#x2705; Input validation (class-validator)</li>
+                        <li>&#x2705; AES encryption for sensitive data</li>
+                    </ul>
+                </div>
+                <div style="background: var(--bg-dark); padding: 1.25rem; border-radius: 12px; border: 1px solid var(--border);">
+                    <h4 style="color: var(--superadmin); margin-bottom: 0.75rem;">&#x1F4DD; Audit &amp; Compliance</h4>
+                    <ul style="list-style: none; color: var(--text-muted); font-size: 0.85rem;">
+                        <li>&#x2705; Audit logs (all admin portals)</li>
+                        <li>&#x2705; Blockchain audit trail</li>
+                        <li>&#x2705; RBAC with permissions</li>
+                        <li>&#x2705; Fraud detection (5 rules)</li>
+                        <li>&#x26A0; HIPAA/GDPR modules exist (partial)</li>
+                    </ul>
+                </div>
+                <div style="background: var(--bg-dark); padding: 1.25rem; border-radius: 12px; border: 1px solid var(--border);">
+                    <h4 style="color: var(--superadmin); margin-bottom: 0.75rem;">&#x26D3;&#xFE0F; Blockchain Security</h4>
+                    <ul style="list-style: none; color: var(--text-muted); font-size: 0.85rem;">
+                        <li>&#x2705; Immutable record anchoring</li>
+                        <li>&#x2705; Patient-owned consent management</li>
+                        <li>&#x2705; Tamper-proof claim verification</li>
+                        <li>&#x2705; Treatment agreement signing</li>
+                        <li>&#x26A0; Sepolia testnet (not mainnet)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== CROSS-PORTAL DATA FLOW ==================== -->
+        <div class="section" id="cross-portal">
+            <h2 class="section-title" style="color: var(--blockchain);">&#x1F504; Cross-Portal Data Flow</h2>
+
+            <div style="background: rgba(99, 102, 241, 0.1); border: 1px solid var(--blockchain); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem;">
+                <h3 style="color: var(--blockchain); margin-bottom: 0.75rem;">How Data Flows Between Portals</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">
+                    Since each portal has an <strong style="color: var(--text);">isolated database</strong>, data sharing relies on 3 mechanisms:
+                </p>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+                    <div style="background: var(--bg-dark); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">&#x1F4E6;</div>
+                        <strong style="color: var(--text); display: block; margin-bottom: 0.3rem;">Shared master_user Table</strong>
+                        <p style="color: var(--text-muted); font-size: 0.8rem;">Super Admin DB holds the master user registry. All portals check against it during authentication.</p>
+                    </div>
+                    <div style="background: var(--bg-dark); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">&#x26D3;&#xFE0F;</div>
+                        <strong style="color: var(--text); display: block; margin-bottom: 0.3rem;">Blockchain Layer</strong>
+                        <p style="color: var(--text-muted); font-size: 0.8rem;">Smart contracts on Ethereum provide a shared, immutable ledger for records, consent, treatments, and claims.</p>
+                    </div>
+                    <div style="background: var(--bg-dark); padding: 1rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">&#x1F517;</div>
+                        <strong style="color: var(--text); display: block; margin-bottom: 0.3rem;">Direct DB Access</strong>
+                        <p style="color: var(--text-muted); font-size: 0.8rem;">Super Admin has @InjectDataSource read-only access to Patient Portal DB for provider management.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Flow Example -->
+            <h3 style="color: var(--text); margin-bottom: 1rem;">Example: Complete Treatment Data Flow</h3>
+            <div class="event-flow">
+                <div style="color: var(--agency);">&#x2776; <strong>Agency Portal</strong> (carebrew_agency)</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">Agency registers patient &amp; sends treatment request to hospital</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; treatment_requests table, patients table</div>
+                <br>
+                <div style="color: var(--hospital);">&#x2777; <strong>Hospital Admin Portal</strong> (carebrew_hospital_admin)</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">Hospital creates patient record, assigns doctor, tracks journey stages</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; patients, patient_journey_stages, treatments tables</div>
+                <br>
+                <div style="color: var(--patient);">&#x2778; <strong>Patient Portal</strong> (carebrew_patient)</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">Patient uploads medical records to Health Wallet, shares with doctor</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; medical_records, record_shares, consent_logs tables</div>
+                <div style="color: var(--blockchain); padding-left: 2rem;">&darr; Blockchain: MedicalRecordRegistry.anchorRecord() + ConsentManager.grantConsent()</div>
+                <br>
+                <div style="color: var(--doctor);">&#x2779; <strong>Doctor Portal</strong> (carebrew_doctor)</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">Doctor reviews case, consults patient, writes SOAP notes, creates treatment plan</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; patient_cases, clinical_notes, treatment_plans tables</div>
+                <div style="color: var(--blockchain); padding-left: 2rem;">&darr; Blockchain: TreatmentPlanRegistry.anchorPlan()</div>
+                <br>
+                <div style="color: var(--insurance);">&#x277A; <strong>Insurance Portal</strong> (carebrew_insurance)</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">Insurance reviews claim, runs fraud detection, processes payment</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; claims, fraud_alerts, payments tables</div>
+                <div style="color: var(--blockchain); padding-left: 2rem;">&darr; Blockchain: ClaimVerification.submitClaim()</div>
+                <br>
+                <div style="color: var(--superadmin);">&#x277B; <strong>Super Admin Portal</strong> (carebrew_super_admin)</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">Platform oversight: monitors all portals, approves providers</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; admin_user, audit_logs, system_settings tables</div>
+                <div style="color: var(--text-muted); padding-left: 2rem;">&darr; Cross-DB read: carebrew_patient.providers table</div>
+            </div>
+        </div>
+
+        <!-- ==================== SUMMARY ==================== -->
+        <div class="section" id="summary">
+            <h2 class="section-title" style="color: var(--primary);">&#x1F4CA; Architecture Summary</h2>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-number" style="color: var(--patient);">7</div>
+                    <div class="stat-label">Portals</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: var(--doctor);">6</div>
+                    <div class="stat-label">NestJS Servers</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: var(--hospital);">6</div>
+                    <div class="stat-label">MySQL Databases</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: var(--blockchain);">4</div>
+                    <div class="stat-label">Smart Contracts</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: var(--agency);">100+</div>
+                    <div class="stat-label">DB Entities</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: var(--insurance);">85+</div>
+                    <div class="stat-label">API Endpoints</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: var(--superadmin);">3</div>
+                    <div class="stat-label">WS Gateways</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" style="color: var(--hms);">5</div>
+                    <div class="stat-label">Notif Channels</div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1.5rem;">
+                <div style="background: var(--bg-dark); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--patient);">
+                    <h3 style="color: var(--patient); margin-bottom: 1rem;">&#x2705; Architecture Strengths</h3>
+                    <ul style="list-style: none; color: var(--text-muted); font-size: 0.85rem; line-height: 2;">
+                        <li>&#x2705; Complete portal isolation (independent scaling)</li>
+                        <li>&#x2705; Blockchain for tamper-proof audit trail</li>
+                        <li>&#x2705; Patient-owned health data (Health Wallet)</li>
+                        <li>&#x2705; Comprehensive notification system (5 channels)</li>
+                        <li>&#x2705; Real-time WebSocket integration</li>
+                        <li>&#x2705; Multi-portal auth with shared identity</li>
+                        <li>&#x2705; AI fraud detection (5 rules engine)</li>
+                        <li>&#x2705; Consistent tech stack across all portals</li>
+                        <li>&#x2705; 17-stage patient journey tracking</li>
+                        <li>&#x2705; RBAC with granular permissions</li>
+                    </ul>
+                </div>
+                <div style="background: var(--bg-dark); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--superadmin);">
+                    <h3 style="color: var(--superadmin); margin-bottom: 1rem;">&#x26A0; Architecture Gaps</h3>
+                    <ul style="list-style: none; color: var(--text-muted); font-size: 0.85rem; line-height: 2;">
+                        <li>&#x274C; No API Gateway (Kong mentioned but not implemented)</li>
+                        <li>&#x274C; No message queue (Kafka/RabbitMQ not set up)</li>
+                        <li>&#x274C; No service discovery between portals</li>
+                        <li>&#x274C; Blockchain only active in Patient Portal</li>
+                        <li>&#x274C; No S3 file storage (local filesystem only)</li>
+                        <li>&#x274C; No push notifications (FCM/APNs)</li>
+                        <li>&#x274C; No SMS provider (Twilio/SNS)</li>
+                        <li>&#x274C; No payment gateway (Stripe/PayPal)</li>
+                        <li>&#x274C; No CI/CD pipeline configured</li>
+                        <li>&#x274C; No containerization (Docker/K8s)</li>
+                        <li>&#x274C; Multiple server ports conflict (3x :3001)</li>
+                        <li>&#x274C; No HL7 FHIR for cross-border records</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer style="text-align: center; padding: 2rem 0; color: var(--text-muted); border-top: 1px solid var(--border); margin-top: 3rem;">
+            <p>MediBridge (CareBrew) &mdash; Complete Architecture Overview</p>
+            <p style="font-size: 0.85rem;">7 Portals &bull; 6 Databases &bull; 4 Smart Contracts &bull; 3 WebSocket Gateways &bull; 17 Journey Stages</p>
+        </footer>
+    </div>
+
+    <script>
+        // Smooth scroll for navigation
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+
+        // Active nav highlight on scroll
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const id = entry.target.id;
+                    document.querySelectorAll('.nav-item').forEach(item => {
+                        item.style.borderColor = item.getAttribute('href') === '#' + id ? 'var(--patient)' : 'var(--border)';
+                        item.style.color = item.getAttribute('href') === '#' + id ? 'var(--text)' : '';
+                    });
+                }
+            });
+        }, { threshold: 0.2 });
+
+        document.querySelectorAll('.section').forEach(section => observer.observe(section));
+    </script>
+</body>
+</html>

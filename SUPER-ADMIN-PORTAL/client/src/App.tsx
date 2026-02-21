@@ -10,6 +10,11 @@ import { Dashboard } from './pages/dashboard/Dashboard';
 import { PatientsList } from './pages/patients/PatientsList';
 import { ProviderApproval } from './pages/providers/ProviderApproval';
 import { Management } from './pages/management/Management';
+import { Register } from './pages/auth/Register';
+import { RegisterHospital } from './pages/auth/RegisterHospital';
+import { RegisterDoctor } from './pages/auth/RegisterDoctor';
+import { ContentManagement } from './pages/content/ContentManagement';
+import { SystemSettings } from './pages/settings/SystemSettings';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -29,6 +34,10 @@ function App() {
             <Toaster position="top-right" richColors />
             <Routes>
               <Route path="/login" element={<Login />} />
+              {/* Protected full-screen forms — no sidebar, only accessible when logged in */}
+              <Route path="/register" element={<ProtectedRoute><Register /></ProtectedRoute>} />
+              <Route path="/register/hospital" element={<ProtectedRoute><RegisterHospital /></ProtectedRoute>} />
+              <Route path="/register/doctor" element={<ProtectedRoute><RegisterDoctor /></ProtectedRoute>} />
               <Route
                 path="/"
                 element={
@@ -59,6 +68,7 @@ function App() {
                     </div>
                   }
                 />
+                <Route path="content" element={<ContentManagement />} />
                 <Route
                   path="analytics"
                   element={
@@ -77,6 +87,7 @@ function App() {
                     </div>
                   }
                 />
+                <Route path="settings" element={<SystemSettings />} />
                 {/* Management Route - Single page with tabs */}
                 <Route path="management" element={<Management />} />
               </Route>

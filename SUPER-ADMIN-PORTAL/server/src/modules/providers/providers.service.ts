@@ -8,8 +8,9 @@ import { ApproveProviderDto } from './dto/approve-provider.dto';
 import { RejectProviderDto } from './dto/reject-provider.dto';
 import { UpdateProviderStatusDto } from './dto/update-provider-status.dto';
 import { AuditService } from '../audit/audit.service';
-import { AuditAction } from '../../common/types/admin-role.enum';
+import { AuditAction, AdminStatus } from '../../common/types/admin-role.enum';
 import { EmailService } from '../../common/services/email.service';
+import { AuthService } from '../auth/auth.service';
 
 @Injectable()
 export class ProvidersService {
@@ -19,6 +20,7 @@ export class ProvidersService {
     private readonly configService: ConfigService,
     private readonly auditService: AuditService,
     private readonly emailService: EmailService,
+    private readonly authService: AuthService,
   ) {}
 
   // Get all providers with filtering and pagination
@@ -118,37 +120,75 @@ export class ProvidersService {
     };
   }
 
-  // Get pending providers (awaiting verification/approval)
+  // Get pending providers (awaiting verification/approval) — returns ALL 30+ fields
   async findPending(adminUserId: string) {
     const query = `
       SELECT
         id,
         type,
         name,
+        description,
         specialty,
+        specialties,
         email,
         phone,
-        country,
+        website,
+        address,
         city,
+        state,
+        country,
+        postalCode,
+        accreditations,
+        facilities,
+        services,
+        yearsOfExperience,
+        education,
+        languagesSpoken,
+        facilities,
+        insuranceAccepted,
         verified,
+        verifiedAt,
         status,
-        createdAt
+        acceptingNewPatients,
+        rating,
+        reviewCount,
+        procedureCount,
+        patientCount,
+        createdAt,
+        updatedAt
       FROM providers
-      WHERE status = 'pending_verification' OR (verified = 0 AND status = 'active')
+      WHERE status = 'pending_verification'
       ORDER BY createdAt ASC
     `;
 
     const providers = await this.patientPortalDb.query(query);
+
+    // Parse JSON columns for each provider
+    const parsed = providers.map((p: any) => ({
+      ...p,
+      specialties: this.parseJson(p.specialties, []),
+      accreditations: this.parseJson(p.accreditations, []),
+      facilities: this.parseJson(p.facilities, {}),
+      services: this.parseJson(p.services, {}),
+      languagesSpoken: this.parseJson(p.languagesSpoken, []),
+      insuranceAccepted: this.parseJson(p.insuranceAccepted, []),
+    }));
 
     // Log audit
     await this.auditService.log({
       adminUserId,
       action: AuditAction.READ,
       resource: 'providers_pending',
-      details: { pendingCount: providers.length },
+      details: { pendingCount: parsed.length },
     });
 
-    return providers;
+    return parsed;
+  }
+
+  private parseJson(value: any, fallback: any): any {
+    if (!value) return fallback;
+    if (typeof value === 'object') return value;
+    try { return JSON.parse(value); } catch { return fallback; }
   }
 
   // Get provider by ID with full details
@@ -322,19 +362,39 @@ export class ProvidersService {
     adminUserId: string,
   ) {
     const [provider] = await this.patientPortalDb.query(
-      'SELECT id, name, email, status FROM providers WHERE id = ?',
-      [providerId]
+      'SELECT id, name, email, type, status FROM providers WHERE id = ?',
+      [providerId],
     );
 
     if (!provider) {
       throw new NotFoundException('Provider not found');
     }
 
-    // Update provider status to active
+    // 1. Activate in Patient Portal providers table
     await this.patientPortalDb.query(
-      "UPDATE providers SET status = 'active', updatedAt = NOW() WHERE id = ?",
-      [providerId]
+      "UPDATE providers SET status = 'active', verified = 1, verifiedAt = NOW(), updatedAt = NOW() WHERE id = ?",
+      [providerId],
     );
+
+    // 2. Activate hospital admin login in Super Admin master_user table
+    //    (so the hospital admin can now log into Hospital Admin Portal)
+    if (provider.type === 'hospital') {
+      await this.authService.updateHospitalStatusByEmail(
+        provider.email,
+        AdminStatus.ACTIVE,
+      );
+    }
+
+    // 3. Send approval email to hospital admin
+    try {
+      await this.emailService.sendWelcomeEmail(
+        provider.email,
+        provider.name,
+        'Hospital Admin Portal',
+      );
+    } catch {
+      // Non-blocking
+    }
 
     // Log audit
     await this.auditService.log({
@@ -344,17 +404,15 @@ export class ProvidersService {
       resourceId: providerId,
       details: {
         providerName: provider.name,
+        providerEmail: provider.email,
         previousStatus: provider.status,
         newStatus: 'active',
         notes: approveDto.notes,
       },
     });
 
-    // TODO: Send approval email to provider
-    // await this.emailService.sendEmail({...});
-
     return {
-      message: 'Provider approved successfully',
+      message: 'Provider approved successfully. Hospital admin login has been activated.',
       providerId,
       providerName: provider.name,
     };
@@ -367,19 +425,38 @@ export class ProvidersService {
     adminUserId: string,
   ) {
     const [provider] = await this.patientPortalDb.query(
-      'SELECT id, name, email, status FROM providers WHERE id = ?',
-      [providerId]
+      'SELECT id, name, email, type, status FROM providers WHERE id = ?',
+      [providerId],
     );
 
     if (!provider) {
       throw new NotFoundException('Provider not found');
     }
 
-    // Update provider status to inactive
+    // 1. Mark as inactive in Patient Portal providers table
     await this.patientPortalDb.query(
       "UPDATE providers SET status = 'inactive', updatedAt = NOW() WHERE id = ?",
-      [providerId]
+      [providerId],
     );
+
+    // 2. Suspend hospital admin login in Super Admin master_user table
+    if (provider.type === 'hospital') {
+      await this.authService.updateHospitalStatusByEmail(
+        provider.email,
+        AdminStatus.SUSPENDED,
+      );
+    }
+
+    // 3. Send rejection email to hospital admin
+    try {
+      await this.emailService.sendOtpEmail(
+        provider.email,
+        '',
+        `Dear ${provider.name}, your registration has been rejected. Reason: ${rejectDto.reason}`,
+      );
+    } catch {
+      // Non-blocking
+    }
 
     // Log audit
     await this.auditService.log({
@@ -389,6 +466,7 @@ export class ProvidersService {
       resourceId: providerId,
       details: {
         providerName: provider.name,
+        providerEmail: provider.email,
         previousStatus: provider.status,
         newStatus: 'inactive',
         reason: rejectDto.reason,
@@ -396,11 +474,8 @@ export class ProvidersService {
       },
     });
 
-    // TODO: Send rejection email to provider
-    // await this.emailService.sendEmail({...});
-
     return {
-      message: 'Provider rejected',
+      message: 'Provider rejected. Hospital admin login has been suspended.',
       providerId,
       providerName: provider.name,
       reason: rejectDto.reason,

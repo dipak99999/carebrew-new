@@ -8,13 +8,13 @@ export const authService = {
   },
 
   async sendOTP(email: string): Promise<{ message: string; otp?: string }> {
-    const response = await apiClient.post<{ success: boolean; data: { message: string; otp?: string } }>('/auth/otp/send', { email });
-    return response.data.data;
+    const response = await apiClient.post('/auth/otp/send', { email });
+    return response.data;
   },
 
   async verifyOTP(email: string, otp: string): Promise<AuthResponse> {
-    const response = await apiClient.post<{ success: boolean; data: AuthResponse }>('/auth/otp/verify', { email, otp });
-    return response.data.data;
+    const response = await apiClient.post('/auth/otp/verify', { email, otp });
+    return response.data;
   },
 
   async register(data: {
@@ -29,6 +29,16 @@ export const authService = {
     return response.data;
   },
 
+  async registerHospital(data: Record<string, any>): Promise<any> {
+    const response = await apiClient.post('/auth/register/hospital', data);
+    return response.data;
+  },
+
+  async registerDoctor(data: Record<string, any>): Promise<any> {
+    const response = await apiClient.post('/auth/register/doctor', data);
+    return response.data;
+  },
+
   async logout(): Promise<void> {
     await apiClient.post('/auth/logout');
     localStorage.removeItem('accessToken');
@@ -37,8 +47,8 @@ export const authService = {
   },
 
   async getCurrentUser(): Promise<AdminUser> {
-    const response = await apiClient.get<{ success: boolean; data: AdminUser }>('/auth/me');
-    return response.data.data;
+    const response = await apiClient.get('/auth/me');
+    return response.data;
   },
 
   async refreshToken(refreshToken: string): Promise<{ accessToken: string }> {

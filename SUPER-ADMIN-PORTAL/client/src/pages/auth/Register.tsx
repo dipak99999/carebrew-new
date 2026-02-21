@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useAdminAuth } from '@/contexts/AdminAuthContext';
+import { authService } from '@/services/auth.service';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -51,7 +51,6 @@ export function Register() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const { register } = useAdminAuth();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState<FormData>({
@@ -114,7 +113,7 @@ export function Register() {
 
     setIsLoading(true);
     try {
-      await register({
+      await authService.register({
         email: formData.email,
         password: formData.password,
         firstName: formData.firstName,
@@ -528,8 +527,23 @@ export function Register() {
             </form>
           )}
 
+          {/* Other Registration Options */}
+          <div className="mt-8 p-4 bg-[#192A23] border border-[#2a3f35] rounded-xl">
+            <p className="text-gray-300 text-sm font-medium mb-3">Register as a Provider?</p>
+            <div className="grid grid-cols-2 gap-3">
+              <Link to="/register/hospital" className="flex items-center gap-2 p-3 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-400 hover:bg-blue-500/20 transition-colors text-sm">
+                <Building2 className="w-4 h-4" />
+                Hospital
+              </Link>
+              <Link to="/register/doctor" className="flex items-center gap-2 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 transition-colors text-sm">
+                <Stethoscope className="w-4 h-4" />
+                Doctor
+              </Link>
+            </div>
+          </div>
+
           {/* Login Link */}
-          <div className="mt-8 text-center">
+          <div className="mt-6 text-center">
             <p className="text-gray-400">
               Already have admin access?{' '}
               <Link to="/login" className="text-emerald-400 hover:text-emerald-300 font-medium transition-colors">

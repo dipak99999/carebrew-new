@@ -1,6 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api/v1/admin';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3005/api/v1/admin';
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -23,9 +23,20 @@ apiClient.interceptors.request.use(
   }
 );
 
-// Response interceptor to handle token refresh
+// Response interceptor: auto-unwrap TransformInterceptor wrapper + handle token refresh
 apiClient.interceptors.response.use(
   (response) => {
+    // Backend TransformInterceptor wraps all responses in { success, data, timestamp }
+    // Auto-unwrap so services get the actual data directly via response.data
+    if (
+      response.data &&
+      typeof response.data === 'object' &&
+      !Array.isArray(response.data) &&
+      'success' in response.data &&
+      'data' in response.data
+    ) {
+      response.data = response.data.data;
+    }
     return response;
   },
   async (error: AxiosError) => {
