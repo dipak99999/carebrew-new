@@ -24,7 +24,7 @@ export class AnalyticsService {
         COUNT(*) as total,
         SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active,
         SUM(CASE WHEN DATE(createdAt) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) THEN 1 ELSE 0 END) as newThisMonth
-      FROM patients
+      FROM users
       `,
     );
 
@@ -34,7 +34,7 @@ export class AnalyticsService {
       SELECT
         COUNT(*) as total,
         SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active,
-        SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending,
+        SUM(CASE WHEN status = 'pending_verification' THEN 1 ELSE 0 END) as pending,
         SUM(CASE WHEN verified = 1 THEN 1 ELSE 0 END) as verified
       FROM providers
       `,
@@ -57,9 +57,9 @@ export class AnalyticsService {
     const [revenueStats] = await this.patientPortalDb.query(
       `
       SELECT
-        SUM(estimatedCost) as totalRevenue,
-        AVG(estimatedCost) as avgTreatmentCost,
-        SUM(CASE WHEN DATE(createdAt) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) THEN estimatedCost ELSE 0 END) as revenueThisMonth
+        SUM(totalCost) as totalRevenue,
+        AVG(totalCost) as avgTreatmentCost,
+        SUM(CASE WHEN DATE(createdAt) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) THEN totalCost ELSE 0 END) as revenueThisMonth
       FROM treatment_plans
       WHERE status = 'completed'
       `,
@@ -111,7 +111,7 @@ export class AnalyticsService {
       SELECT
         DATE_FORMAT(createdAt, '%Y-%m') as month,
         COUNT(*) as count
-      FROM patients
+      FROM users
       WHERE createdAt >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
       GROUP BY DATE_FORMAT(createdAt, '%Y-%m')
       ORDER BY month ASC
@@ -135,11 +135,11 @@ export class AnalyticsService {
     const patientsByCountry = await this.patientPortalDb.query(
       `
       SELECT
-        country,
+        nationality as country,
         COUNT(*) as count
-      FROM patients
-      WHERE country IS NOT NULL
-      GROUP BY country
+      FROM users
+      WHERE nationality IS NOT NULL
+      GROUP BY nationality
       ORDER BY count DESC
       LIMIT 10
       `,
@@ -161,29 +161,32 @@ export class AnalyticsService {
 
   // Treatment analytics
   async getTreatmentAnalytics(adminUserId: string) {
-    // Treatments by specialty
+    // Treatments by specialty (joining with providers to get specialty)
     const bySpecialty = await this.patientPortalDb.query(
       `
       SELECT
-        specialty,
+        p.specialty,
         COUNT(*) as count,
-        SUM(estimatedCost) as totalValue
-      FROM treatment_plans
-      GROUP BY specialty
+        SUM(tp.totalCost) as totalValue
+      FROM treatment_plans tp
+      LEFT JOIN providers p ON tp.providerId = p.id
+      WHERE p.specialty IS NOT NULL
+      GROUP BY p.specialty
       ORDER BY count DESC
       LIMIT 10
       `,
     );
 
-    // Treatments by country
+    // Treatments by country (joining with providers to get country)
     const byCountry = await this.patientPortalDb.query(
       `
       SELECT
-        country,
+        p.country,
         COUNT(*) as count
-      FROM treatment_plans
-      WHERE country IS NOT NULL
-      GROUP BY country
+      FROM treatment_plans tp
+      LEFT JOIN providers p ON tp.providerId = p.id
+      WHERE p.country IS NOT NULL
+      GROUP BY p.country
       ORDER BY count DESC
       LIMIT 10
       `,
@@ -197,7 +200,7 @@ export class AnalyticsService {
         COUNT(*) as count,
         SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
         SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) as cancelled,
-        SUM(estimatedCost) as totalValue
+        SUM(totalCost) as totalValue
       FROM treatment_plans
       WHERE createdAt >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
       GROUP BY DATE_FORMAT(createdAt, '%Y-%m')
@@ -242,7 +245,7 @@ export class AnalyticsService {
         prov.rating,
         COUNT(tp.id) as totalTreatments,
         SUM(CASE WHEN tp.status = 'completed' THEN 1 ELSE 0 END) as completedTreatments,
-        SUM(CASE WHEN tp.status = 'completed' THEN tp.estimatedCost ELSE 0 END) as totalRevenue
+        SUM(CASE WHEN tp.status = 'completed' THEN tp.totalCost ELSE 0 END) as totalRevenue
       FROM providers prov
       LEFT JOIN treatment_plans tp ON prov.id = tp.providerId
       WHERE prov.status = 'active'
@@ -298,9 +301,9 @@ export class AnalyticsService {
       `
       SELECT
         DATE_FORMAT(createdAt, '%Y-%m') as month,
-        SUM(estimatedCost) as revenue,
+        SUM(totalCost) as revenue,
         COUNT(*) as treatmentCount,
-        AVG(estimatedCost) as avgValue
+        AVG(totalCost) as avgValue
       FROM treatment_plans
       WHERE status = 'completed'
         AND createdAt >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
@@ -309,32 +312,34 @@ export class AnalyticsService {
       `,
     );
 
-    // Revenue by specialty
+    // Revenue by specialty (joining with providers to get specialty)
     const revenueBySpecialty = await this.patientPortalDb.query(
       `
       SELECT
-        specialty,
-        SUM(estimatedCost) as revenue,
+        p.specialty,
+        SUM(tp.totalCost) as revenue,
         COUNT(*) as treatmentCount,
-        AVG(estimatedCost) as avgValue
-      FROM treatment_plans
-      WHERE status = 'completed'
-      GROUP BY specialty
+        AVG(tp.totalCost) as avgValue
+      FROM treatment_plans tp
+      LEFT JOIN providers p ON tp.providerId = p.id
+      WHERE tp.status = 'completed' AND p.specialty IS NOT NULL
+      GROUP BY p.specialty
       ORDER BY revenue DESC
       LIMIT 10
       `,
     );
 
-    // Revenue by country
+    // Revenue by country (joining with providers to get country)
     const revenueByCountry = await this.patientPortalDb.query(
       `
       SELECT
-        country,
-        SUM(estimatedCost) as revenue,
+        p.country,
+        SUM(tp.totalCost) as revenue,
         COUNT(*) as treatmentCount
-      FROM treatment_plans
-      WHERE status = 'completed' AND country IS NOT NULL
-      GROUP BY country
+      FROM treatment_plans tp
+      LEFT JOIN providers p ON tp.providerId = p.id
+      WHERE tp.status = 'completed' AND p.country IS NOT NULL
+      GROUP BY p.country
       ORDER BY revenue DESC
       LIMIT 10
       `,
@@ -344,8 +349,8 @@ export class AnalyticsService {
     const [totalStats] = await this.patientPortalDb.query(
       `
       SELECT
-        SUM(estimatedCost) as totalRevenue,
-        AVG(estimatedCost) as avgTreatmentValue,
+        SUM(totalCost) as totalRevenue,
+        AVG(totalCost) as avgTreatmentValue,
         COUNT(*) as completedTreatments
       FROM treatment_plans
       WHERE status = 'completed'

@@ -4,11 +4,12 @@ import apiClient from '@/lib/api-client';
 import { DashboardStats } from '@/types';
 import {
   Users, Building2, Stethoscope, Shield, Activity,
-  ArrowRight, CheckCircle,
+  ArrowRight, CheckCircle, DollarSign,
   FileText, Settings, Award, RefreshCw,
 } from 'lucide-react';
 import { InviteHospitalModal } from '@/components/modals/InviteHospitalModal';
 import { InviteDoctorModal } from '@/components/modals/InviteDoctorModal';
+import { toast } from 'sonner';
 
 export function Dashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
