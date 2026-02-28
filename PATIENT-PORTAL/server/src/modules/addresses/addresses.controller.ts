@@ -9,7 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { AddressesService } from './addresses.service';
+import { AddressesService, UserAddress } from './addresses.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CreateAddressDto } from './dto/create-address.dto';
@@ -27,19 +27,19 @@ export class AddressesController {
   async create(
     @CurrentUser('id') userId: string,
     @Body() createAddressDto: CreateAddressDto,
-  ) {
+  ): Promise<UserAddress> {
     return this.addressesService.create(userId, createAddressDto);
   }
 
   @Get()
   @ApiOperation({ summary: 'Get all addresses for the current user' })
-  async findAll(@CurrentUser('id') userId: string) {
+  async findAll(@CurrentUser('id') userId: string): Promise<UserAddress[]> {
     return this.addressesService.findAll(userId);
   }
 
   @Get('default')
   @ApiOperation({ summary: 'Get the default address' })
-  async findDefault(@CurrentUser('id') userId: string) {
+  async findDefault(@CurrentUser('id') userId: string): Promise<UserAddress | null> {
     return this.addressesService.findDefault(userId);
   }
 
@@ -48,7 +48,7 @@ export class AddressesController {
   async findOne(
     @CurrentUser('id') userId: string,
     @Param('id') addressId: string,
-  ) {
+  ): Promise<UserAddress> {
     return this.addressesService.findOne(userId, addressId);
   }
 
@@ -58,7 +58,7 @@ export class AddressesController {
     @CurrentUser('id') userId: string,
     @Param('id') addressId: string,
     @Body() updateAddressDto: UpdateAddressDto,
-  ) {
+  ): Promise<UserAddress> {
     return this.addressesService.update(userId, addressId, updateAddressDto);
   }
 
@@ -67,7 +67,7 @@ export class AddressesController {
   async remove(
     @CurrentUser('id') userId: string,
     @Param('id') addressId: string,
-  ) {
+  ): Promise<{ message: string }> {
     await this.addressesService.remove(userId, addressId);
     return { message: 'Address deleted successfully' };
   }
@@ -77,7 +77,7 @@ export class AddressesController {
   async setDefault(
     @CurrentUser('id') userId: string,
     @Param('id') addressId: string,
-  ) {
+  ): Promise<UserAddress> {
     return this.addressesService.setDefault(userId, addressId);
   }
 }

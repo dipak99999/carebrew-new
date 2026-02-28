@@ -25,6 +25,7 @@ import { AuditModule } from './modules/audit/audit.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { MenusModule } from './modules/menus/menus.module';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
     AnalyticsModule,
     SettingsModule,
     NotificationsModule,
+    MenusModule,
   ],
   controllers: [AppController],
   providers: [

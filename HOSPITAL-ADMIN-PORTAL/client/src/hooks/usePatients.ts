@@ -88,6 +88,15 @@ export interface PatientFilters {
   limit?: number;
 }
 
+// Backend response structure for patients list
+interface PatientsListResponse {
+  patients: Patient[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 // Get all patients with filters
 export const usePatients = (filters?: PatientFilters) => {
   return useQuery({
@@ -102,8 +111,19 @@ export const usePatients = (filters?: PatientFilters) => {
       if (filters?.page) params.append('page', filters.page.toString());
       if (filters?.limit) params.append('limit', filters.limit.toString());
 
-      const response = await apiClient.get<ApiResponse<Patient[]>>(`/patients?${params.toString()}`);
-      return response.data;
+      const response = await apiClient.get<ApiResponse<PatientsListResponse>>(`/patients?${params.toString()}`);
+      // Backend returns { success, data: { patients, total, page, limit, totalPages }, timestamp }
+      const backendData = response.data.data;
+      // Transform to expected format for components
+      return {
+        data: backendData?.patients || [],
+        meta: {
+          total: backendData?.total || 0,
+          page: backendData?.page || 1,
+          limit: backendData?.limit || 10,
+          totalPages: backendData?.totalPages || 1,
+        },
+      };
     },
   });
 };

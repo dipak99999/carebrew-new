@@ -73,6 +73,15 @@ export interface ComplianceScore {
   }>;
 }
 
+// Backend response structure for credentials list
+interface CredentialsListResponse {
+  data: Credential[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 // Get all credentials
 export const useCredentials = (filters?: { type?: string; status?: string; doctorId?: string }) => {
   return useQuery({
@@ -83,8 +92,10 @@ export const useCredentials = (filters?: { type?: string; status?: string; docto
       if (filters?.status) params.append('status', filters.status);
       if (filters?.doctorId) params.append('doctorId', filters.doctorId);
 
-      const response = await apiClient.get<ApiResponse<Credential[]>>(`/compliance/credentials?${params.toString()}`);
-      return response.data.data;
+      const response = await apiClient.get<ApiResponse<CredentialsListResponse>>(`/compliance/credentials?${params.toString()}`);
+      // Backend returns { success, data: { data, total, ... }, timestamp }
+      const backendData = response.data.data;
+      return backendData?.data || [];
     },
   });
 };

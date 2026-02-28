@@ -5,21 +5,16 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { useAuth } from '@/contexts/AuthContext'
+import { useMenu } from '@/contexts/MenuContext'
+import { getIconByName, getDefaultIcon } from '@/lib/icon-map'
+import { FlattenedMenuItem } from '@/services/menus.service'
 import {
-  Home,
-  Users,
-  UserCog,
-  ClipboardList,
-  FolderOpen,
-  CreditCard,
-  ShieldCheck,
-  BarChart3,
-  Settings,
   LogOut,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
   Building2,
+  Loader2,
 } from 'lucide-react'
 
 interface AppSidebarProps {
@@ -27,102 +22,10 @@ interface AppSidebarProps {
   onToggle: () => void
 }
 
-interface NavItem {
-  icon: React.ElementType
-  label: string
-  path: string
-  badge?: number
-  children?: { label: string; path: string }[]
-}
-
-const mainNavItems: NavItem[] = [
-  { icon: Home, label: 'Dashboard', path: '/' },
-  {
-    icon: Users,
-    label: 'Patients',
-    path: '/patients',
-    badge: 5,
-    children: [
-      { label: 'All Patients', path: '/patients' },
-      { label: 'New Inquiries', path: '/patients/inquiries' },
-      { label: 'Active Admissions', path: '/patients/admissions' },
-    ],
-  },
-  {
-    icon: UserCog,
-    label: 'Doctors',
-    path: '/doctors',
-    children: [
-      { label: 'Directory', path: '/doctors' },
-      { label: 'Add Doctor', path: '/doctors/add' },
-      { label: 'Credentials', path: '/doctors/credentials' },
-    ],
-  },
-  {
-    icon: ClipboardList,
-    label: 'Treatments',
-    path: '/treatments',
-    children: [
-      { label: 'Proposals', path: '/treatments' },
-      { label: 'Pipeline', path: '/treatments/pipeline' },
-      { label: 'Templates', path: '/treatments/templates' },
-      { label: 'Cost Config', path: '/treatments/costs' },
-    ],
-  },
-  {
-    icon: FolderOpen,
-    label: 'Medical Records',
-    path: '/records',
-    children: [
-      { label: 'Requests', path: '/records' },
-      { label: 'Upload', path: '/records/upload' },
-      { label: 'FHIR Integration', path: '/records/fhir' },
-      { label: 'Audit Trail', path: '/records/audit' },
-    ],
-  },
-  {
-    icon: CreditCard,
-    label: 'Billing',
-    path: '/billing',
-    children: [
-      { label: 'Invoices', path: '/billing' },
-      { label: 'Payments', path: '/billing/payments' },
-      { label: 'Insurance', path: '/billing/insurance' },
-      { label: 'Reports', path: '/billing/reports' },
-    ],
-  },
-  {
-    icon: ShieldCheck,
-    label: 'Compliance',
-    path: '/compliance',
-    badge: 2,
-    children: [
-      { label: 'Credentials', path: '/compliance' },
-      { label: 'Verification', path: '/compliance/verification' },
-      { label: 'Checklist', path: '/compliance/checklist' },
-      { label: 'Audit Reports', path: '/compliance/audit' },
-    ],
-  },
-  {
-    icon: BarChart3,
-    label: 'Analytics',
-    path: '/analytics',
-    children: [
-      { label: 'Patients', path: '/analytics' },
-      { label: 'Conversion Funnel', path: '/analytics/funnel' },
-      { label: 'Revenue', path: '/analytics/revenue' },
-      { label: 'Satisfaction', path: '/analytics/satisfaction' },
-    ],
-  },
-]
-
-const bottomNavItems: NavItem[] = [
-  { icon: Settings, label: 'Settings', path: '/settings' },
-]
-
 export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
   const location = useLocation()
   const { logout } = useAuth()
+  const { mainMenuItems, bottomMenuItems, isLoading } = useMenu()
   const [openItems, setOpenItems] = useState<string[]>([])
 
   const isActive = (path: string) => {
@@ -130,21 +33,22 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
     return location.pathname.startsWith(path)
   }
 
-  const isChildActive = (item: NavItem) => {
+  const isChildActive = (item: FlattenedMenuItem) => {
     if (!item.children) return false
     return item.children.some((child) => location.pathname === child.path)
   }
 
-  const toggleOpen = (label: string) => {
+  const toggleOpen = (key: string) => {
     setOpenItems((prev) =>
-      prev.includes(label) ? prev.filter((i) => i !== label) : [...prev, label]
+      prev.includes(key) ? prev.filter((i) => i !== key) : [...prev, key]
     )
   }
 
-  const NavItem = ({ item }: { item: NavItem }) => {
+  const NavItem = ({ item }: { item: FlattenedMenuItem }) => {
     const active = isActive(item.path)
     const hasChildren = item.children && item.children.length > 0
-    const isOpen = openItems.includes(item.label) || isChildActive(item)
+    const isOpen = openItems.includes(item.key) || isChildActive(item)
+    const IconComponent = getIconByName(item.icon) || getDefaultIcon()
 
     if (collapsed) {
       const content = (
@@ -157,7 +61,7 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
               : 'text-muted-foreground hover:text-foreground hover:bg-muted'
           )}
         >
-          <item.icon className="h-5 w-5" />
+          <IconComponent className="h-5 w-5" />
           {item.badge && (
             <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[9px] font-bold text-white">
               {item.badge}
@@ -183,7 +87,7 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
 
     if (hasChildren) {
       return (
-        <Collapsible open={isOpen} onOpenChange={() => toggleOpen(item.label)}>
+        <Collapsible open={isOpen} onOpenChange={() => toggleOpen(item.key)}>
           <CollapsibleTrigger asChild>
             <button
               className={cn(
@@ -193,7 +97,7 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted'
               )}
             >
-              <item.icon className="h-5 w-5 flex-shrink-0" />
+              <IconComponent className="h-5 w-5 flex-shrink-0" />
               <span className="font-medium text-sm flex-1 text-left">{item.label}</span>
               {item.badge && (
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-white mr-1">
@@ -238,8 +142,13 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
             : 'text-muted-foreground hover:text-foreground hover:bg-muted'
         )}
       >
-        <item.icon className="h-5 w-5 flex-shrink-0" />
+        <IconComponent className="h-5 w-5 flex-shrink-0" />
         <span className="font-medium text-sm">{item.label}</span>
+        {item.badge && (
+          <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-white">
+            {item.badge}
+          </span>
+        )}
       </NavLink>
     )
   }
@@ -283,17 +192,29 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
                   Main Menu
                 </span>
               )}
-              {mainNavItems.map((item) => (
-                <NavItem key={item.path} item={item} />
-              ))}
+              {isLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : mainMenuItems.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-8 text-center px-2">
+                  <span className="text-xs text-muted-foreground">
+                    {collapsed ? '' : 'No menu items configured. Please contact administrator.'}
+                  </span>
+                </div>
+              ) : (
+                mainMenuItems.map((item) => (
+                  <NavItem key={item.key} item={item} />
+                ))
+              )}
             </nav>
           </ScrollArea>
 
           {/* Bottom Navigation */}
           <div className="border-t border-sidebar-border p-3">
             <nav className="flex flex-col gap-1">
-              {bottomNavItems.map((item) => (
-                <NavItem key={item.path} item={item} />
+              {bottomMenuItems.map((item) => (
+                <NavItem key={item.key} item={item} />
               ))}
 
               {/* Logout */}

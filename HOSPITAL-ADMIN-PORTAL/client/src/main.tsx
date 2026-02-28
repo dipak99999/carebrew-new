@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { AuthProvider } from '@/contexts/AuthContext'
+import { MenuProvider } from '@/contexts/MenuContext'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import App from './App'
 import './index.css'
@@ -25,10 +26,12 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <AuthProvider>
-            <ThemeProvider defaultTheme="light" storageKey="hospital-admin-theme">
-              <App />
-              <Toaster position="top-right" richColors />
-            </ThemeProvider>
+            <MenuProvider>
+              <ThemeProvider defaultTheme="light" storageKey="hospital-admin-theme">
+                <App />
+                <Toaster position="top-right" richColors />
+              </ThemeProvider>
+            </MenuProvider>
           </AuthProvider>
         </BrowserRouter>
       </QueryClientProvider>

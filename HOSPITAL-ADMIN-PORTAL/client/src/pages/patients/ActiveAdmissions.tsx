@@ -162,7 +162,8 @@ export default function ActiveAdmissions() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {activePatients.map((patient) => {
-            const PriorityIcon = priorityConfig[patient.priority as keyof typeof priorityConfig].icon
+            const priorityInfo = priorityConfig[patient.priority as keyof typeof priorityConfig] || priorityConfig.low
+            const PriorityIcon = priorityInfo.icon
             return (
               <Card key={patient.id} className="card-dashboard">
                 <CardContent className="pt-6">
@@ -237,9 +238,9 @@ export default function ActiveAdmissions() {
                       <Badge className={cn('font-medium', statusConfig[patient.status as keyof typeof statusConfig]?.className || 'bg-muted text-muted-foreground')}>
                         {statusConfig[patient.status as keyof typeof statusConfig]?.label || patient.status}
                       </Badge>
-                      <div className={cn('flex items-center gap-1 text-sm', priorityConfig[patient.priority as keyof typeof priorityConfig].className)}>
+                      <div className={cn('flex items-center gap-1 text-sm', priorityInfo.className)}>
                         <PriorityIcon className="h-4 w-4" />
-                        {priorityConfig[patient.priority as keyof typeof priorityConfig].label}
+                        {priorityInfo.label}
                       </div>
                     </div>
                     <Button variant="outline" size="sm" onClick={() => navigate(`/patients/${patient.id}/journey`)}>
