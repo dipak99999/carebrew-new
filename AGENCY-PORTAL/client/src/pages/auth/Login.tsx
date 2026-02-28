@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useLogin } from '@/hooks/useAuth';
+import { useState, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
+  ArrowLeft,
   CheckCircle2,
   Sparkles,
   Plane,
@@ -17,24 +18,51 @@ import {
   Globe,
   Building2,
   Shield,
+  Smartphone,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+type LoginMethod = 'password' | 'otp';
+
 export default function Login() {
   const navigate = useNavigate();
-  const login = useLogin();
+  const { login, sendOtp, loginWithOtp, isLoading, isAuthenticated } = useAuth();
+
   const [showPassword, setShowPassword] = useState(false);
+  const [loginMethod, setLoginMethod] = useState<LoginMethod>('password');
+  const [otpSent, setOtpSent] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
+    otp: '',
   });
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ email?: string; password?: string; otp?: string }>({});
+
+  // Navigate to dashboard when authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/', { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
 
   const handleChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field as keyof typeof errors]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
+  };
+
+  const validateEmail = () => {
+    if (!formData.email.trim()) {
+      setErrors((prev) => ({ ...prev, email: 'Email is required' }));
+      return false;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      setErrors((prev) => ({ ...prev, email: 'Invalid email format' }));
+      return false;
+    }
+    return true;
   };
 
   const validateForm = () => {
@@ -56,20 +84,66 @@ export default function Login() {
     return Object.keys(newErrors).length === 0;
   };
 
+  const handleSendOtp = async () => {
+    if (!validateEmail()) return;
+
+    setSendingOtp(true);
+    try {
+      await sendOtp(formData.email);
+      setOtpSent(true);
+    } catch (error) {
+      console.error('Send OTP error:', error);
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!validateForm()) return;
+    if (loginMethod === 'password') {
+      if (!validateForm()) return;
 
-    try {
-      await login.mutateAsync({
-        email: formData.email,
-        password: formData.password,
-      });
-      navigate('/');
-    } catch (error) {
-      console.error('Login error:', error);
+      try {
+        await login({
+          email: formData.email,
+          password: formData.password,
+        });
+        // Navigation will happen via useEffect when isAuthenticated becomes true
+      } catch (error) {
+        console.error('Login error:', error);
+      }
+    } else {
+      // OTP login
+      if (!formData.email || !formData.otp) {
+        setErrors({
+          email: !formData.email ? 'Email is required' : undefined,
+          otp: !formData.otp ? 'OTP is required' : undefined,
+        });
+        return;
+      }
+
+      try {
+        await loginWithOtp(formData.email, formData.otp);
+        // Navigation will happen via useEffect when isAuthenticated becomes true
+      } catch (error) {
+        console.error('OTP verification error:', error);
+      }
     }
+  };
+
+  const switchToOtp = () => {
+    setLoginMethod('otp');
+    setErrors({});
+    setOtpSent(false);
+    setFormData({ ...formData, password: '', otp: '' });
+  };
+
+  const switchToPassword = () => {
+    setLoginMethod('password');
+    setErrors({});
+    setOtpSent(false);
+    setFormData({ ...formData, password: '', otp: '' });
   };
 
   return (
@@ -156,6 +230,36 @@ export default function Login() {
             </p>
           </div>
 
+          {/* Login Method Tabs */}
+          <div className="flex gap-2 p-1 bg-[#192A23] rounded-lg mb-6">
+            <button
+              type="button"
+              onClick={switchToPassword}
+              className={cn(
+                "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-medium transition-all",
+                loginMethod === 'password'
+                  ? 'bg-gradient-to-r from-primary via-secondary to-accent text-white shadow-lg'
+                  : 'text-gray-400 hover:text-white'
+              )}
+            >
+              <Lock className="w-4 h-4" />
+              Password
+            </button>
+            <button
+              type="button"
+              onClick={switchToOtp}
+              className={cn(
+                "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-medium transition-all",
+                loginMethod === 'otp'
+                  ? 'bg-gradient-to-r from-primary via-secondary to-accent text-white shadow-lg'
+                  : 'text-gray-400 hover:text-white'
+              )}
+            >
+              <Smartphone className="w-4 h-4" />
+              OTP
+            </button>
+          </div>
+
           {/* Login Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Email Field */}
@@ -172,7 +276,7 @@ export default function Login() {
                   )}
                   value={formData.email}
                   onChange={(e) => handleChange('email', e.target.value)}
-                  disabled={login.isPending}
+                  disabled={isLoading || sendingOtp}
                 />
               </div>
               {errors.email && (
@@ -180,67 +284,148 @@ export default function Login() {
               )}
             </div>
 
-            {/* Password Field */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-gray-300">Password</label>
-                <Link to="/forgot-password" className="text-sm text-primary hover:text-primary/80 transition-colors">
-                  Forgot password?
-                </Link>
-              </div>
-              <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
-                <Input
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="••••••••"
-                  className={cn(
-                    "h-12 pl-12 pr-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary focus:ring-primary/20",
-                    errors.password && "border-red-500"
+            {loginMethod === 'password' ? (
+              <>
+                {/* Password Field */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-sm font-medium text-gray-300">Password</label>
+                    <Link to="/forgot-password" className="text-sm text-primary hover:text-primary/80 transition-colors">
+                      Forgot password?
+                    </Link>
+                  </div>
+                  <div className="relative">
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
+                    <Input
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder="Enter your password"
+                      className={cn(
+                        "h-12 pl-12 pr-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary focus:ring-primary/20",
+                        errors.password && "border-red-500"
+                      )}
+                      value={formData.password}
+                      onChange={(e) => handleChange('password', e.target.value)}
+                      disabled={isLoading}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+                    >
+                      {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                    </button>
+                  </div>
+                  {errors.password && (
+                    <p className="text-sm text-red-500">{errors.password}</p>
                   )}
-                  value={formData.password}
-                  onChange={(e) => handleChange('password', e.target.value)}
-                  disabled={login.isPending}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+                </div>
+
+                {/* Remember Me */}
+                <div className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id="remember"
+                    className="h-4 w-4 rounded border-[#2a3f35] bg-[#192A23] text-primary focus:ring-primary/20"
+                  />
+                  <label htmlFor="remember" className="text-sm text-gray-400 cursor-pointer">
+                    Keep me signed in for 30 days
+                  </label>
+                </div>
+
+                {/* Submit Button */}
+                <Button
+                  type="submit"
+                  className="w-full h-12 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25 transition-all"
+                  disabled={isLoading}
                 >
-                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                </button>
-              </div>
-              {errors.password && (
-                <p className="text-sm text-red-500">{errors.password}</p>
-              )}
-            </div>
+                  {isLoading ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <>
+                      Sign In
+                      <ArrowRight className="h-5 w-5 ml-2" />
+                    </>
+                  )}
+                </Button>
+              </>
+            ) : (
+              <>
+                {/* OTP Login Flow */}
+                {!otpSent ? (
+                  <Button
+                    type="button"
+                    onClick={handleSendOtp}
+                    className="w-full h-12 bg-[#192A23] border border-[#2a3f35] text-primary hover:bg-primary/10 hover:text-primary"
+                    disabled={sendingOtp || !formData.email}
+                  >
+                    {sendingOtp ? (
+                      <>
+                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                        Sending OTP...
+                      </>
+                    ) : (
+                      <>
+                        <Mail className="mr-2 h-5 w-5" />
+                        Send OTP to Email
+                      </>
+                    )}
+                  </Button>
+                ) : (
+                  <>
+                    <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
+                      <p className="text-primary text-sm text-center">
+                        OTP sent to {formData.email}
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-300">Enter OTP</label>
+                      <div className="relative">
+                        <Smartphone className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-500" />
+                        <Input
+                          type="text"
+                          placeholder="Enter 6-digit OTP"
+                          className={cn(
+                            "h-12 pl-12 bg-[#192A23] border-[#2a3f35] text-white placeholder:text-gray-500 focus:border-primary focus:ring-primary/20 text-center tracking-widest text-lg",
+                            errors.otp && "border-red-500"
+                          )}
+                          value={formData.otp}
+                          onChange={(e) => handleChange('otp', e.target.value)}
+                          maxLength={6}
+                          disabled={isLoading}
+                        />
+                      </div>
+                      {errors.otp && (
+                        <p className="text-sm text-red-500">{errors.otp}</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setOtpSent(false)}
+                      className="flex items-center gap-1 text-sm text-gray-400 hover:text-primary transition-colors"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                      Change email or resend OTP
+                    </button>
 
-            {/* Remember Me */}
-            <div className="flex items-center gap-3">
-              <input
-                type="checkbox"
-                id="remember"
-                className="h-4 w-4 rounded border-[#2a3f35] bg-[#192A23] text-primary focus:ring-primary/20"
-              />
-              <label htmlFor="remember" className="text-sm text-gray-400 cursor-pointer">
-                Keep me signed in for 30 days
-              </label>
-            </div>
-
-            {/* Submit Button */}
-            <Button
-              type="submit"
-              className="w-full h-12 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25 transition-all"
-              disabled={login.isPending}
-            >
-              {login.isPending ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
-              ) : (
-                <>
-                  Sign In
-                  <ArrowRight className="h-5 w-5 ml-2" />
-                </>
-              )}
-            </Button>
+                    {/* Submit OTP Button */}
+                    <Button
+                      type="submit"
+                      className="w-full h-12 bg-gradient-to-r from-primary via-secondary to-accent hover:opacity-90 text-white font-semibold shadow-lg shadow-primary/25 transition-all"
+                      disabled={isLoading}
+                    >
+                      {isLoading ? (
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                      ) : (
+                        <>
+                          Verify & Sign In
+                          <ArrowRight className="h-5 w-5 ml-2" />
+                        </>
+                      )}
+                    </Button>
+                  </>
+                )}
+              </>
+            )}
           </form>
 
           {/* Invitation Only Notice */}

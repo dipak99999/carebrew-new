@@ -47,10 +47,10 @@ interface InvitationData {
 }
 
 const roles = [
-  { value: 'claims_processor', label: 'Claims Processor', description: 'Process and verify insurance claims' },
-  { value: 'fraud_analyst', label: 'Fraud Analyst', description: 'Investigate suspicious claims and patterns' },
+  { value: 'claims_reviewer', label: 'Claims Reviewer', description: 'Process and verify insurance claims' },
+  { value: 'analyst', label: 'Analyst', description: 'Investigate suspicious claims and patterns' },
   { value: 'payment_processor', label: 'Payment Processor', description: 'Handle claim payments and disbursements' },
-  { value: 'auditor', label: 'Auditor', description: 'Review and audit claim decisions' },
+  { value: 'compliance_officer', label: 'Compliance Officer', description: 'Review and audit claim decisions' },
   { value: 'admin', label: 'Administrator', description: 'Full system access and management' },
 ];
 
@@ -290,7 +290,7 @@ export default function Register() {
         password: formData.password,
         firstName: formData.firstName,
         lastName: formData.lastName,
-        phoneNumber: formData.phone,
+        phone: formData.phone,
         role: formData.role,
         inviteToken: token || undefined,
       });

@@ -9,9 +9,9 @@ export interface LoginCredentials {
 export interface RegisterData {
   agencyName: string;
   agencyEmail: string;
-  ownerFirstName: string;
-  ownerLastName: string;
-  ownerEmail: string;
+  firstName: string;
+  lastName: string;
+  email: string;
   password: string;
   phone?: string;
   inviteToken?: string;
@@ -74,4 +74,13 @@ export const validateInviteToken = async (token: string): Promise<{
   type: string;
 }> => {
   return apiClient.get(`/auth/invite/validate/${token}`);
+};
+
+// OTP Login
+export const sendOtp = async (email: string): Promise<{ message: string; otp?: string }> => {
+  return apiClient.post('/auth/login/otp/send', { email });
+};
+
+export const verifyOtp = async (email: string, otp: string): Promise<AuthResponse> => {
+  return apiClient.post('/auth/login/otp/verify', { email, otp });
 };

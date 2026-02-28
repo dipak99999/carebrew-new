@@ -25,15 +25,29 @@ export class EmailService {
     const smtpPass = this.configService.get('SMTP_PASS');
 
     if (smtpHost && smtpUser && smtpPass) {
+      const port = parseInt(smtpPort) || 587;
       this.transporter = nodemailer.createTransport({
         host: smtpHost,
-        port: parseInt(smtpPort) || 587,
-        secure: parseInt(smtpPort) === 465,
+        port: port,
+        secure: port === 465,
         auth: {
           user: smtpUser,
           pass: smtpPass,
         },
+        tls: {
+          rejectUnauthorized: false,
+        },
       });
+
+      // Verify the connection
+      this.transporter.verify((error, success) => {
+        if (error) {
+          this.logger.error('SMTP connection failed:', error.message);
+        } else {
+          this.logger.log('SMTP server is ready to send emails');
+        }
+      });
+
       this.logger.log('Email transporter initialized successfully');
     } else {
       this.logger.warn(

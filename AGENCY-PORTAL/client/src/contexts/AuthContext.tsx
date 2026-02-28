@@ -9,6 +9,8 @@ import {
   getMe,
   getUser as getStoredUser,
   isAuthenticated as checkAuth,
+  sendOtp as authSendOtp,
+  verifyOtp as authVerifyOtp,
 } from '@/lib/auth';
 import { toast } from 'sonner';
 
@@ -20,6 +22,8 @@ interface AuthContextType {
   register: (data: RegisterData) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  sendOtp: (email: string) => Promise<{ message: string; otp?: string }>;
+  loginWithOtp: (email: string, otp: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -123,6 +127,33 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  const sendOtp = async (email: string) => {
+    try {
+      const response = await authSendOtp(email);
+      toast.success('OTP sent to your email!');
+      return response;
+    } catch (error: any) {
+      const message = error.response?.data?.message || 'Failed to send OTP';
+      toast.error(message);
+      throw error;
+    }
+  };
+
+  const loginWithOtp = async (email: string, otp: string) => {
+    try {
+      setIsLoading(true);
+      const response = await authVerifyOtp(email, otp);
+      setUser(response.user);
+      toast.success('Login successful!');
+    } catch (error: any) {
+      const message = error.response?.data?.message || 'Invalid OTP';
+      toast.error(message);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const value: AuthContextType = {
     user,
     isAuthenticated: !!user,
@@ -131,6 +162,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     register,
     logout,
     refreshUser,
+    sendOtp,
+    loginWithOtp,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

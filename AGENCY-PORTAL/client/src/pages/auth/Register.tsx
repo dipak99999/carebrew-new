@@ -267,9 +267,9 @@ export default function Register() {
       await register.mutateAsync({
         agencyName: formData.agencyName,
         agencyEmail: formData.agencyEmail,
-        ownerFirstName: formData.ownerFirstName,
-        ownerLastName: formData.ownerLastName,
-        ownerEmail: formData.ownerEmail,
+        firstName: formData.ownerFirstName,
+        lastName: formData.ownerLastName,
+        email: formData.ownerEmail,
         password: formData.password,
         inviteToken: token || undefined,
       });

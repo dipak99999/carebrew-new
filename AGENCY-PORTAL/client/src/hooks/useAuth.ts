@@ -122,3 +122,34 @@ export function useResetPassword() {
     },
   });
 }
+
+// OTP Login
+export function useSendOtp() {
+  return useMutation({
+    mutationFn: (email: string) => authApi.sendOtp(email),
+    onSuccess: () => {
+      toast.success('OTP sent to your email');
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Failed to send OTP');
+    },
+  });
+}
+
+export function useVerifyOtp() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ email, otp }: { email: string; otp: string }) =>
+      authApi.verifyOtp(email, otp),
+    onSuccess: (data) => {
+      setTokens(data.accessToken, data.refreshToken);
+      setStoredUser(data.user);
+      queryClient.setQueryData(authKeys.me(), data.user);
+      toast.success('Login successful');
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || 'Invalid OTP');
+    },
+  });
+}
