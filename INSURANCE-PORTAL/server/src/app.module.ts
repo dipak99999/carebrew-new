@@ -18,6 +18,7 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { ComplianceModule } from './modules/compliance/compliance.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { MenusModule } from './modules/menus/menus.module';
 import { EmailModule } from './common/services/email.module';
 
 @Module({
@@ -55,6 +56,7 @@ import { EmailModule } from './common/services/email.module';
     AuditModule,
     ComplianceModule,
     NotificationsModule,
+    MenusModule,
     // BlockchainModule,
   ],
   controllers: [AppController],
