@@ -201,3 +201,32 @@ export const useDeleteDoctor = () => {
     },
   });
 };
+
+// Invite doctor DTO
+export interface InviteDoctorDto {
+  firstName: string;
+  lastName: string;
+  email: string;
+  specialization?: string;
+}
+
+// Invite doctor
+export const useInviteDoctor = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: InviteDoctorDto) => {
+      const response = await apiClient.post<ApiResponse<any>>('/doctors/invite', data);
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['doctors'] });
+      queryClient.invalidateQueries({ queryKey: ['doctor-invitations'] });
+      toast.success('Doctor invitation sent successfully');
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.message || 'Failed to send invitation';
+      toast.error(Array.isArray(message) ? message.join(', ') : message);
+    },
+  });
+};

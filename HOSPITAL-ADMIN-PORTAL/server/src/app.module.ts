@@ -10,6 +10,7 @@ import { typeOrmConfig } from './config/typeorm.config';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { EmailModule } from './common/services/email.module';
 
 // Feature Modules
 import { AuthModule } from './modules/auth/auth.module';
@@ -41,6 +42,9 @@ import { MenusModule } from './modules/menus/menus.module';
       useFactory: typeOrmConfig,
       inject: [ConfigService],
     }),
+
+    // Common Modules
+    EmailModule,
 
     // Core Modules
     AuthModule,

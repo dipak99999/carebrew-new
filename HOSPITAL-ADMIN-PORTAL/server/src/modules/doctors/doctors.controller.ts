@@ -28,6 +28,7 @@ import { UpdateDoctorDto } from './dto/update-doctor.dto';
 import { VerifyDoctorDto } from './dto/verify-doctor.dto';
 import { DoctorFilterDto } from './dto/doctor-filter.dto';
 import { UpdateAvailabilityDto } from './dto/update-availability.dto';
+import { InviteDoctorDto } from './dto/invite-doctor.dto';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
@@ -64,6 +65,44 @@ export class DoctorsController {
   })
   async create(@Body() createDoctorDto: CreateDoctorDto) {
     return await this.doctorsService.create(createDoctorDto);
+  }
+
+  @Post('invite')
+  @RequirePermissions('doctors.create')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Invite a doctor',
+    description: 'Send an invitation email to a doctor with a registration link. Requires doctors.create permission.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Invitation sent successfully',
+    schema: {
+      type: 'object',
+      properties: {
+        message: { type: 'string', example: 'Doctor invitation sent successfully' },
+        invitationId: { type: 'string', format: 'uuid' },
+        email: { type: 'string', format: 'email' },
+        expiresAt: { type: 'string', format: 'date-time' },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad request - validation failed',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Conflict - doctor with this email already exists or has pending invitation',
+  })
+  async inviteDoctor(
+    @Body() inviteDoctorDto: InviteDoctorDto,
+    @Request() req: any,
+  ) {
+    const invitedById = req.user.id;
+    const hospitalId = req.user.hospitalId;
+    const hospitalName = req.user.hospitalName;
+    return await this.doctorsService.inviteDoctor(inviteDoctorDto, invitedById, hospitalId, hospitalName);
   }
 
   @Get()

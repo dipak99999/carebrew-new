@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Upload, Plus, X, Loader2 } from 'lucide-react'
+import { ArrowLeft, Upload, Plus, X, Loader2, Mail } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/badge'
 import { useState } from 'react'
 import { useCreateDoctor, CreateDoctorDto } from '@/hooks/useDoctors'
 import { toast } from 'sonner'
+import { InviteDoctorModal } from '@/components/modals/InviteDoctorModal'
 
 const specialties = [
   'Cardiology',
@@ -44,6 +45,7 @@ const languages = ['English', 'Spanish', 'French', 'Arabic', 'Hindi', 'Mandarin'
 export default function AddDoctor() {
   const navigate = useNavigate()
   const createDoctorMutation = useCreateDoctor()
+  const [showInviteModal, setShowInviteModal] = useState(false)
 
   // Form state
   const [firstName, setFirstName] = useState('')
@@ -115,15 +117,31 @@ export default function AddDoctor() {
 
   return (
     <div className="space-y-6 animate-fade-in">
+      {/* Invite Doctor Modal */}
+      {showInviteModal && (
+        <InviteDoctorModal onClose={() => setShowInviteModal(false)} />
+      )}
+
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
-        <div>
-          <h1 className="text-2xl font-bold">Add New Doctor</h1>
-          <p className="text-muted-foreground">Onboard a new doctor to the hospital</p>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold">Add New Doctor</h1>
+            <p className="text-muted-foreground">Onboard a new doctor to the hospital</p>
+          </div>
         </div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setShowInviteModal(true)}
+          className="gap-2"
+        >
+          <Mail className="h-4 w-4" />
+          Invite Doctor via Email
+        </Button>
       </div>
 
       <form onSubmit={handleSubmit}>

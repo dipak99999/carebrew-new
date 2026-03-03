@@ -98,8 +98,10 @@ function App() {
         {/* Doctors */}
         <Route path="doctors" element={<DoctorDirectory />} />
         <Route path="doctors/add" element={<AddDoctor />} />
-        <Route path="doctors/:id" element={<DoctorDetails />} />
+        <Route path="doctors/add_doctors" element={<AddDoctor />} />
+        <Route path="doctors/directory" element={<DoctorDirectory />} />
         <Route path="doctors/credentials" element={<CredentialVerification />} />
+        <Route path="doctors/:id" element={<DoctorDetails />} />
         {/* Doctors - alternate paths from Super Admin */}
         <Route path="doctor/directory" element={<DoctorDirectory />} />
         <Route path="doctor/add_doctors" element={<AddDoctor />} />
