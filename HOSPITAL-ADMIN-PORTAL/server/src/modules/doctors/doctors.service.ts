@@ -22,6 +22,7 @@ import { DoctorFilterDto } from './dto/doctor-filter.dto';
 import { UpdateAvailabilityDto } from './dto/update-availability.dto';
 import { InviteDoctorDto } from './dto/invite-doctor.dto';
 import { EmailService } from '../../common/services/email.service';
+import { DoctorSyncService } from './doctor-sync.service';
 
 @Injectable()
 export class DoctorsService {
@@ -40,6 +41,7 @@ export class DoctorsService {
     private readonly invitationRepository: Repository<DoctorInvitation>,
     private readonly configService: ConfigService,
     private readonly emailService: EmailService,
+    private readonly doctorSyncService: DoctorSyncService,
   ) {}
 
   /**
@@ -111,7 +113,12 @@ export class DoctorsService {
       verificationStatus: VerificationStatus.PENDING,
     });
 
-    return await this.doctorRepository.save(doctor);
+    const savedDoctor = await this.doctorRepository.save(doctor);
+
+    // Sync to Patient Portal (async, non-blocking)
+    this.syncDoctorToPatientPortalAsync(savedDoctor.id);
+
+    return savedDoctor;
   }
 
   /**
@@ -359,7 +366,12 @@ export class DoctorsService {
 
     // Update doctor
     Object.assign(doctor, updateDoctorDto);
-    return await this.doctorRepository.save(doctor);
+    const updatedDoctor = await this.doctorRepository.save(doctor);
+
+    // Sync to Patient Portal (async, non-blocking)
+    this.syncDoctorToPatientPortalAsync(updatedDoctor.id);
+
+    return updatedDoctor;
   }
 
   /**
@@ -437,7 +449,12 @@ export class DoctorsService {
       doctor.isAcceptingPatients = false;
     }
 
-    return await this.doctorRepository.save(doctor);
+    const verifiedDoctor = await this.doctorRepository.save(doctor);
+
+    // Sync to Patient Portal (async, non-blocking)
+    this.syncDoctorToPatientPortalAsync(verifiedDoctor.id);
+
+    return verifiedDoctor;
   }
 
   /**
@@ -463,7 +480,12 @@ export class DoctorsService {
 
     // Update availability fields
     Object.assign(doctor, updateAvailabilityDto);
-    return await this.doctorRepository.save(doctor);
+    const updatedDoctor = await this.doctorRepository.save(doctor);
+
+    // Sync to Patient Portal (async, non-blocking)
+    this.syncDoctorToPatientPortalAsync(updatedDoctor.id);
+
+    return updatedDoctor;
   }
 
   /**
@@ -665,5 +687,25 @@ export class DoctorsService {
     }
 
     return await this.doctorRepository.save(doctor);
+  }
+
+  /**
+   * Helper method to sync doctor to Patient Portal asynchronously
+   * Fetches the complete doctor with relations and syncs to Patient Portal
+   */
+  private async syncDoctorToPatientPortalAsync(doctorId: string): Promise<void> {
+    try {
+      const doctor = await this.doctorRepository.findOne({
+        where: { id: doctorId },
+        relations: ['user', 'hospital'],
+      });
+
+      if (doctor && doctor.hospital) {
+        await this.doctorSyncService.syncDoctorToPatientPortal(doctor, doctor.hospital);
+      }
+    } catch (error) {
+      this.logger.error(`Failed to sync doctor ${doctorId} to Patient Portal:`, error);
+      // Non-blocking - don't throw
+    }
   }
 }

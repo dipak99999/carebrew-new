@@ -4,7 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { typeOrmConfig } from './config/typeorm.config';
+import { typeOrmConfig, patientPortalDbConfig } from './config/typeorm.config';
 
 // Common
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
@@ -40,6 +40,14 @@ import { MenusModule } from './modules/menus/menus.module';
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: typeOrmConfig,
+      inject: [ConfigService],
+    }),
+
+    // Patient Portal database connection (for syncing providers)
+    TypeOrmModule.forRootAsync({
+      name: 'patientPortal',
+      imports: [ConfigModule],
+      useFactory: patientPortalDbConfig,
       inject: [ConfigService],
     }),
 

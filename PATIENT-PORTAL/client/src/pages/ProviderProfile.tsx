@@ -1,33 +1,31 @@
 import { useState, useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { cn, formatCurrency } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Progress } from '@/components/ui/progress'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Separator } from '@/components/ui/separator'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   ArrowLeft,
   Star,
   CheckCircle,
-  Shield,
   Award,
   MapPin,
   Phone,
   Mail,
   Globe,
-  Calendar,
   Clock,
   MessageSquare,
-  Video,
   FileText,
   Heart,
   Share2,
-  Link as LinkIcon,
-  ExternalLink,
-  GraduationCap,
-  Briefcase,
+  Building2,
+  User,
+  Bed,
+  Stethoscope,
+  Languages,
+  Shield,
+  AlertCircle,
 } from 'lucide-react'
 import { findCareService } from '@/services/find-care.service'
 import { toast } from 'sonner'
@@ -36,6 +34,7 @@ export default function ProviderProfile() {
   const { id } = useParams()
   const [provider, setProvider] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     loadProvider()
@@ -44,12 +43,19 @@ export default function ProviderProfile() {
   const loadProvider = async () => {
     try {
       setLoading(true)
+      setError(null)
       const data = await findCareService.getProvider(id!)
-      setProvider(data)
-      setLoading(false)
-    } catch (error: any) {
-      console.error('Failed to load provider:', error)
+      if (data?.error) {
+        setError(data.error)
+        setProvider(null)
+      } else {
+        setProvider(data)
+      }
+    } catch (err: any) {
+      console.error('Failed to load provider:', err)
+      setError('Failed to load provider details')
       toast.error('Failed to load provider details')
+    } finally {
       setLoading(false)
     }
   }
@@ -62,16 +68,26 @@ export default function ProviderProfile() {
     )
   }
 
-  if (!provider) {
+  if (error || !provider) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <p>Provider not found</p>
+      <div className="space-y-4">
+        <Button variant="ghost" size="icon" asChild>
+          <Link to="/find-care">
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+        </Button>
+        <div className="flex flex-col items-center justify-center h-96 gap-4">
+          <AlertCircle className="h-16 w-16 text-muted-foreground" />
+          <p className="text-lg text-muted-foreground">{error || 'Provider not found'}</p>
+          <Button asChild>
+            <Link to="/find-care">Back to Find Care</Link>
+          </Button>
+        </div>
       </div>
     )
   }
 
-  // Use provider data directly (loaded from API)
-  const mockProvider = provider
+  const isHospital = provider.type === 'hospital'
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -96,57 +112,80 @@ export default function ProviderProfile() {
       <div className="card-dashboard p-6">
         <div className="flex flex-col md:flex-row gap-6">
           <Avatar className="h-24 w-24">
+            <AvatarImage src={provider.avatar} />
             <AvatarFallback className="text-2xl bg-gradient-primary text-white">
-              {mockProvider.name.split(' ').map(n => n[0]).join('')}
+              {isHospital ? (
+                <Building2 className="h-10 w-10" />
+              ) : (
+                provider.name?.split(' ').map((n: string) => n[0]).join('').slice(0, 2) || 'P'
+              )}
             </AvatarFallback>
           </Avatar>
 
           <div className="flex-1">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <h1 className="text-2xl font-bold">{mockProvider.name}, {mockProvider.title}</h1>
-                <p className="text-lg text-muted-foreground">{mockProvider.specialty}</p>
-                <p className="text-muted-foreground">{mockProvider.hospital}, {mockProvider.location}</p>
+                <div className="flex items-center gap-2 mb-1">
+                  <h1 className="text-2xl font-bold">{provider.name}</h1>
+                  {provider.verified && (
+                    <CheckCircle className="h-5 w-5 text-primary" />
+                  )}
+                </div>
+                <p className="text-lg text-muted-foreground">
+                  {provider.specialty || (isHospital ? 'Healthcare Facility' : 'Healthcare Provider')}
+                </p>
+                {(provider.city || provider.country) && (
+                  <p className="text-muted-foreground flex items-center gap-1 mt-1">
+                    <MapPin className="h-4 w-4" />
+                    {[provider.address, provider.city, provider.state, provider.country]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col items-end gap-2">
                 <div className="flex items-center gap-1">
                   <Star className="h-5 w-5 fill-warning text-warning" />
-                  <span className="text-xl font-bold">{mockProvider.rating}</span>
-                  <span className="text-muted-foreground">({mockProvider.reviewCount} reviews)</span>
+                  <span className="text-xl font-bold">{Number(provider.rating || 0).toFixed(1)}</span>
+                  <span className="text-muted-foreground">({provider.reviewCount || 0} reviews)</span>
                 </div>
-                <p className="text-sm text-muted-foreground">{mockProvider.experience}+ years experience</p>
+                <Badge variant={isHospital ? 'secondary' : 'outline'} className="gap-1">
+                  {isHospital ? (
+                    <>
+                      <Building2 className="h-3 w-3" />
+                      Hospital
+                    </>
+                  ) : (
+                    <>
+                      <User className="h-3 w-3" />
+                      Doctor
+                    </>
+                  )}
+                </Badge>
               </div>
             </div>
 
             <div className="flex flex-wrap gap-2 mt-4">
-              {mockProvider.verified && (
-                <Badge variant="verified" className="gap-1">
+              {provider.verified && (
+                <Badge variant="default" className="gap-1 bg-green-600">
                   <CheckCircle className="h-3 w-3" />
-                  Credentials Verified
+                  Verified Provider
                 </Badge>
               )}
-              {mockProvider.accreditations.map((acc) => (
+              {provider.hospitalType && (
+                <Badge variant="outline" className="gap-1">
+                  <Shield className="h-3 w-3" />
+                  {provider.hospitalType}
+                </Badge>
+              )}
+              {provider.accreditations?.map((acc: string) => (
                 <Badge key={acc} variant="outline" className="gap-1">
                   <Award className="h-3 w-3" />
                   {acc}
                 </Badge>
               ))}
             </div>
-
-            {/* Blockchain Verification */}
-            {mockProvider.blockchainVerified && (
-              <div className="mt-4 p-3 rounded-lg bg-primary/5 border border-primary/20">
-                <div className="flex items-center gap-2 text-sm">
-                  <LinkIcon className="h-4 w-4 text-primary" />
-                  <span className="font-medium">Blockchain Verified:</span>
-                  <code className="text-primary">{mockProvider.blockchainHash}</code>
-                  <Button variant="ghost" size="sm" className="h-auto p-0">
-                    <ExternalLink className="h-3 w-3" />
-                  </Button>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -155,153 +194,333 @@ export default function ProviderProfile() {
       <Tabs defaultValue="overview">
         <TabsList className="w-full justify-start">
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="credentials">Credentials</TabsTrigger>
-          <TabsTrigger value="procedures">Procedures & Pricing</TabsTrigger>
-          <TabsTrigger value="reviews">Reviews</TabsTrigger>
+          <TabsTrigger value="contact">Contact</TabsTrigger>
+          {isHospital && <TabsTrigger value="facilities">Facilities</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6 mt-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Quick Actions */}
-            <div className="card-dashboard p-6">
-              <h2 className="text-lg font-semibold mb-4">Book Consultation</h2>
-              <p className="text-sm text-muted-foreground mb-4">
-                {mockProvider.availability}
-              </p>
-              <div className="space-y-3">
-                <Button className="w-full gap-2">
-                  <Video className="h-4 w-4" />
-                  Video Consult - {formatCurrency(mockProvider.consultationFee)}
-                </Button>
-                <Button variant="outline" className="w-full gap-2">
-                  <MessageSquare className="h-4 w-4" />
-                  Send Message
-                </Button>
-                <Button variant="outline" className="w-full gap-2" asChild>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Get in Touch</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button className="w-full gap-2" asChild>
                   <Link to={`/find-care/request-treatment?provider=${id}`}>
                     <FileText className="h-4 w-4" />
                     Request Treatment
                   </Link>
                 </Button>
-              </div>
-            </div>
+                <Button variant="outline" className="w-full gap-2">
+                  <MessageSquare className="h-4 w-4" />
+                  Send Message
+                </Button>
+                {provider.phone && (
+                  <Button variant="outline" className="w-full gap-2" asChild>
+                    <a href={`tel:${provider.phone}`}>
+                      <Phone className="h-4 w-4" />
+                      Call Now
+                    </a>
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
 
-            {/* Success Rates */}
-            <div className="card-dashboard p-6 md:col-span-2">
-              <h2 className="text-lg font-semibold mb-4">Success Rates</h2>
-              <div className="space-y-4">
-                {mockProvider.procedures.map((proc) => (
-                  <div key={proc.name}>
-                    <div className="flex justify-between mb-1">
-                      <span className="text-sm font-medium">{proc.name}</span>
-                      <span className="text-sm">{proc.successRate}% ({proc.cases}+ cases)</span>
+            {/* Key Information */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Key Information</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {isHospital && provider.beds > 0 && (
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-primary/10">
+                      <Bed className="h-5 w-5 text-primary" />
                     </div>
-                    <Progress value={proc.successRate} className="h-2" />
+                    <div>
+                      <p className="font-medium">{provider.beds} Beds</p>
+                      <p className="text-sm text-muted-foreground">Bed Capacity</p>
+                    </div>
                   </div>
-                ))}
-              </div>
-            </div>
+                )}
+                {provider.specialties?.length > 0 && (
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-primary/10">
+                      <Stethoscope className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="font-medium">{provider.specialties.length} Specialties</p>
+                      <p className="text-sm text-muted-foreground">{provider.specialties.slice(0, 3).join(', ')}</p>
+                    </div>
+                  </div>
+                )}
+                {provider.registrationNumber && (
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-primary/10">
+                      <Shield className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="font-medium">Registration</p>
+                      <p className="text-sm text-muted-foreground">{provider.registrationNumber}</p>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </div>
+
+          {/* Specialties */}
+          {provider.specialties?.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Stethoscope className="h-5 w-5 text-primary" />
+                  Specialties
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  {provider.specialties.map((specialty: string) => (
+                    <Badge key={specialty} variant="secondary">
+                      {specialty}
+                    </Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Languages */}
-          <div className="card-dashboard p-6">
-            <h2 className="text-lg font-semibold mb-4">Languages Spoken</h2>
-            <div className="flex flex-wrap gap-2">
-              {mockProvider.languages.map((lang) => (
-                <Badge key={lang} variant="secondary">{lang}</Badge>
-              ))}
-            </div>
-          </div>
+          {provider.languagesSpoken?.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Languages className="h-5 w-5 text-primary" />
+                  Languages Spoken
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  {provider.languagesSpoken.map((lang: string) => (
+                    <Badge key={lang} variant="outline">
+                      {lang}
+                    </Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Description */}
+          {provider.description && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">About</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">{provider.description}</p>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
-        <TabsContent value="credentials" className="space-y-6 mt-6">
-          <div className="card-dashboard p-6">
-            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <GraduationCap className="h-5 w-5 text-primary" />
-              Education & Training
-            </h2>
-            <div className="space-y-4">
-              {mockProvider.education.map((edu, index) => (
-                <div key={index} className="flex items-start gap-4">
-                  <div className="w-2 h-2 rounded-full bg-primary mt-2" />
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-medium">{edu.degree}</h3>
-                      {edu.verified && (
-                        <Badge variant="verified" className="gap-1">
-                          <CheckCircle className="h-3 w-3" />
-                          Verified
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      {edu.institution} • {edu.year}
+        <TabsContent value="contact" className="space-y-6 mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Contact Information</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {provider.email && (
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-primary/10">
+                    <Mail className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Email</p>
+                    <a href={`mailto:${provider.email}`} className="font-medium hover:text-primary">
+                      {provider.email}
+                    </a>
+                  </div>
+                </div>
+              )}
+              {provider.phone && (
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-primary/10">
+                    <Phone className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Phone</p>
+                    <a href={`tel:${provider.phone}`} className="font-medium hover:text-primary">
+                      {provider.phone}
+                    </a>
+                  </div>
+                </div>
+              )}
+              {provider.website && (
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-primary/10">
+                    <Globe className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Website</p>
+                    <a
+                      href={provider.website.startsWith('http') ? provider.website : `https://${provider.website}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium hover:text-primary"
+                    >
+                      {provider.website}
+                    </a>
+                  </div>
+                </div>
+              )}
+              {(provider.address || provider.city || provider.country) && (
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-primary/10">
+                    <MapPin className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Address</p>
+                    <p className="font-medium">
+                      {[provider.address, provider.city, provider.state, provider.country, provider.postalCode]
+                        .filter(Boolean)
+                        .join(', ')}
                     </p>
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Contact Person */}
+          {provider.contactPerson && (provider.contactPerson.firstName || provider.contactPerson.lastName) && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Contact Person</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <Avatar className="h-12 w-12">
+                    <AvatarFallback>
+                      {`${provider.contactPerson.firstName?.[0] || ''}${provider.contactPerson.lastName?.[0] || ''}`}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="font-medium">
+                      {[provider.contactPerson.firstName, provider.contactPerson.lastName].filter(Boolean).join(' ')}
+                    </p>
+                    {provider.contactPerson.email && (
+                      <p className="text-sm text-muted-foreground">{provider.contactPerson.email}</p>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
-        <TabsContent value="procedures" className="space-y-6 mt-6">
-          <div className="card-dashboard overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-muted/50">
-                <tr>
-                  <th className="text-left p-4 font-medium">Procedure</th>
-                  <th className="text-left p-4 font-medium">Success Rate</th>
-                  <th className="text-left p-4 font-medium">Cases</th>
-                  <th className="text-left p-4 font-medium">Cost Range</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {mockProvider.procedures.map((proc) => (
-                  <tr key={proc.name} className="hover:bg-muted/50">
-                    <td className="p-4 font-medium">{proc.name}</td>
-                    <td className="p-4">
-                      <div className="flex items-center gap-2">
-                        <Progress value={proc.successRate} className="h-2 w-24" />
-                        <span>{proc.successRate}%</span>
-                      </div>
-                    </td>
-                    <td className="p-4">{proc.cases.toLocaleString()}+</td>
-                    <td className="p-4 font-medium">
-                      {formatCurrency(proc.price.min)} - {formatCurrency(proc.price.max)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="reviews" className="space-y-4 mt-6">
-          {mockProvider.reviews.map((review) => (
-            <div key={review.id} className="card-dashboard p-6">
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    {[...Array(5)].map((_, i) => (
-                      <Star
-                        key={i}
-                        className={cn(
-                          'h-4 w-4',
-                          i < review.rating ? 'fill-warning text-warning' : 'text-muted'
-                        )}
-                      />
+        {isHospital && (
+          <TabsContent value="facilities" className="space-y-6 mt-6">
+            {/* Facilities */}
+            {provider.facilities?.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Facilities</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-wrap gap-2">
+                    {provider.facilities.map((facility: string) => (
+                      <Badge key={facility} variant="secondary">
+                        {facility}
+                      </Badge>
                     ))}
                   </div>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {review.patient} • {review.country} • {review.procedure}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Services */}
+            {provider.services?.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Services</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-wrap gap-2">
+                    {provider.services.map((service: string) => (
+                      <Badge key={service} variant="outline">
+                        {service}
+                      </Badge>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Insurance Accepted */}
+            {provider.insuranceAccepted?.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Insurance Accepted</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-wrap gap-2">
+                    {provider.insuranceAccepted.map((insurance: string) => (
+                      <Badge key={insurance} variant="outline">
+                        {insurance}
+                      </Badge>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Working Hours */}
+            {provider.workingHours && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Clock className="h-5 w-5 text-primary" />
+                    Working Hours
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-muted-foreground">
+                    {typeof provider.workingHours === 'string'
+                      ? provider.workingHours
+                      : JSON.stringify(provider.workingHours)}
                   </p>
-                </div>
-                <span className="text-sm text-muted-foreground">{review.date}</span>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Emergency Services */}
+            {provider.emergencyServices && (
+              <Card className="border-red-500/50">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-red-500/10">
+                      <AlertCircle className="h-5 w-5 text-red-500" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-red-500">Emergency Services Available</p>
+                      <p className="text-sm text-muted-foreground">24/7 Emergency Care</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* No facilities message */}
+            {!provider.facilities?.length && !provider.services?.length && !provider.insuranceAccepted?.length && (
+              <div className="text-center py-12">
+                <Building2 className="h-12 w-12 mx-auto text-muted-foreground/50 mb-3" />
+                <p className="text-muted-foreground">No facility information available yet.</p>
               </div>
-              <p className="text-muted-foreground">{review.comment}</p>
-            </div>
-          ))}
-        </TabsContent>
+            )}
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   )

@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as mysql from 'mysql2/promise';
+import { randomUUID } from 'crypto';
 
 interface HospitalDetails {
   hospital: {
@@ -43,6 +44,8 @@ interface HospitalDetails {
 
 @Injectable()
 export class SettingsService {
+  private readonly logger = new Logger(SettingsService.name);
+
   constructor(
     private readonly configService: ConfigService,
   ) {}
@@ -57,6 +60,19 @@ export class SettingsService {
       user: this.configService.get('DB_USERNAME') || 'root',
       password: this.configService.get('DB_PASSWORD'),
       database: 'carebrew_super_admin',
+    });
+  }
+
+  /**
+   * Get Patient Portal database connection
+   */
+  private async getPatientPortalConnection(): Promise<mysql.Connection> {
+    return mysql.createConnection({
+      host: this.configService.get('PATIENT_DB_HOST') || this.configService.get('DB_HOST') || 'localhost',
+      port: parseInt(this.configService.get('PATIENT_DB_PORT') || this.configService.get('DB_PORT') || '3306'),
+      user: this.configService.get('PATIENT_DB_USERNAME') || this.configService.get('DB_USERNAME') || 'root',
+      password: this.configService.get('PATIENT_DB_PASSWORD') || this.configService.get('DB_PASSWORD'),
+      database: this.configService.get('PATIENT_DB_DATABASE') || 'carebrew_patient',
     });
   }
 
@@ -243,6 +259,9 @@ export class SettingsService {
         WHERE id = ?`,
         [JSON.stringify(newHospitalDetails), JSON.stringify(newAddressDetails), userId]
       );
+
+      // Sync hospital to Patient Portal asynchronously
+      this.syncHospitalToPatientPortalAsync(userId);
 
       return this.getHospitalProfile(userId);
     } finally {
@@ -476,5 +495,124 @@ export class SettingsService {
       message: `Integration ${integrationType} is configured correctly`,
       integration: integrationType,
     };
+  }
+
+  /**
+   * Sync hospital to Patient Portal providers table
+   * Called after hospital profile updates
+   */
+  async syncHospitalToPatientPortal(userId: string): Promise<void> {
+    const connection = await this.getPatientPortalConnection();
+
+    try {
+      // Get hospital profile data
+      const hospital = await this.getHospitalProfile(userId);
+
+      // Check if hospital provider already exists in Patient Portal
+      const [existing] = await connection.execute(
+        'SELECT id FROM providers WHERE sourceType = ? AND sourceId = ?',
+        ['hospital_admin', userId],
+      ) as any[];
+
+      const specialties = hospital.specializations || [];
+
+      if (existing && existing.length > 0) {
+        // Update existing hospital provider
+        await connection.execute(
+          `UPDATE providers SET
+            name = ?,
+            specialty = ?,
+            specialties = ?,
+            email = ?,
+            phone = ?,
+            website = ?,
+            address = ?,
+            city = ?,
+            state = ?,
+            country = ?,
+            postalCode = ?,
+            status = ?,
+            verified = ?,
+            acceptingNewPatients = ?,
+            updatedAt = NOW()
+          WHERE sourceType = ? AND sourceId = ?`,
+          [
+            hospital.name,
+            specialties[0] || '',
+            JSON.stringify(specialties),
+            hospital.email,
+            hospital.phone || '',
+            hospital.website || '',
+            hospital.address || '',
+            hospital.city || '',
+            hospital.state || '',
+            hospital.country || '',
+            hospital.postalCode || '',
+            'active',
+            1,
+            1,
+            'hospital_admin',
+            userId,
+          ],
+        );
+
+        this.logger.log(`Updated hospital provider in Patient Portal for user ${userId}`);
+      } else {
+        // Insert new hospital provider
+        const newId = randomUUID();
+
+        await connection.execute(
+          `INSERT INTO providers (
+            id, type, affiliationType,
+            sourceType, sourceId,
+            name, specialty, specialties,
+            email, phone, website,
+            address, city, state, country, postalCode,
+            rating, reviewCount, verified,
+            status, acceptingNewPatients,
+            createdAt, updatedAt
+          ) VALUES (
+            ?, 'hospital', 'independent',
+            'hospital_admin', ?,
+            ?, ?, ?,
+            ?, ?, ?,
+            ?, ?, ?, ?, ?,
+            0, 0, 1,
+            'active', 1,
+            NOW(), NOW()
+          )`,
+          [
+            newId,
+            userId,
+            hospital.name,
+            specialties[0] || '',
+            JSON.stringify(specialties),
+            hospital.email,
+            hospital.phone || '',
+            hospital.website || '',
+            hospital.address || '',
+            hospital.city || '',
+            hospital.state || '',
+            hospital.country || '',
+            hospital.postalCode || '',
+          ],
+        );
+
+        this.logger.log(`Created hospital provider ${newId} in Patient Portal for user ${userId}`);
+      }
+    } catch (error) {
+      this.logger.error(`Failed to sync hospital ${userId} to Patient Portal:`, error);
+    } finally {
+      await connection.end();
+    }
+  }
+
+  /**
+   * Sync hospital to Patient Portal asynchronously (non-blocking)
+   */
+  private syncHospitalToPatientPortalAsync(userId: string): void {
+    this.syncHospitalToPatientPortal(userId).catch((error) => {
+      this.logger.error(`Async sync failed for hospital ${userId}:`, error);
+    });
   }
 }

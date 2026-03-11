@@ -14,11 +14,17 @@ export interface Patient {
   age: number;
   gender: 'male' | 'female' | 'other';
   bloodGroup?: string;
-  address: string;
-  city: string;
-  state: string;
-  country: string;
-  postalCode: string;
+  address?: {
+    street?: string;
+    city?: string;
+    state?: string;
+    country?: string;
+    postalCode?: string;
+  } | string;
+  city?: string;
+  state?: string;
+  country?: string;
+  postalCode?: string;
   emergencyContactName?: string;
   emergencyContactPhone?: string;
   emergencyContactRelation?: string;
@@ -38,6 +44,8 @@ export interface Patient {
   weight?: number;
   bmi?: number;
   notes?: string;
+  patientNotes?: string;
+  internalNotes?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -106,7 +114,7 @@ export const usePatients = (filters?: PatientFilters) => {
       if (filters?.search) params.append('search', filters.search);
       if (filters?.status) params.append('status', filters.status);
       if (filters?.priority) params.append('priority', filters.priority);
-      if (filters?.stage) params.append('stage', filters.stage);
+      if (filters?.stage) params.append('currentStage', filters.stage);
       if (filters?.assignedDoctorId) params.append('assignedDoctorId', filters.assignedDoctorId);
       if (filters?.page) params.append('page', filters.page.toString());
       if (filters?.limit) params.append('limit', filters.limit.toString());

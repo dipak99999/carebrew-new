@@ -4,8 +4,9 @@ import { cn, formatDate } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { ArrowLeft, CheckCircle, Calendar, FileText, CreditCard, Send } from 'lucide-react'
-import { findCareService } from '@/services/find-care.service'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { ArrowLeft, CheckCircle, Calendar, FileText, CreditCard, Send, Building2, User, MapPin } from 'lucide-react'
+import { findCareService, Provider } from '@/services/find-care.service'
 import { healthWalletService } from '@/services/health-wallet.service'
 import { toast } from 'sonner'
 
@@ -14,6 +15,8 @@ export default function RequestTreatment() {
   const navigate = useNavigate()
   const providerId = searchParams.get('provider')
 
+  const [provider, setProvider] = useState<Provider | null>(null)
+  const [providerLoading, setProviderLoading] = useState(true)
   const [medicalSummary, setMedicalSummary] = useState('')
   const [selectedRecords, setSelectedRecords] = useState<string[]>([])
   const [preferredDate, setPreferredDate] = useState('')
@@ -21,35 +24,56 @@ export default function RequestTreatment() {
   const [consent, setConsent] = useState(false)
   const [records, setRecords] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    loadRecords()
-  }, [])
+    loadData()
+  }, [providerId])
 
-  const loadRecords = async () => {
+  const loadData = async () => {
     try {
       setLoading(true)
-      const data = await healthWalletService.getRecords()
-      setRecords(data)
-      setLoading(false)
+      setProviderLoading(true)
+
+      // Load provider details and records in parallel
+      const [providerData, recordsData] = await Promise.all([
+        providerId ? findCareService.getProvider(providerId) : null,
+        healthWalletService.getRecords().catch(() => []),
+      ])
+
+      if (providerData && !providerData.error) {
+        setProvider(providerData)
+      }
+      setRecords(recordsData || [])
     } catch (error: any) {
-      console.error('Failed to load records:', error)
-      toast.error('Failed to load medical records')
+      console.error('Failed to load data:', error)
+      toast.error('Failed to load provider details')
+    } finally {
       setLoading(false)
+      setProviderLoading(false)
     }
   }
 
-  const mockRecords = records.length > 0 ? records : []
-
   const handleSubmit = async () => {
     try {
-      if (!medicalSummary || selectedRecords.length === 0 || !consent) {
-        toast.error('Please fill all required fields and accept the consent')
+      if (!medicalSummary.trim()) {
+        toast.error('Please describe your condition and symptoms')
+        return
+      }
+      if (!consent) {
+        toast.error('Please accept the consent to continue')
+        return
+      }
+      if (!providerId) {
+        toast.error('No provider selected')
         return
       }
 
+      setSubmitting(true)
+
       await findCareService.requestTreatment({
-        providerId: providerId || '',
+        providerId: providerId,
+        procedure: provider?.specialty || 'General Consultation',
         medicalSummary,
         recordIds: selectedRecords,
         preferredDate,
@@ -60,7 +84,10 @@ export default function RequestTreatment() {
       navigate('/treatments')
     } catch (error: any) {
       console.error('Failed to submit treatment request:', error)
-      toast.error('Failed to submit treatment request')
+      const message = error?.response?.data?.message || 'Failed to submit treatment request'
+      toast.error(Array.isArray(message) ? message.join(', ') : message)
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -88,10 +115,63 @@ export default function RequestTreatment() {
 
       {/* Provider Info */}
       <div className="card-dashboard p-6">
-        <h2 className="text-lg font-semibold mb-2">Provider</h2>
-        <p className="font-medium">Dr. Rajesh Patel</p>
-        <p className="text-sm text-muted-foreground">Apollo Hospital, Chennai</p>
-        <p className="text-sm text-muted-foreground">Cardiac Bypass Surgery</p>
+        <h2 className="text-lg font-semibold mb-4">Provider</h2>
+        {providerLoading ? (
+          <div className="flex items-center gap-3">
+            <div className="h-12 w-12 rounded-full bg-muted animate-pulse" />
+            <div className="space-y-2">
+              <div className="h-4 w-32 bg-muted rounded animate-pulse" />
+              <div className="h-3 w-48 bg-muted rounded animate-pulse" />
+            </div>
+          </div>
+        ) : provider ? (
+          <div className="flex items-start gap-4">
+            <Avatar className="h-14 w-14">
+              <AvatarImage src={provider.avatar} />
+              <AvatarFallback>
+                {provider.type === 'hospital' ? (
+                  <Building2 className="h-6 w-6" />
+                ) : (
+                  <User className="h-6 w-6" />
+                )}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-1">
+                <h3 className="font-semibold text-lg">{provider.name}</h3>
+                {provider.verified && (
+                  <CheckCircle className="h-4 w-4 text-primary" />
+                )}
+              </div>
+              <div className="flex items-center gap-2 mb-2">
+                <Badge variant={provider.type === 'hospital' ? 'secondary' : 'outline'} className="gap-1">
+                  {provider.type === 'hospital' ? (
+                    <>
+                      <Building2 className="h-3 w-3" />
+                      Hospital
+                    </>
+                  ) : (
+                    <>
+                      <User className="h-3 w-3" />
+                      Doctor
+                    </>
+                  )}
+                </Badge>
+                {provider.specialty && (
+                  <span className="text-sm text-muted-foreground">{provider.specialty}</span>
+                )}
+              </div>
+              {(provider.city || provider.country) && (
+                <p className="text-sm text-muted-foreground flex items-center gap-1">
+                  <MapPin className="h-3 w-3" />
+                  {[provider.city, provider.country].filter(Boolean).join(', ')}
+                </p>
+              )}
+            </div>
+          </div>
+        ) : (
+          <p className="text-muted-foreground">Provider not found</p>
+        )}
       </div>
 
       {/* Medical Summary */}
@@ -111,44 +191,47 @@ export default function RequestTreatment() {
           <FileText className="h-5 w-5 text-primary" />
           Attach Records
         </h2>
-        <div className="space-y-2">
-          {mockRecords.map((record) => (
-            <label
-              key={record.id}
-              className={cn(
-                'flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors',
-                selectedRecords.includes(record.id)
-                  ? 'border-primary bg-primary/5'
-                  : 'border-border hover:border-primary/50'
-              )}
-            >
-              <input
-                type="checkbox"
-                checked={selectedRecords.includes(record.id)}
-                onChange={() =>
-                  setSelectedRecords((prev) =>
-                    prev.includes(record.id)
-                      ? prev.filter((id) => id !== record.id)
-                      : [...prev, record.id]
-                  )
-                }
-                className="h-4 w-4 rounded border-border text-primary"
-              />
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium">{record.name}</span>
-                  {record.verified && (
-                    <Badge variant="verified" className="gap-1">
-                      <CheckCircle className="h-3 w-3" />
-                    </Badge>
-                  )}
+        {records.length > 0 ? (
+          <div className="space-y-2">
+            {records.map((record) => (
+              <label
+                key={record.id}
+                className={cn(
+                  'flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors',
+                  selectedRecords.includes(record.id)
+                    ? 'border-primary bg-primary/5'
+                    : 'border-border hover:border-primary/50'
+                )}
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedRecords.includes(record.id)}
+                  onChange={() =>
+                    setSelectedRecords((prev) =>
+                      prev.includes(record.id)
+                        ? prev.filter((id) => id !== record.id)
+                        : [...prev, record.id]
+                    )
+                  }
+                  className="h-4 w-4 rounded border-border text-primary"
+                />
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{record.name}</span>
+                    {record.verified && (
+                      <Badge variant="verified" className="gap-1">
+                        <CheckCircle className="h-3 w-3" />
+                      </Badge>
+                    )}
+                  </div>
+                  <span className="text-sm text-muted-foreground">{formatDate(record.date)}</span>
                 </div>
-                <span className="text-sm text-muted-foreground">{formatDate(record.date)}</span>
-              </div>
-            </label>
-          ))}
-        </div>
-        <Button variant="outline" className="mt-4">+ Add More Records</Button>
+              </label>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">No medical records available. You can continue without attaching records.</p>
+        )}
       </div>
 
       {/* Preferred Dates */}
@@ -226,9 +309,13 @@ export default function RequestTreatment() {
         <Button variant="outline" asChild className="flex-1">
           <Link to="/find-care">Cancel</Link>
         </Button>
-        <Button onClick={handleSubmit} disabled={!consent} className="flex-1 gap-2">
-          <Send className="h-4 w-4" />
-          Submit Request
+        <Button onClick={handleSubmit} disabled={!consent || submitting || !provider} className="flex-1 gap-2">
+          {submitting ? (
+            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
+          ) : (
+            <Send className="h-4 w-4" />
+          )}
+          {submitting ? 'Submitting...' : 'Submit Request'}
         </Button>
       </div>
     </div>

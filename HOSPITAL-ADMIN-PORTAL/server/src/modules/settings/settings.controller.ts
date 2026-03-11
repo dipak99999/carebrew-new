@@ -1,4 +1,4 @@
-import { Controller, Get, Put, Body, UseGuards, Query, Req } from '@nestjs/common';
+import { Controller, Get, Put, Post, Body, UseGuards, Query, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { SettingsService } from './settings.service';
 import { UpdateHospitalDto } from './dto/update-hospital.dto';
@@ -158,5 +158,23 @@ export class SettingsController {
   ) {
     const userId = req.user.hospitalId || req.user.id;
     return await this.settingsService.resetSettings(userId, section);
+  }
+
+  @Post('sync-to-patient-portal')
+  @RequirePermissions('settings.manage')
+  @ApiOperation({
+    summary: 'Sync hospital to Patient Portal',
+    description: 'Manually sync hospital data to Patient Portal providers table',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Hospital synced successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - Insufficient permissions' })
+  async syncToPatientPortal(@Req() req: any) {
+    const userId = req.user.hospitalId || req.user.id;
+    await this.settingsService.syncHospitalToPatientPortal(userId);
+    return { message: 'Hospital synced to Patient Portal successfully' };
   }
 }

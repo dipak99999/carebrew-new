@@ -24,6 +24,24 @@ export const typeOrmConfig = (
   },
 });
 
+// Patient Portal database configuration for cross-portal sync
+export const patientPortalDbConfig = (
+  configService: ConfigService,
+): TypeOrmModuleOptions => ({
+  name: 'patientPortal',
+  type: 'mysql',
+  host: configService.get('PATIENT_DB_HOST') || configService.get('DB_HOST'),
+  port: parseInt(configService.get('PATIENT_DB_PORT') || configService.get('DB_PORT')),
+  username: configService.get('PATIENT_DB_USERNAME') || configService.get('DB_USERNAME'),
+  password: configService.get('PATIENT_DB_PASSWORD') || configService.get('DB_PASSWORD'),
+  database: configService.get('PATIENT_DB_DATABASE') || 'carebrew_patient',
+  entities: [],
+  synchronize: false,
+  logging: configService.get('DB_LOGGING') === 'true',
+  timezone: 'Z',
+  charset: 'utf8mb4',
+});
+
 // For CLI migrations
 export const AppDataSource = new DataSource({
   type: 'mysql',
