@@ -27,10 +27,22 @@ interface KPICardsProps {
 }
 
 export function KPICards({ data }: KPICardsProps) {
+  // Provide default values if data is undefined
+  const safeData = data || {
+    pendingClaims: 0,
+    approvedThisMonth: 0,
+    rejectedThisMonth: 0,
+    fraudAlerts: 0,
+    avgProcessingTime: '0h',
+    approvalRate: 0,
+    disputeRate: 0,
+    totalClaimValue: 0,
+  };
+
   const kpis = [
     {
       title: 'Pending Claims',
-      value: data.pendingClaims.toLocaleString(),
+      value: (safeData.pendingClaims || 0).toLocaleString(),
       icon: FileText,
       iconBg: 'bg-warning/10',
       iconColor: 'text-warning',
@@ -38,7 +50,7 @@ export function KPICards({ data }: KPICardsProps) {
     },
     {
       title: 'Approved This Month',
-      value: data.approvedThisMonth.toLocaleString(),
+      value: (safeData.approvedThisMonth || 0).toLocaleString(),
       icon: CheckCircle,
       iconBg: 'bg-success/10',
       iconColor: 'text-success',
@@ -46,7 +58,7 @@ export function KPICards({ data }: KPICardsProps) {
     },
     {
       title: 'Fraud Alerts',
-      value: data.fraudAlerts.toLocaleString(),
+      value: (safeData.fraudAlerts || 0).toLocaleString(),
       icon: AlertTriangle,
       iconBg: 'bg-destructive/10',
       iconColor: 'text-destructive',
@@ -54,7 +66,7 @@ export function KPICards({ data }: KPICardsProps) {
     },
     {
       title: 'Avg Processing Time',
-      value: data.avgProcessingTime,
+      value: safeData.avgProcessingTime || '0h',
       icon: Clock,
       iconBg: 'bg-info/10',
       iconColor: 'text-info',
@@ -62,7 +74,7 @@ export function KPICards({ data }: KPICardsProps) {
     },
     {
       title: 'Approval Rate',
-      value: `${data.approvalRate}%`,
+      value: `${safeData.approvalRate || 0}%`,
       icon: TrendingUp,
       iconBg: 'bg-success/10',
       iconColor: 'text-success',
@@ -70,7 +82,7 @@ export function KPICards({ data }: KPICardsProps) {
     },
     {
       title: 'Dispute Rate',
-      value: `${data.disputeRate}%`,
+      value: `${safeData.disputeRate || 0}%`,
       icon: Users,
       iconBg: 'bg-primary/10',
       iconColor: 'text-primary',
@@ -78,7 +90,7 @@ export function KPICards({ data }: KPICardsProps) {
     },
     {
       title: 'Claims Value (MTD)',
-      value: `$${(data.totalClaimValue / 1000000).toFixed(1)}M`,
+      value: `$${((safeData.totalClaimValue || 0) / 1000000).toFixed(1)}M`,
       icon: DollarSign,
       iconBg: 'bg-primary/10',
       iconColor: 'text-primary',
@@ -86,7 +98,7 @@ export function KPICards({ data }: KPICardsProps) {
     },
     {
       title: 'Rejected This Month',
-      value: data.rejectedThisMonth.toLocaleString(),
+      value: (safeData.rejectedThisMonth || 0).toLocaleString(),
       icon: FileText,
       iconBg: 'bg-destructive/10',
       iconColor: 'text-destructive',

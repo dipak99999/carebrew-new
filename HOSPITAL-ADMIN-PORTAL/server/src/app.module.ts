@@ -4,12 +4,13 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { typeOrmConfig } from './config/typeorm.config';
+import { typeOrmConfig, patientPortalDbConfig } from './config/typeorm.config';
 
 // Common
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { EmailModule } from './common/services/email.module';
 
 // Feature Modules
 import { AuthModule } from './modules/auth/auth.module';
@@ -25,6 +26,7 @@ import { AuditModule } from './modules/audit/audit.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { MenusModule } from './modules/menus/menus.module';
 
 @Module({
   imports: [
@@ -40,6 +42,17 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
       useFactory: typeOrmConfig,
       inject: [ConfigService],
     }),
+
+    // Patient Portal database connection (for syncing providers)
+    TypeOrmModule.forRootAsync({
+      name: 'patientPortal',
+      imports: [ConfigModule],
+      useFactory: patientPortalDbConfig,
+      inject: [ConfigService],
+    }),
+
+    // Common Modules
+    EmailModule,
 
     // Core Modules
     AuthModule,
@@ -61,6 +74,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
     AnalyticsModule,
     SettingsModule,
     NotificationsModule,
+    MenusModule,
   ],
   controllers: [AppController],
   providers: [

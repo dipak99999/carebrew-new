@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doctor Login Flow — HealthHub</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --primary-light: #34d399;
+      --teal: #0d9488;
+      --bg-dark: #0a1612;
+      --bg-mid: #0d1f19;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 16px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #0a1612 0%, #134e4a 100%);
+      min-height: 100vh;
+      padding: 24px;
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container { max-width: 1300px; margin: 0 auto; }
+
+    a.back {
+      display: inline-block;
+      color: #6ee7b7;
+      font-weight: 600;
+      text-decoration: none;
+      margin-bottom: 20px;
+      font-size: 1em;
+    }
+    a.back:hover { color: #fff; }
+
+    /* ── HERO ── */
+    .hero {
+      background: var(--bg-dark);
+      border: 1px solid rgba(16,185,129,.2);
+      border-radius: var(--radius);
+      padding: 48px 52px;
+      margin-bottom: 24px;
+      box-shadow: 0 24px 64px rgba(0,0,0,.4);
+      display: flex;
+      align-items: center;
+      gap: 40px;
+      flex-wrap: wrap;
+    }
+
+    .hero-icon {
+      width: 80px; height: 80px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #10b981, #0d9488);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.4em;
+      flex-shrink: 0;
+      box-shadow: 0 8px 32px rgba(16,185,129,.35);
+    }
+
+    .hero-body h1 {
+      font-size: 2.4em;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .hero-body p {
+      color: #94a3b8;
+      font-size: 1.05em;
+      max-width: 560px;
+    }
+
+    .hero-badges {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(16,185,129,.12);
+      border: 1px solid rgba(16,185,129,.25);
+      color: #6ee7b7;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: .78em;
+      font-weight: 600;
+    }
+
+    /* ── WHITE CARDS ── */
+    .card {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.1);
+      border: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .section-title {
+      font-size: 1.35em;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      font-size: .9em;
+      margin-bottom: 20px;
+    }
+
+    /* ── GRID ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+
+    @media(max-width: 860px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .hero { padding: 28px; }
+      .hero-body h1 { font-size: 1.8em; }
+    }
+
+    /* ── FLOW STEPS ── */
+    .flow-steps {
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .flow-step {
+      flex: 1;
+      min-width: 140px;
+      text-align: center;
+      position: relative;
+      padding: 0 10px;
+    }
+
+    .flow-step::after {
+      content: '→';
+      position: absolute;
+      right: -8px; top: 22px;
+      font-size: 1.2em;
+      color: #10b981;
+      font-weight: 700;
+    }
+    .flow-step:last-child::after { display: none; }
+
+    .step-circle {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #10b981, #0d9488);
+      color: #fff;
+      font-size: 1.1em;
+      font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 10px;
+      box-shadow: 0 4px 14px rgba(16,185,129,.3);
+    }
+
+    .step-label { font-size: .85em; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+    .step-desc { font-size: .75em; color: var(--muted); line-height: 1.5; }
+
+    /* ── LOGIN MOCKUP ── */
+    .mockup-wrapper {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 20px;
+    }
+
+    @media(max-width: 860px) { .mockup-wrapper { grid-template-columns: 1fr; } }
+
+    .mock-phone {
+      background: var(--bg-dark);
+      border-radius: 20px;
+      border: 1px solid rgba(16,185,129,.2);
+      padding: 28px 24px;
+      box-shadow: 0 16px 48px rgba(0,0,0,.4);
+    }
+
+    .mock-logo-row {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .mock-logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #10b981, #0d9488);
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1em;
+    }
+
+    .mock-logo-text { color: #fff; font-weight: 700; font-size: .95em; }
+    .mock-logo-sub { color: #10b981; font-size: .72em; }
+
+    .mock-title {
+      color: #fff;
+      font-size: 1.1em;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .mock-subtitle {
+      color: #64748b;
+      font-size: .78em;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .mock-tab-row {
+      display: flex;
+      background: rgba(13,31,25,1);
+      border-radius: 8px;
+      padding: 3px;
+      margin-bottom: 16px;
+      gap: 4px;
+    }
+
+    .mock-tab {
+      flex: 1;
+      padding: 7px;
+      border-radius: 6px;
+      text-align: center;
+      font-size: .75em;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    .mock-tab.active {
+      background: linear-gradient(135deg, #10b981, #0d9488);
+      color: #fff;
+    }
+
+    .mock-field {
+      background: rgba(13,31,25,.8);
+      border: 1px solid rgba(16,185,129,.2);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: #94a3b8;
+      font-size: .78em;
+      margin-bottom: 10px;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .mock-field-icon { font-size: .9em; }
+
+    .mock-btn {
+      width: 100%;
+      padding: 11px;
+      background: linear-gradient(135deg, #10b981, #0d9488);
+      border-radius: 8px;
+      color: #fff;
+      font-size: .82em;
+      font-weight: 700;
+      text-align: center;
+      margin-top: 6px;
+    }
+
+    .mock-notice {
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: rgba(16,185,129,.06);
+      border: 1px solid rgba(16,185,129,.15);
+      border-radius: 8px;
+      font-size: .72em;
+      color: #94a3b8;
+      display: flex; gap: 8px; align-items: flex-start;
+    }
+
+    .mock-notice-icon { color: #10b981; flex-shrink: 0; }
+
+    /* ── OTP MOCK ── */
+    .otp-mock-field {
+      background: rgba(13,31,25,.8);
+      border: 1px solid rgba(16,185,129,.2);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .otp-digit {
+      width: 30px; height: 36px;
+      background: rgba(16,185,129,.08);
+      border: 1px solid rgba(16,185,129,.2);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      color: #10b981;
+      font-size: .9em;
+      font-weight: 700;
+    }
+
+    .otp-digit.filled { background: rgba(16,185,129,.15); border-color: #10b981; }
+
+    .mock-sent-notice {
+      padding: 8px 12px;
+      background: rgba(16,185,129,.1);
+      border: 1px solid rgba(16,185,129,.2);
+      border-radius: 8px;
+      color: #6ee7b7;
+      font-size: .75em;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    /* ── CODE BLOCK ── */
+    .code-section {
+      background: #0f172a;
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+
+    .code-section .section-title { color: #f1f5f9; }
+    .code-section .section-sub { color: #64748b; }
+
+    .code-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .code-tab {
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: .78em;
+      font-weight: 600;
+      cursor: pointer;
+      color: #64748b;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+
+    .code-tab.active {
+      background: #10b981;
+      color: #fff;
+      border-color: #10b981;
+    }
+
+    pre {
+      background: #020617;
+      border-radius: 10px;
+      padding: 20px;
+      overflow-x: auto;
+      font-family: 'Fira Code', 'Courier New', monospace;
+      font-size: .82em;
+      line-height: 1.7;
+      border: 1px solid #1e293b;
+    }
+
+    .kw  { color: #c084fc; }
+    .fn  { color: #60a5fa; }
+    .str { color: #86efac; }
+    .cmt { color: #475569; font-style: italic; }
+    .obj { color: #fbbf24; }
+    .num { color: #f9a8d4; }
+    .typ { color: #67e8f9; }
+
+    /* ── AUTH FLOW TABLE ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .88em;
+    }
+
+    th {
+      background: #10b981;
+      color: #fff;
+      padding: 11px 14px;
+      text-align: left;
+      font-size: .82em;
+      font-weight: 600;
+    }
+
+    th:first-child { border-radius: 8px 0 0 0; }
+    th:last-child  { border-radius: 0 8px 0 0; }
+
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      vertical-align: top;
+    }
+
+    tr:nth-child(even) td { background: #f8fafc; }
+    tr:last-child td { border-bottom: none; }
+
+    code {
+      background: #f1f5f9;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: .88em;
+      color: #0f766e;
+    }
+
+    /* ── BADGE ── */
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: .75em;
+      font-weight: 600;
+    }
+
+    .badge-green  { background: #dcfce7; color: #166534; }
+    .badge-blue   { background: #dbeafe; color: #1e40af; }
+    .badge-amber  { background: #fef3c7; color: #92400e; }
+    .badge-purple { background: #f3e8ff; color: #6b21a8; }
+    .badge-red    { background: #fee2e2; color: #991b1b; }
+    .badge-teal   { background: #ccfbf1; color: #134e4a; }
+
+    /* ── INFO BOXES ── */
+    .info-box {
+      border-radius: 10px;
+      padding: 16px 18px;
+      font-size: .88em;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-top: 14px;
+    }
+
+    .info-box.green  { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+    .info-box.amber  { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .info-box.blue   { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .info-box.red    { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+    .info-box-icon { font-size: 1.1em; flex-shrink: 0; margin-top: 1px; }
+
+    /* ── STATES DIAGRAM ── */
+    .states-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .state-box {
+      border-radius: 10px;
+      padding: 14px 18px;
+      text-align: center;
+      min-width: 110px;
+    }
+
+    .state-box .state-label {
+      font-size: .78em;
+      font-weight: 700;
+    }
+
+    .state-box .state-desc {
+      font-size: .7em;
+      margin-top: 3px;
+    }
+
+    .state-arrow {
+      font-size: 1.3em;
+      color: #10b981;
+      font-weight: 700;
+    }
+
+    footer {
+      background: rgba(16,185,129,.08);
+      border: 1px solid rgba(16,185,129,.15);
+      border-radius: var(--radius);
+      padding: 22px 32px;
+      text-align: center;
+      color: #94a3b8;
+      font-size: .85em;
+      margin-top: 8px;
+    }
+
+    footer strong { color: #6ee7b7; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="index.html" class="back">← Back to Docs</a>
+
+  <!-- ── HERO ── -->
+  <div class="hero">
+    <div class="hero-icon">🩺</div>
+    <div class="hero-body">
+      <h1>Doctor Login Flow</h1>
+      <p>Complete authentication reference for the Doctor Portal — two login methods, token management, OTP system, and protected route guard.</p>
+      <div class="hero-badges">
+        <span class="hero-badge">🔐 Password Login</span>
+        <span class="hero-badge">📱 OTP Login</span>
+        <span class="hero-badge">🎟 Invitation Only</span>
+        <span class="hero-badge">🔑 JWT Tokens</span>
+        <span class="hero-badge">🔌 WebSocket on Auth</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── HIGH-LEVEL FLOW ── -->
+  <div class="card">
+    <div class="section-title">High-Level Authentication Flow</div>
+    <p class="section-sub">From opening the app to landing on the dashboard</p>
+    <div class="flow-steps">
+      <div class="flow-step">
+        <div class="step-circle">1</div>
+        <div class="step-label">App Loads</div>
+        <div class="step-desc">AuthProvider checks <code>doctor_access_token</code> in localStorage</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-circle">2</div>
+        <div class="step-label">Token Check</div>
+        <div class="step-desc">If token exists → fetch <code>GET /auth/profile</code></div>
+      </div>
+      <div class="flow-step">
+        <div class="step-circle">3</div>
+        <div class="step-label">Login Form</div>
+        <div class="step-desc">Doctor enters email + password or requests OTP</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-circle">4</div>
+        <div class="step-label">API Call</div>
+        <div class="step-desc"><code>POST /auth/login</code> or <code>POST /auth/verify-otp</code></div>
+      </div>
+      <div class="flow-step">
+        <div class="step-circle">5</div>
+        <div class="step-label">Store Tokens</div>
+        <div class="step-desc">Save <code>doctor_access_token</code> + refresh token to localStorage</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-circle">6</div>
+        <div class="step-label">Connect WS</div>
+        <div class="step-desc">WebSockets connect automatically after auth</div>
+      </div>
+      <div class="flow-step">
+        <div class="step-circle">7</div>
+        <div class="step-label">Dashboard</div>
+        <div class="step-desc">Redirect to <code>/</code> — protected route renders</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── UI MOCKUP ── -->
+  <div class="card">
+    <div class="section-title">Login Page UI — Both Methods</div>
+    <p class="section-sub">Dark green theme — <code>bg-[#0a1612]</code> / <code>bg-[#0d1f19]</code></p>
+
+    <div class="mockup-wrapper">
+
+      <!-- Password Method -->
+      <div class="mock-phone">
+        <div class="mock-logo-row">
+          <div class="mock-logo-icon">🩺</div>
+          <div>
+            <div class="mock-logo-text">CareBrew</div>
+            <div class="mock-logo-sub">Doctor Portal</div>
+          </div>
+        </div>
+
+        <div class="mock-title">Welcome Back, Doctor</div>
+        <div class="mock-subtitle">Sign in to access your dashboard</div>
+
+        <div class="mock-tab-row">
+          <div class="mock-tab active">🔒 Password</div>
+          <div class="mock-tab">📱 OTP</div>
+        </div>
+
+        <div class="mock-field">
+          <span class="mock-field-icon">✉️</span>
+          <span>doctor@example.com</span>
+        </div>
+
+        <div class="mock-field" style="justify-content:space-between;">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="mock-field-icon">🔒</span>
+            <span>••••••••••</span>
+          </div>
+          <span style="color:#10b981;font-size:.75em;">Forgot?</span>
+        </div>
+
+        <div class="mock-btn">Sign In</div>
+
+        <div class="mock-notice">
+          <span class="mock-notice-icon">🛡</span>
+          <div>
+            <strong style="color:#d1fae5;display:block;font-size:.9em;">Invitation Only</strong>
+            Doctor registration is by invitation only. Contact the Super Admin to receive an invitation link.
+          </div>
+        </div>
+      </div>
+
+      <!-- OTP Method -->
+      <div class="mock-phone">
+        <div class="mock-logo-row">
+          <div class="mock-logo-icon">🩺</div>
+          <div>
+            <div class="mock-logo-text">CareBrew</div>
+            <div class="mock-logo-sub">Doctor Portal</div>
+          </div>
+        </div>
+
+        <div class="mock-title">Welcome Back, Doctor</div>
+        <div class="mock-subtitle">Sign in with a one-time code</div>
+
+        <div class="mock-tab-row">
+          <div class="mock-tab">🔒 Password</div>
+          <div class="mock-tab active">📱 OTP</div>
+        </div>
+
+        <div class="mock-field">
+          <span class="mock-field-icon">✉️</span>
+          <span>doctor@example.com</span>
+        </div>
+
+        <div class="mock-sent-notice">✅ OTP sent to doctor@example.com</div>
+
+        <div class="otp-mock-field">
+          <div class="otp-digit filled">4</div>
+          <div class="otp-digit filled">8</div>
+          <div class="otp-digit filled">2</div>
+          <div class="otp-digit filled">9</div>
+          <div class="otp-digit">_</div>
+          <div class="otp-digit">_</div>
+        </div>
+
+        <div style="color:#94a3b8;font-size:.72em;text-align:center;margin-bottom:10px;cursor:pointer;">← Change email or resend OTP</div>
+
+        <div class="mock-btn">Sign In</div>
+
+        <div class="mock-notice">
+          <span class="mock-notice-icon">ℹ️</span>
+          <span>OTP is valid for 10 minutes. Check your registered email inbox.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TWO METHODS ── -->
+  <div class="card">
+    <div class="section-title">Login Methods — Side by Side</div>
+    <p class="section-sub">Doctor can switch between methods on the same page</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Aspect</th>
+          <th>🔒 Password Method</th>
+          <th>📱 OTP Method</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Input required</strong></td>
+          <td>Email + Password</td>
+          <td>Email → receive OTP → enter 6-digit code</td>
+        </tr>
+        <tr>
+          <td><strong>API endpoint</strong></td>
+          <td><code>POST /auth/login</code></td>
+          <td><code>POST /auth/send-otp</code> → <code>POST /auth/verify-otp</code></td>
+        </tr>
+        <tr>
+          <td><strong>Steps</strong></td>
+          <td>1 step</td>
+          <td>2 steps (send → verify)</td>
+        </tr>
+        <tr>
+          <td><strong>Forgot password link</strong></td>
+          <td>Yes → <code>/forgot-password</code></td>
+          <td>Not needed</td>
+        </tr>
+        <tr>
+          <td><strong>OTP digit count</strong></td>
+          <td>N/A</td>
+          <td>6 digits, <code>maxLength={6}</code></td>
+        </tr>
+        <tr>
+          <td><strong>Token storage key</strong></td>
+          <td colspan="2"><code>doctor_access_token</code> in <code>localStorage</code></td>
+        </tr>
+        <tr>
+          <td><strong>On success</strong></td>
+          <td colspan="2">Set <code>doctor</code> state → connect WebSockets → navigate to <code>/</code></td>
+        </tr>
+        <tr>
+          <td><strong>On error</strong></td>
+          <td colspan="2">Show inline alert + <code>toast.error()</code> with server message</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── CODE: login() function ── -->
+  <div class="code-section">
+    <div class="section-title">Key Code Locations</div>
+    <p class="section-sub" style="color:#64748b;">Files, functions, and what they do</p>
+
+    <div style="margin-top:20px;">
+      <div style="color:#6ee7b7;font-weight:700;font-size:.85em;margin-bottom:8px;">
+        📄 DOCTOR-PORTAL/client/src/contexts/AuthContext.tsx — <code style="background:#1e293b;color:#10b981;">login()</code>
+      </div>
+      <pre><span class="cmt">// Called by Login page on form submit (password method)</span>
+<span class="kw">const</span> <span class="fn">login</span> = <span class="kw">async</span> (<span class="obj">email</span>: <span class="typ">string</span>, <span class="obj">password</span>: <span class="typ">string</span>) => {
+  setIsLoading(<span class="kw">true</span>);
+  <span class="kw">try</span> {
+    <span class="kw">const</span> response = <span class="kw">await</span> authService.<span class="fn">login</span>({ email, password });
+
+    <span class="cmt">// Response contains { user, accessToken, refreshToken }</span>
+    <span class="kw">const</span> userData = response.user || response.doctor;
+    setDoctor(userData);        <span class="cmt">// sets doctor state</span>
+    setIsLoading(<span class="kw">false</span>);
+
+    <span class="fn">connectAllSockets</span>();         <span class="cmt">// connects WebSockets</span>
+  } <span class="kw">catch</span> (error) {
+    setIsLoading(<span class="kw">false</span>);
+    <span class="kw">throw</span> error;                  <span class="cmt">// re-thrown to Login page</span>
+  }
+};</pre>
+
+      <div style="color:#6ee7b7;font-weight:700;font-size:.85em;margin:20px 0 8px;">
+        📄 DOCTOR-PORTAL/client/src/contexts/AuthContext.tsx — <code style="background:#1e293b;color:#10b981;">verifyOtp()</code>
+      </div>
+      <pre><span class="cmt">// Called by Login page on form submit (OTP method) — also aliased as loginWithOtp</span>
+<span class="kw">const</span> <span class="fn">verifyOtp</span> = <span class="kw">async</span> (<span class="obj">email</span>: <span class="typ">string</span>, <span class="obj">otp</span>: <span class="typ">string</span>) => {
+  setIsLoading(<span class="kw">true</span>);
+  <span class="kw">try</span> {
+    <span class="kw">const</span> response = <span class="kw">await</span> authService.<span class="fn">verifyOtp</span>(email, otp);
+    <span class="kw">const</span> userData = response.user || response.doctor;
+    setDoctor(userData);
+    setIsLoading(<span class="kw">false</span>);
+    <span class="fn">connectAllSockets</span>();
+  } <span class="kw">catch</span> (error) {
+    setIsLoading(<span class="kw">false</span>);
+    <span class="kw">throw</span> error;
+  }
+};
+
+<span class="kw">const</span> loginWithOtp = verifyOtp; <span class="cmt">// alias — same function</span></pre>
+
+      <div style="color:#6ee7b7;font-weight:700;font-size:.85em;margin:20px 0 8px;">
+        📄 DOCTOR-PORTAL/client/src/pages/auth/Login.tsx — <code style="background:#1e293b;color:#10b981;">handleSubmit()</code>
+      </div>
+      <pre><span class="kw">const</span> <span class="fn">handleSubmit</span> = <span class="kw">async</span> (e: React.FormEvent) => {
+  e.<span class="fn">preventDefault</span>();
+
+  <span class="kw">if</span> (loginMethod === <span class="str">'password'</span>) {
+    <span class="kw">await</span> <span class="fn">login</span>(formData.email, formData.password);
+    <span class="cmt">// Token saved → navigate('/', { replace: true })</span>
+  } <span class="kw">else</span> {
+    <span class="kw">await</span> <span class="fn">loginWithOtp</span>(formData.email, formData.otp);
+    <span class="cmt">// same result — redirect to dashboard</span>
+  }
+};
+
+<span class="cmt">// OTP send (step 1 of OTP method)</span>
+<span class="kw">const</span> <span class="fn">handleSendOtp</span> = <span class="kw">async</span> () => {
+  <span class="kw">await</span> authService.<span class="fn">sendOtp</span>(formData.email);
+  setOtpSent(<span class="kw">true</span>);   <span class="cmt">// shows OTP input field</span>
+};</pre>
+
+      <div style="color:#6ee7b7;font-weight:700;font-size:.85em;margin:20px 0 8px;">
+        📄 AuthContext — <code style="background:#1e293b;color:#10b981;">isAuthenticated</code> computed value
+      </div>
+      <pre><span class="cmt">// True only when BOTH conditions are met:</span>
+<span class="cmt">// 1. doctor state is set (object, not null)</span>
+<span class="cmt">// 2. token exists in localStorage</span>
+<span class="kw">const</span> isAuthenticated = !!doctor && authService.<span class="fn">isAuthenticated</span>();</pre>
+
+    </div>
+  </div>
+
+  <!-- ── AUTH STATE MACHINE ── -->
+  <div class="card">
+    <div class="section-title">Auth State Machine</div>
+    <p class="section-sub">All possible states the auth system can be in</p>
+
+    <div class="states-row">
+      <div class="state-box" style="background:#f1f5f9;border:2px solid #e2e8f0;">
+        <div style="font-size:1.4em;">⏳</div>
+        <div class="state-label" style="color:#475569;">Loading</div>
+        <div class="state-desc" style="color:#94a3b8;">Checking localStorage on mount</div>
+      </div>
+      <div class="state-arrow">→</div>
+      <div class="state-box" style="background:#fef2f2;border:2px solid #fecaca;">
+        <div style="font-size:1.4em;">🔓</div>
+        <div class="state-label" style="color:#991b1b;">Unauthenticated</div>
+        <div class="state-desc" style="color:#dc2626;">No token / expired</div>
+      </div>
+      <div class="state-arrow">→</div>
+      <div class="state-box" style="background:#fffbeb;border:2px solid #fde68a;">
+        <div style="font-size:1.4em;">📝</div>
+        <div class="state-label" style="color:#92400e;">Login Form</div>
+        <div class="state-desc" style="color:#b45309;">Entering credentials</div>
+      </div>
+      <div class="state-arrow">→</div>
+      <div class="state-box" style="background:#eff6ff;border:2px solid #bfdbfe;">
+        <div style="font-size:1.4em;">🔄</div>
+        <div class="state-label" style="color:#1e40af;">isLoading=true</div>
+        <div class="state-desc" style="color:#3b82f6;">API call in progress</div>
+      </div>
+      <div class="state-arrow">→</div>
+      <div class="state-box" style="background:#f0fdf4;border:2px solid #86efac;">
+        <div style="font-size:1.4em;">✅</div>
+        <div class="state-label" style="color:#166534;">Authenticated</div>
+        <div class="state-desc" style="color:#16a34a;">doctor set + token saved</div>
+      </div>
+    </div>
+
+    <div class="info-box amber" style="margin-top:20px;">
+      <span class="info-box-icon">⚠️</span>
+      <div>
+        <strong>Edge case:</strong> If token exists in localStorage but <code>GET /auth/profile</code> fails (expired/revoked), <code>authService.logout()</code> is called automatically, clearing the token and setting <code>doctor = null</code>.
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TOKEN STORAGE ── -->
+  <div class="card">
+    <div class="section-title">Token Storage — localStorage Keys</div>
+    <p class="section-sub">What gets saved and where</p>
+    <table>
+      <thead>
+        <tr><th>Key</th><th>Value</th><th>Set When</th><th>Read By</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>doctor_access_token</code></td>
+          <td>JWT access token (short-lived)</td>
+          <td>On successful login</td>
+          <td><code>authService.isAuthenticated()</code> + Axios interceptor</td>
+        </tr>
+        <tr>
+          <td><code>doctor_refresh_token</code></td>
+          <td>JWT refresh token (long-lived)</td>
+          <td>On successful login</td>
+          <td>Auto-refresh when access token expires</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="info-box blue" style="margin-top:16px;">
+      <span class="info-box-icon">ℹ️</span>
+      <div>The Axios instance reads <code>doctor_access_token</code> on every request and adds it as <code>Authorization: Bearer &lt;token&gt;</code> header automatically via an interceptor.</div>
+    </div>
+  </div>
+
+  <!-- ── API ENDPOINTS ── -->
+  <div class="card">
+    <div class="section-title">Backend API Endpoints</div>
+    <p class="section-sub">Doctor Portal server — all auth-related endpoints</p>
+    <table>
+      <thead>
+        <tr><th>Method</th><th>Endpoint</th><th>Body</th><th>Returns</th><th>Auth?</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge badge-blue">POST</span></td>
+          <td><code>/auth/login</code></td>
+          <td><code>{ email, password }</code></td>
+          <td><code>{ user, accessToken, refreshToken }</code></td>
+          <td><span class="badge badge-green">Public</span></td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-blue">POST</span></td>
+          <td><code>/auth/send-otp</code></td>
+          <td><code>{ email }</code></td>
+          <td><code>{ message }</code></td>
+          <td><span class="badge badge-green">Public</span></td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-blue">POST</span></td>
+          <td><code>/auth/verify-otp</code></td>
+          <td><code>{ email, otp }</code></td>
+          <td><code>{ user, accessToken, refreshToken }</code></td>
+          <td><span class="badge badge-green">Public</span></td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-teal">GET</span></td>
+          <td><code>/auth/profile</code></td>
+          <td>—</td>
+          <td>Doctor profile object</td>
+          <td><span class="badge badge-amber">JWT Required</span></td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-blue">POST</span></td>
+          <td><code>/auth/refresh</code></td>
+          <td><code>{ refreshToken }</code></td>
+          <td><code>{ accessToken }</code></td>
+          <td><span class="badge badge-green">Public</span></td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-blue">POST</span></td>
+          <td><code>/auth/logout</code></td>
+          <td>—</td>
+          <td><code>{ message }</code></td>
+          <td><span class="badge badge-amber">JWT Required</span></td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-blue">POST</span></td>
+          <td><code>/auth/forgot-password</code></td>
+          <td><code>{ email }</code></td>
+          <td>Reset email sent</td>
+          <td><span class="badge badge-green">Public</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── PROTECTED ROUTE ── -->
+  <div class="card">
+    <div class="section-title">Protected Route Guard</div>
+    <p class="section-sub">How unauthorized access is blocked — <code>DOCTOR-PORTAL/client/src/components/ProtectedRoute.tsx</code></p>
+
+    <div class="grid-2" style="margin-top:16px;">
+      <div>
+        <table>
+          <thead><tr><th>Condition</th><th>Renders</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>isLoading = true</code></td>
+              <td>Loading spinner (checking token)</td>
+            </tr>
+            <tr>
+              <td><code>isAuthenticated = false</code></td>
+              <td>Redirect to <code>/login</code></td>
+            </tr>
+            <tr>
+              <td><code>isAuthenticated = true</code></td>
+              <td>Renders the protected page</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="info-box green">
+          <span class="info-box-icon">✅</span>
+          <div>All routes except <code>/login</code>, <code>/forgot-password</code>, <code>/terms</code>, <code>/privacy</code> are wrapped in <code>&lt;ProtectedRoute&gt;</code>. Trying to access <code>/</code> without a token redirects to <code>/login</code> immediately.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── REGISTRATION NOTE ── -->
+  <div class="card" style="border-left:4px solid #f59e0b;">
+    <div class="section-title">Registration — Invitation Only</div>
+    <p class="section-sub">Doctors cannot self-register — they must be invited</p>
+
+    <div class="grid-3" style="margin-top:16px;">
+      <div style="background:#fffbeb;border-radius:10px;padding:16px;border:1px solid #fde68a;">
+        <div style="font-size:1.4em;margin-bottom:8px;">1️⃣</div>
+        <div style="font-weight:700;color:#92400e;margin-bottom:6px;">Hospital Admin invites</div>
+        <div style="font-size:.83em;color:#78350f;">Hospital Admin goes to "Manage Doctors" → "Invite Doctor" → enters doctor's email</div>
+      </div>
+      <div style="background:#fffbeb;border-radius:10px;padding:16px;border:1px solid #fde68a;">
+        <div style="font-size:1.4em;margin-bottom:8px;">2️⃣</div>
+        <div style="font-weight:700;color:#92400e;margin-bottom:6px;">Doctor receives email</div>
+        <div style="font-size:.83em;color:#78350f;">Email contains a unique invitation link with a time-limited token</div>
+      </div>
+      <div style="background:#fffbeb;border-radius:10px;padding:16px;border:1px solid #fde68a;">
+        <div style="font-size:1.4em;margin-bottom:8px;">3️⃣</div>
+        <div style="font-weight:700;color:#92400e;margin-bottom:6px;">Doctor sets password</div>
+        <div style="font-size:.83em;color:#78350f;">Clicks link → sets their password → account is activated → can now login</div>
+      </div>
+    </div>
+
+    <div class="info-box red" style="margin-top:16px;">
+      <span class="info-box-icon">🚫</span>
+      <div>There is <strong>no public "Register" button</strong> on the Doctor login page. The login page explicitly shows: <em>"Doctor registration is by invitation only. Contact the Super Admin to receive an invitation link."</em></div>
+    </div>
+  </div>
+
+  <!-- ── WEBSOCKET ── -->
+  <div class="card">
+    <div class="section-title">WebSocket Connection on Auth</div>
+    <p class="section-sub">Sockets connect automatically after successful login</p>
+
+    <table>
+      <thead><tr><th>Event</th><th>Action</th><th>Function</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Login success (password)</td>
+          <td>Connect all WebSocket channels</td>
+          <td><code>connectAllSockets()</code></td>
+        </tr>
+        <tr>
+          <td>Login success (OTP)</td>
+          <td>Connect all WebSocket channels</td>
+          <td><code>connectAllSockets()</code></td>
+        </tr>
+        <tr>
+          <td>App load (token found)</td>
+          <td>Reconnect sockets after profile fetch</td>
+          <td><code>connectAllSockets()</code></td>
+        </tr>
+        <tr>
+          <td>Logout</td>
+          <td>Disconnect all sockets</td>
+          <td><code>disconnectAllSockets()</code></td>
+        </tr>
+        <tr>
+          <td>Component unmount</td>
+          <td>Cleanup — disconnect sockets</td>
+          <td>useEffect cleanup</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── TROUBLESHOOTING ── -->
+  <div class="card">
+    <div class="section-title">Common Issues &amp; Fixes</div>
+    <p class="section-sub">Debugging the login flow</p>
+    <table>
+      <thead><tr><th>Problem</th><th>Likely Cause</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>"Invalid email or password"</td>
+          <td>Wrong credentials or account not activated</td>
+          <td>Verify credentials; check if invitation was accepted</td>
+        </tr>
+        <tr>
+          <td>Login succeeds but stays on login page</td>
+          <td><code>isAuthenticated</code> is false — <code>doctor</code> state not set</td>
+          <td>Check server response — <code>user</code> field must exist in response body</td>
+        </tr>
+        <tr>
+          <td>Token exists but user gets logged out</td>
+          <td><code>GET /auth/profile</code> fails (expired/invalid token)</td>
+          <td>Token expired — doctor must login again; check token expiry config</td>
+        </tr>
+        <tr>
+          <td>OTP "Failed to send OTP"</td>
+          <td>Email not found in system / SMTP config issue</td>
+          <td>Verify email is registered; check email service config in server</td>
+        </tr>
+        <tr>
+          <td>"Invalid OTP"</td>
+          <td>OTP expired (10 min limit) or wrong code</td>
+          <td>Request a new OTP via "Resend OTP" link</td>
+        </tr>
+        <tr>
+          <td>Console: "No user data found in response"</td>
+          <td>Backend returned response without <code>user</code> or <code>doctor</code> key</td>
+          <td>Check auth controller response shape matches <code>{ user, accessToken, refreshToken }</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>
+    <strong>HealthHub — Doctor Portal</strong> · Authentication Flow Documentation<br>
+    Files: <code>pages/auth/Login.tsx</code> · <code>contexts/AuthContext.tsx</code> · <code>lib/api.ts</code> · <code>components/ProtectedRoute.tsx</code>
+  </footer>
+</div>
+</body>
+</html>

@@ -39,6 +39,7 @@ const statusConfig = {
 
 const sourceConfig = {
   website: { label: 'Website', icon: Globe },
+  online: { label: 'Online Portal', icon: Globe },
   referral: { label: 'Referral', icon: UserCog },
   partner: { label: 'Partner', icon: Globe },
   direct: { label: 'Direct', icon: MessageSquare },
@@ -49,9 +50,9 @@ export default function NewInquiries() {
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
 
-  // Fetch inquiry patients from API
+  // Fetch inquiry patients from API - filter by currentStage = 'inquiry'
   const { data: patientsData, isLoading } = usePatients({
-    status: 'inquiry',
+    stage: 'inquiry',
     search: searchQuery || undefined,
   })
 
@@ -170,7 +171,7 @@ export default function NewInquiries() {
                         <p className="font-semibold">{patient.firstName} {patient.lastName}</p>
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                           <Globe className="h-3 w-3" />
-                          {patient.country}
+                          {patient.country || (typeof patient.address === 'object' ? patient.address?.country : '') || 'Unknown'}
                         </div>
                       </div>
                     </div>
@@ -207,8 +208,11 @@ export default function NewInquiries() {
                     </div>
                   </div>
 
-                  {patient.notes && (
-                    <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{patient.notes}</p>
+                  {(patient.patientNotes || patient.notes) && (
+                    <div className="mb-4 p-3 rounded-lg bg-muted/50">
+                      <p className="text-xs font-medium text-muted-foreground mb-1">Inquiry Details</p>
+                      <p className="text-sm line-clamp-3">{patient.patientNotes || patient.notes}</p>
+                    </div>
                   )}
 
                   <div className="flex items-center justify-between pt-4 border-t border-border/50">

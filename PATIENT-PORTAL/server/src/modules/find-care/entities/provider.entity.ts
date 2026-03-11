@@ -5,6 +5,7 @@ import { TreatmentPlan } from '../../treatments/entities/treatment-plan.entity';
 export enum ProviderType {
   DOCTOR = 'doctor',
   HOSPITAL = 'hospital',
+  AGENCY = 'agency',
 }
 
 export enum ProviderStatus {
@@ -14,15 +15,54 @@ export enum ProviderStatus {
   PENDING_VERIFICATION = 'pending_verification',
 }
 
+export enum AffiliationType {
+  INDEPENDENT = 'independent',
+  HOSPITAL_AFFILIATED = 'hospital_affiliated',
+}
+
+export enum SourceType {
+  SUPER_ADMIN = 'super_admin',
+  HOSPITAL_ADMIN = 'hospital_admin',
+  AGENCY_ADMIN = 'agency_admin',
+}
+
 @Entity('providers')
 @Index(['type', 'status'])
 @Index(['country', 'city'])
+@Index(['affiliationType'])
+@Index(['hospitalId'])
+@Index(['sourceType', 'sourceId'])
 export class Provider extends BaseEntity {
   @Column({
     type: 'enum',
     enum: ProviderType,
   })
   type: ProviderType;
+
+  // Affiliation tracking
+  @Column({
+    type: 'enum',
+    enum: AffiliationType,
+    default: AffiliationType.INDEPENDENT,
+  })
+  affiliationType: AffiliationType;
+
+  @Column({ type: 'varchar', length: 36, nullable: true })
+  hospitalId: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  hospitalName: string;
+
+  // Source tracking (which portal created this provider)
+  @Column({
+    type: 'enum',
+    enum: SourceType,
+    nullable: true,
+  })
+  sourceType: SourceType;
+
+  @Column({ type: 'varchar', length: 36, nullable: true })
+  sourceId: string;
 
   @Column({ length: 255 })
   name: string;

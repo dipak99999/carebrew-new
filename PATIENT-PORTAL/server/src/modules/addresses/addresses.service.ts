@@ -5,7 +5,7 @@ import { CreateAddressDto } from './dto/create-address.dto';
 import { UpdateAddressDto } from './dto/update-address.dto';
 
 // Address interface for response
-interface UserAddress {
+export interface UserAddress {
   id: string;
   street: string;
   apartment?: string;

@@ -137,3 +137,18 @@ export const changePassword = async (data: {
 }): Promise<void> => {
   await apiClient.post('/auth/change-password', data);
 };
+
+// OTP Login
+export const sendOtp = async (email: string): Promise<{ message: string; otp?: string }> => {
+  return apiClient.post('/auth/login/otp/send', { email });
+};
+
+export const verifyOtp = async (email: string, otp: string): Promise<AuthResponse> => {
+  const response = await apiClient.post('/auth/login/otp/verify', { email, otp });
+  const { user, accessToken, refreshToken } = response;
+
+  setTokens(accessToken, refreshToken);
+  setUser(user);
+
+  return response;
+};

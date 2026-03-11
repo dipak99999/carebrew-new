@@ -4,10 +4,14 @@ import {
   BadRequestException,
   ConflictException,
   UnauthorizedException,
+  Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Like, ILike, IsNull, Not } from 'typeorm';
+import { ConfigService } from '@nestjs/config';
+import { randomUUID } from 'crypto';
 import { Doctor, VerificationStatus, DoctorStatus } from './entities/doctor.entity';
+import { DoctorInvitation, DoctorInvitationStatus } from './entities/doctor-invitation.entity';
 import { User } from '../users/entities/user.entity';
 import { Hospital } from '../settings/entities/hospital.entity';
 import { Patient, PatientStatus } from '../patients/entities/patient.entity';
@@ -16,9 +20,14 @@ import { UpdateDoctorDto } from './dto/update-doctor.dto';
 import { VerifyDoctorDto } from './dto/verify-doctor.dto';
 import { DoctorFilterDto } from './dto/doctor-filter.dto';
 import { UpdateAvailabilityDto } from './dto/update-availability.dto';
+import { InviteDoctorDto } from './dto/invite-doctor.dto';
+import { EmailService } from '../../common/services/email.service';
+import { DoctorSyncService } from './doctor-sync.service';
 
 @Injectable()
 export class DoctorsService {
+  private readonly logger = new Logger(DoctorsService.name);
+
   constructor(
     @InjectRepository(Doctor)
     private readonly doctorRepository: Repository<Doctor>,
@@ -28,6 +37,11 @@ export class DoctorsService {
     private readonly hospitalRepository: Repository<Hospital>,
     @InjectRepository(Patient)
     private readonly patientRepository: Repository<Patient>,
+    @InjectRepository(DoctorInvitation)
+    private readonly invitationRepository: Repository<DoctorInvitation>,
+    private readonly configService: ConfigService,
+    private readonly emailService: EmailService,
+    private readonly doctorSyncService: DoctorSyncService,
   ) {}
 
   /**
@@ -99,7 +113,107 @@ export class DoctorsService {
       verificationStatus: VerificationStatus.PENDING,
     });
 
-    return await this.doctorRepository.save(doctor);
+    const savedDoctor = await this.doctorRepository.save(doctor);
+
+    // Sync to Patient Portal (async, non-blocking)
+    this.syncDoctorToPatientPortalAsync(savedDoctor.id);
+
+    return savedDoctor;
+  }
+
+  /**
+   * Invite a doctor to register via email
+   * Creates an invitation record and sends an email with registration link
+   */
+  async inviteDoctor(
+    dto: InviteDoctorDto,
+    invitedById: string,
+    hospitalId: string,
+    hospitalName?: string,
+  ): Promise<{
+    message: string;
+    invitationId: string;
+    email: string;
+    expiresAt: Date;
+  }> {
+    // Check if email already has an active doctor in this hospital
+    const existingDoctor = await this.doctorRepository
+      .createQueryBuilder('doctor')
+      .leftJoinAndSelect('doctor.user', 'user')
+      .where('user.email = :email', { email: dto.email })
+      .andWhere('doctor.hospitalId = :hospitalId', { hospitalId })
+      .getOne();
+
+    if (existingDoctor) {
+      throw new ConflictException('A doctor with this email already exists in your hospital');
+    }
+
+    // Check for existing pending invitation for this email + hospital
+    const existingInvitation = await this.invitationRepository.findOne({
+      where: {
+        email: dto.email,
+        hospitalId,
+        status: DoctorInvitationStatus.PENDING,
+      },
+    });
+
+    if (existingInvitation) {
+      // Revoke the existing invitation
+      existingInvitation.status = DoctorInvitationStatus.REVOKED;
+      await this.invitationRepository.save(existingInvitation);
+    }
+
+    // Get hospital name - use provided name or try to look up from database
+    let resolvedHospitalName = hospitalName;
+    if (!resolvedHospitalName) {
+      const hospital = await this.hospitalRepository.findOne({
+        where: { id: hospitalId },
+      });
+      resolvedHospitalName = hospital?.name || 'Your Hospital';
+    }
+
+    // Create new invitation
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7); // 7 days expiry
+
+    const invitation = this.invitationRepository.create({
+      email: dto.email,
+      firstName: dto.firstName,
+      lastName: dto.lastName,
+      specialization: dto.specialization || null,
+      hospitalId,
+      inviteToken: randomUUID(),
+      status: DoctorInvitationStatus.PENDING,
+      invitedBy: invitedById,
+      expiresAt,
+    });
+
+    await this.invitationRepository.save(invitation);
+
+    // Build registration link to Doctor Portal
+    const doctorPortalUrl = this.configService.get('DOCTOR_PORTAL_URL') || 'http://localhost:8002';
+    const registrationLink = `${doctorPortalUrl}/register?token=${invitation.inviteToken}&hospital=${hospitalId}`;
+
+    // Send invitation email
+    try {
+      await this.emailService.sendDoctorInvitationEmail(
+        dto.email,
+        dto.firstName,
+        resolvedHospitalName,
+        registrationLink,
+      );
+      this.logger.log(`Doctor invitation email sent to ${dto.email}`);
+    } catch (error) {
+      this.logger.error(`Failed to send invitation email to ${dto.email}:`, error);
+      // Non-blocking - continue even if email fails
+    }
+
+    return {
+      message: 'Doctor invitation sent successfully',
+      invitationId: invitation.id,
+      email: dto.email,
+      expiresAt: invitation.expiresAt,
+    };
   }
 
   /**
@@ -252,7 +366,12 @@ export class DoctorsService {
 
     // Update doctor
     Object.assign(doctor, updateDoctorDto);
-    return await this.doctorRepository.save(doctor);
+    const updatedDoctor = await this.doctorRepository.save(doctor);
+
+    // Sync to Patient Portal (async, non-blocking)
+    this.syncDoctorToPatientPortalAsync(updatedDoctor.id);
+
+    return updatedDoctor;
   }
 
   /**
@@ -330,7 +449,12 @@ export class DoctorsService {
       doctor.isAcceptingPatients = false;
     }
 
-    return await this.doctorRepository.save(doctor);
+    const verifiedDoctor = await this.doctorRepository.save(doctor);
+
+    // Sync to Patient Portal (async, non-blocking)
+    this.syncDoctorToPatientPortalAsync(verifiedDoctor.id);
+
+    return verifiedDoctor;
   }
 
   /**
@@ -356,7 +480,12 @@ export class DoctorsService {
 
     // Update availability fields
     Object.assign(doctor, updateAvailabilityDto);
-    return await this.doctorRepository.save(doctor);
+    const updatedDoctor = await this.doctorRepository.save(doctor);
+
+    // Sync to Patient Portal (async, non-blocking)
+    this.syncDoctorToPatientPortalAsync(updatedDoctor.id);
+
+    return updatedDoctor;
   }
 
   /**
@@ -558,5 +687,25 @@ export class DoctorsService {
     }
 
     return await this.doctorRepository.save(doctor);
+  }
+
+  /**
+   * Helper method to sync doctor to Patient Portal asynchronously
+   * Fetches the complete doctor with relations and syncs to Patient Portal
+   */
+  private async syncDoctorToPatientPortalAsync(doctorId: string): Promise<void> {
+    try {
+      const doctor = await this.doctorRepository.findOne({
+        where: { id: doctorId },
+        relations: ['user', 'hospital'],
+      });
+
+      if (doctor && doctor.hospital) {
+        await this.doctorSyncService.syncDoctorToPatientPortal(doctor, doctor.hospital);
+      }
+    } catch (error) {
+      this.logger.error(`Failed to sync doctor ${doctorId} to Patient Portal:`, error);
+      // Non-blocking - don't throw
+    }
   }
 }

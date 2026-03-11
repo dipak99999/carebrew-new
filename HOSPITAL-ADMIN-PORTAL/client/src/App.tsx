@@ -83,19 +83,29 @@ function App() {
       >
         {/* Dashboard */}
         <Route index element={<Dashboard />} />
+        <Route path="dashboard" element={<Dashboard />} />
 
         {/* Patients */}
         <Route path="patients" element={<AllPatients />} />
+        <Route path="patients/all_patients" element={<AllPatients />} />
         <Route path="patients/inquiries" element={<NewInquiries />} />
+        <Route path="patients/new_inquiries" element={<NewInquiries />} />
         <Route path="patients/admissions" element={<ActiveAdmissions />} />
+        <Route path="patients/active_admission" element={<ActiveAdmissions />} />
         <Route path="patients/:id" element={<PatientDetails />} />
         <Route path="patients/:id/journey" element={<PatientJourney />} />
 
         {/* Doctors */}
         <Route path="doctors" element={<DoctorDirectory />} />
         <Route path="doctors/add" element={<AddDoctor />} />
-        <Route path="doctors/:id" element={<DoctorDetails />} />
+        <Route path="doctors/add_doctors" element={<AddDoctor />} />
+        <Route path="doctors/directory" element={<DoctorDirectory />} />
         <Route path="doctors/credentials" element={<CredentialVerification />} />
+        <Route path="doctors/:id" element={<DoctorDetails />} />
+        {/* Doctors - alternate paths from Super Admin */}
+        <Route path="doctor/directory" element={<DoctorDirectory />} />
+        <Route path="doctor/add_doctors" element={<AddDoctor />} />
+        <Route path="doctor/credentials" element={<CredentialVerification />} />
 
         {/* Treatments */}
         <Route path="treatments" element={<TreatmentProposals />} />

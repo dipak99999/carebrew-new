@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hospital Offers Marketplace — HealthHub</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --primary: #6366f1;
+      --primary-light: #818cf8;
+      --secondary: #10b981;
+      --accent: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 16px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #6366f1 0%, #10b981 100%);
+      min-height: 100vh;
+      padding: 24px;
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container { max-width: 1400px; margin: 0 auto; }
+
+    a.back { display: inline-block; color: #fff; font-weight: 600; text-decoration: none; margin-bottom: 20px; font-size: 1em; opacity: .9; }
+    a.back:hover { opacity: 1; }
+
+    /* ── HERO ── */
+    .hero {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 56px;
+      margin-bottom: 28px;
+      box-shadow: 0 24px 64px rgba(0,0,0,.15);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -60px; right: -60px;
+      width: 300px; height: 300px;
+      background: radial-gradient(circle, rgba(99,102,241,.1) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #6366f1, #10b981);
+      color: #fff;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: .8em;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      font-size: 3em;
+      font-weight: 800;
+      background: linear-gradient(135deg, #6366f1, #10b981);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+
+    .hero p.subtitle {
+      font-size: 1.2em;
+      color: var(--muted);
+      max-width: 640px;
+      margin-bottom: 32px;
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 40px;
+      flex-wrap: wrap;
+    }
+
+    .hero-stat {
+      text-align: center;
+    }
+
+    .hero-stat .num {
+      font-size: 2.2em;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .hero-stat .label {
+      font-size: .8em;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      font-weight: 600;
+    }
+
+    /* ── SECTION HEADERS ── */
+    .section-title {
+      font-size: 1.5em;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      font-size: .95em;
+      margin-bottom: 20px;
+    }
+
+    /* ── CARDS GRID ── */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-bottom: 28px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 28px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+
+    @media(max-width: 900px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .hero h1 { font-size: 2em; }
+      .hero { padding: 32px; }
+    }
+
+    .card {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.07);
+      border: 1px solid var(--border);
+    }
+
+    .card-colored {
+      border-radius: var(--radius);
+      padding: 28px;
+      color: #fff;
+      box-shadow: 0 8px 32px rgba(0,0,0,.15);
+    }
+
+    /* ── CONCEPT CARD ── */
+    .concept-icon {
+      font-size: 2.5em;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .concept-title {
+      font-size: 1.1em;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .concept-desc {
+      font-size: .9em;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    /* ── FLOW ── */
+    .flow-section {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 36px;
+      margin-bottom: 28px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.07);
+      border: 1px solid var(--border);
+    }
+
+    .flow-steps {
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+      flex-wrap: wrap;
+      margin-top: 24px;
+      position: relative;
+    }
+
+    .flow-step {
+      flex: 1;
+      min-width: 160px;
+      text-align: center;
+      position: relative;
+      padding: 0 12px;
+    }
+
+    .flow-step::after {
+      content: '→';
+      position: absolute;
+      right: -10px;
+      top: 28px;
+      font-size: 1.4em;
+      color: var(--primary-light);
+      font-weight: 700;
+    }
+
+    .flow-step:last-child::after { display: none; }
+
+    .step-circle {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: #fff;
+      font-size: 1.4em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+      box-shadow: 0 4px 16px rgba(99,102,241,.3);
+      font-weight: 800;
+    }
+
+    .step-label {
+      font-size: .85em;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .step-desc {
+      font-size: .75em;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* ── PORTAL CARDS ── */
+    .portal-card {
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.12);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .portal-card::before {
+      content: '';
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.1);
+    }
+
+    .portal-card .portal-name {
+      font-size: 1.1em;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .portal-card .portal-role {
+      font-size: .8em;
+      color: rgba(255,255,255,.75);
+      margin-bottom: 16px;
+    }
+
+    .portal-card ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .portal-card ul li {
+      font-size: .85em;
+      color: rgba(255,255,255,.9);
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255,255,255,.1);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .portal-card ul li:last-child { border-bottom: none; }
+
+    .portal-card ul li::before {
+      content: '✓';
+      color: rgba(255,255,255,.6);
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* ── UX MOCKUP ── */
+    .mockup-section {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 36px;
+      margin-bottom: 28px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.07);
+      border: 1px solid var(--border);
+    }
+
+    .page-mockup {
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 20px;
+      border: 2px dashed var(--border);
+      margin-bottom: 16px;
+    }
+
+    .page-mockup .page-title {
+      font-size: .7em;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: .08em;
+      margin-bottom: 10px;
+    }
+
+    .mock-search {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: .85em;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mock-filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .mock-filter {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: .75em;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+    }
+
+    .mock-filter.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .mock-offer-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .mock-offer-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4em;
+      flex-shrink: 0;
+    }
+
+    .mock-offer-info { flex: 1; }
+
+    .mock-offer-title {
+      font-size: .85em;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .mock-offer-hospital {
+      font-size: .75em;
+      color: var(--muted);
+    }
+
+    .mock-offer-right { text-align: right; }
+
+    .mock-discount {
+      font-size: 1.1em;
+      font-weight: 800;
+      color: var(--secondary);
+    }
+
+    .mock-expiry {
+      font-size: .7em;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .mock-claim-bar {
+      margin-top: 6px;
+      background: var(--border);
+      border-radius: 999px;
+      height: 4px;
+      overflow: hidden;
+    }
+
+    .mock-claim-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--secondary), var(--primary));
+    }
+
+    /* ── BUSINESS RULES TABLE ── */
+    .rules-section {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 36px;
+      margin-bottom: 28px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.07);
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .9em;
+    }
+
+    th {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      text-align: left;
+      font-weight: 600;
+      font-size: .85em;
+    }
+
+    th:first-child { border-radius: 8px 0 0 0; }
+    th:last-child { border-radius: 0 8px 0 0; }
+
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-size: .88em;
+      vertical-align: top;
+    }
+
+    tr:nth-child(even) td { background: #f8fafc; }
+    tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: .75em;
+      font-weight: 600;
+    }
+
+    .badge-green { background: #dcfce7; color: #166534; }
+    .badge-blue  { background: #dbeafe; color: #1e40af; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-red   { background: #fee2e2; color: #991b1b; }
+    .badge-gray  { background: #f1f5f9; color: #475569; }
+
+    /* ── CATEGORIES ── */
+    .categories-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .cat-chip {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .cat-chip:hover, .cat-chip.active {
+      border-color: var(--primary);
+      background: rgba(99,102,241,.05);
+    }
+
+    .cat-chip .cat-icon { font-size: 1.8em; margin-bottom: 6px; }
+    .cat-chip .cat-name { font-size: .78em; font-weight: 600; color: var(--text); }
+
+    /* ── DIFF TABLE ── */
+    .diff-section {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 36px;
+      margin-bottom: 28px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.07);
+      border: 1px solid var(--border);
+    }
+
+    .diff-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    @media(max-width: 700px) { .diff-grid { grid-template-columns: 1fr; } }
+
+    .diff-col {
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .diff-col.basic { background: #f1f5f9; border: 2px solid var(--border); }
+    .diff-col.enhanced { background: linear-gradient(135deg, rgba(99,102,241,.08), rgba(16,185,129,.08)); border: 2px solid var(--primary); }
+
+    .diff-col-title {
+      font-weight: 700;
+      font-size: 1em;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .diff-item {
+      font-size: .85em;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      color: var(--text);
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .diff-item:last-child { border-bottom: none; }
+
+    /* ── API SECTION ── */
+    .api-section {
+      background: #1e293b;
+      border-radius: var(--radius);
+      padding: 36px;
+      margin-bottom: 28px;
+      color: #e2e8f0;
+    }
+
+    .api-section .section-title { color: #f1f5f9; }
+    .api-section .section-sub { color: #94a3b8; }
+
+    .endpoint-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .endpoint {
+      background: #0f172a;
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Fira Code', 'Courier New', monospace;
+      font-size: .82em;
+    }
+
+    .method {
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: .8em;
+      min-width: 54px;
+      text-align: center;
+    }
+
+    .method.get    { background: #166534; color: #86efac; }
+    .method.post   { background: #1e40af; color: #93c5fd; }
+    .method.patch  { background: #92400e; color: #fcd34d; }
+    .method.delete { background: #991b1b; color: #fca5a5; }
+
+    .endpoint-path { color: #a5b4fc; }
+    .endpoint-desc { color: #64748b; margin-left: auto; font-size: .85em; font-family: sans-serif; }
+
+    /* ── PHASE TIMELINE ── */
+    .timeline-section {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 36px;
+      margin-bottom: 28px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.07);
+      border: 1px solid var(--border);
+    }
+
+    .phase-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin-top: 24px;
+      position: relative;
+    }
+
+    .phase-list::before {
+      content: '';
+      position: absolute;
+      left: 27px;
+      top: 0; bottom: 0;
+      width: 2px;
+      background: var(--border);
+    }
+
+    .phase-item {
+      display: flex;
+      gap: 20px;
+      padding-bottom: 28px;
+      position: relative;
+    }
+
+    .phase-item:last-child { padding-bottom: 0; }
+
+    .phase-dot {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2em;
+      font-weight: 800;
+      color: #fff;
+      position: relative;
+      z-index: 1;
+      box-shadow: 0 4px 12px rgba(0,0,0,.15);
+    }
+
+    .phase-body { padding-top: 8px; }
+
+    .phase-title {
+      font-size: 1.05em;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .phase-subtitle {
+      font-size: .8em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .phase-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .phase-chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: .78em;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      background: rgba(255,255,255,.15);
+      border-radius: var(--radius);
+      padding: 24px 36px;
+      text-align: center;
+      color: rgba(255,255,255,.85);
+      font-size: .88em;
+      backdrop-filter: blur(10px);
+    }
+
+    footer strong { color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a href="index.html" class="back">← Back to Docs</a>
+
+    <!-- ── HERO ── -->
+    <section class="hero">
+      <div class="hero-badge">🏥 New Feature Proposal</div>
+      <h1>Hospital Offers Marketplace</h1>
+      <p class="subtitle">
+        A Swiggy / Zomato-style deals platform where hospitals post discounts and patients discover, claim, and redeem healthcare offers — all within the HealthHub Patient Portal.
+      </p>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="num">6</div><div class="label">Portals Involved</div></div>
+        <div class="hero-stat"><div class="num">4</div><div class="label">New Pages</div></div>
+        <div class="hero-stat"><div class="num">9+</div><div class="label">Categories</div></div>
+        <div class="hero-stat"><div class="num">3</div><div class="label">Build Phases</div></div>
+      </div>
+    </section>
+
+    <!-- ── CORE CONCEPT ── -->
+    <div style="background:#fff;border-radius:var(--radius);padding:36px;margin-bottom:28px;box-shadow:0 4px 24px rgba(0,0,0,.07);border:1px solid var(--border);">
+      <div class="section-title">Core Concept</div>
+      <p class="section-sub">Three roles, one marketplace loop</p>
+      <div class="grid-3">
+        <div class="card" style="border-top:4px solid #6366f1;">
+          <span class="concept-icon">🏥</span>
+          <div class="concept-title">Hospitals Post Offers</div>
+          <div class="concept-desc">Hospital Admins create limited-time deals with discount %, original price, validity, claim limit, and category — directly from the Hospital Admin Portal.</div>
+        </div>
+        <div class="card" style="border-top:4px solid #10b981;">
+          <span class="concept-icon">🔍</span>
+          <div class="concept-title">Patients Discover &amp; Claim</div>
+          <div class="concept-desc">Patients browse the marketplace, filter by category / city / discount, and claim an offer to receive a unique coupon code tied to their account.</div>
+        </div>
+        <div class="card" style="border-top:4px solid #f59e0b;">
+          <span class="concept-icon">✅</span>
+          <div class="concept-title">Hospital Verifies &amp; Marks Used</div>
+          <div class="concept-desc">Patient shows the coupon code at reception. Hospital staff scans or types it in their portal to mark it "used" and apply the discount at billing.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PATIENT FLOW ── -->
+    <div class="flow-section">
+      <div class="section-title">Patient Journey Flow</div>
+      <p class="section-sub">End-to-end experience from discovery to redemption</p>
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="step-circle">1</div>
+          <div class="step-label">Discover</div>
+          <div class="step-desc">Browse offers on /offers page or see featured widget on Dashboard</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-circle">2</div>
+          <div class="step-label">Filter</div>
+          <div class="step-desc">Filter by category, city, discount %, hospital</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-circle">3</div>
+          <div class="step-label">View Detail</div>
+          <div class="step-desc">See full offer details, T&Cs, hospital profile</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-circle">4</div>
+          <div class="step-label">Claim</div>
+          <div class="step-desc">Click "Claim Offer" — system generates unique coupon</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-circle">5</div>
+          <div class="step-label">Save</div>
+          <div class="step-desc">Coupon appears in "My Offers" with status Active</div>
+        </div>
+        <div class="flow-step">
+          <div class="step-circle">6</div>
+          <div class="step-label">Redeem</div>
+          <div class="step-desc">Show coupon at hospital — staff marks it Used</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── UX MOCKUP ── -->
+    <div class="mockup-section">
+      <div class="section-title">UI Mockup Concept</div>
+      <p class="section-sub">How the Offers page would look inside the Patient Portal</p>
+
+      <div class="page-mockup">
+        <div class="page-title">📱 /offers — Browse Page</div>
+
+        <div class="mock-search">
+          🔍 <span style="color:#94a3b8;">Search by hospital, procedure, specialty...</span>
+        </div>
+
+        <div class="mock-filters">
+          <span class="mock-filter active">All</span>
+          <span class="mock-filter">🦷 Dental</span>
+          <span class="mock-filter">❤️ Cardiology</span>
+          <span class="mock-filter">🧪 Lab Tests</span>
+          <span class="mock-filter">👁 Eye Care</span>
+          <span class="mock-filter">🦴 Orthopedics</span>
+        </div>
+
+        <div class="mock-offer-card">
+          <div class="mock-offer-logo" style="background:#dbeafe;">🦷</div>
+          <div class="mock-offer-info">
+            <div class="mock-offer-title">Free Dental Cleaning</div>
+            <div class="mock-offer-hospital">City Medical Center · Dubai</div>
+            <div class="mock-claim-bar"><div class="mock-claim-fill" style="width:68%;"></div></div>
+            <div style="font-size:.7em;color:#94a3b8;margin-top:3px;">68 / 100 claimed</div>
+          </div>
+          <div class="mock-offer-right">
+            <div class="mock-discount">FREE</div>
+            <div class="mock-expiry">⏱ 3 days left</div>
+          </div>
+        </div>
+
+        <div class="mock-offer-card">
+          <div class="mock-offer-logo" style="background:#dcfce7;">🧪</div>
+          <div class="mock-offer-info">
+            <div class="mock-offer-title">Full Blood Work Panel</div>
+            <div class="mock-offer-hospital">HealthFirst Diagnostics · Abu Dhabi</div>
+            <div class="mock-claim-bar"><div class="mock-claim-fill" style="width:35%;"></div></div>
+            <div style="font-size:.7em;color:#94a3b8;margin-top:3px;">35 / 200 claimed</div>
+          </div>
+          <div class="mock-offer-right">
+            <div class="mock-discount">40% OFF</div>
+            <div class="mock-expiry">⏱ 12 days left</div>
+          </div>
+        </div>
+
+        <div class="mock-offer-card">
+          <div class="mock-offer-logo" style="background:#fef3c7;">❤️</div>
+          <div class="mock-offer-info">
+            <div class="mock-offer-title">Cardiac Screening Package</div>
+            <div class="mock-offer-hospital">HeartCare Hospital · Sharjah</div>
+            <div class="mock-claim-bar"><div class="mock-claim-fill" style="width:90%;"></div></div>
+            <div style="font-size:.7em;color:#ef4444;margin-top:3px;">90 / 100 claimed · Almost full!</div>
+          </div>
+          <div class="mock-offer-right">
+            <div class="mock-discount">25% OFF</div>
+            <div class="mock-expiry">⏱ 7 days left</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PAGES BREAKDOWN ── -->
+    <div style="background:#fff;border-radius:var(--radius);padding:36px;margin-bottom:28px;box-shadow:0 4px 24px rgba(0,0,0,.07);border:1px solid var(--border);">
+      <div class="section-title">New Pages — Patient Portal</div>
+      <p class="section-sub">4 new pages + 1 dashboard widget</p>
+      <div class="grid-2">
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <span style="font-size:1.5em;">🏪</span>
+            <div>
+              <div style="font-weight:700;font-size:1em;">/offers</div>
+              <div style="font-size:.78em;color:#64748b;">Browse Marketplace</div>
+            </div>
+          </div>
+          <ul style="list-style:none;padding:0;">
+            <li style="font-size:.85em;padding:5px 0;border-bottom:1px solid #f1f5f9;color:#334155;">🔍 Search bar (name, specialty, hospital)</li>
+            <li style="font-size:.85em;padding:5px 0;border-bottom:1px solid #f1f5f9;color:#334155;">🏷 Category filter chips</li>
+            <li style="font-size:.85em;padding:5px 0;border-bottom:1px solid #f1f5f9;color:#334155;">📊 Sort: discount%, expiry, newest</li>
+            <li style="font-size:.85em;padding:5px 0;border-bottom:1px solid #f1f5f9;color:#334155;">📍 City filter</li>
+            <li style="font-size:.85em;padding:5px 0;color:#334155;">🃏 Offer cards with claim progress bar</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <span style="font-size:1.5em;">📋</span>
+            <div>
+              <div style="font-weight:700;font-size:1em;">/offers/:id</div>
+              <div style="font-size:.78em;color:#64748b;">Offer Detail Page</div>
+            </div>
+          </div>
+          <ul style="list-style:none;padding:0;">
+            <li style="font-size:.85em;padding:5px 0;border-bottom:1px solid #f1f5f9;color:#334155;">🏥 Hospital profile + rating</li>
+            <li style="font-size:.85em;padding:5px 0;border-bottom:1px solid #f1f5f9;color:#334155;">💊 Full offer description + T&Cs</li>
+            <li style="font-size:.85em;padding:5px 0;border-bottom:1px solid #f1f5f9;color:#334155;">💰 Original vs discounted price</li>
+            <li style="font-size:.85em;padding:5px 0;border-bottom:1px solid #f1f5f9;color:#334155;">⏱ Expiry countdown + claims left</li>
+            <li style="font-size:.85em;padding:5px 0;color:#334155;">🎟 "Claim Offer" CTA button</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <span style="font-size:1.5em;">🎫</span>
+            <div>
+              <div style="font-weight:700;font-size:1em;">/offers/my-offers</div>
+              <div style="font-size:.78em;color:#64748b;">My Claimed Offers</div>
+            </div>
+          </div>
+          <ul style="list-style:none;padding:0;">
+            <li style="font-size:.85em;padding:5px 0;border-bottom:1px solid #f1f5f9;color:#334155;">✅ Active offers with coupon code</li>
+            <li style="font-size:.85em;padding:5px 0;border-bottom:1px solid #f1f5f9;color:#334155;">📅 Expiry date reminders</li>
+            <li style="font-size:.85em;padding:5px 0;border-bottom:1px solid #f1f5f9;color:#334155;">🔖 Used / Expired tabs</li>
+            <li style="font-size:.85em;padding:5px 0;color:#334155;">📲 Share coupon (QR code concept)</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <span style="font-size:1.5em;">🌟</span>
+            <div>
+              <div style="font-weight:700;font-size:1em;">Dashboard Widget</div>
+              <div style="font-size:.78em;color:#64748b;">FeaturedOffers Component</div>
+            </div>
+          </div>
+          <ul style="list-style:none;padding:0;">
+            <li style="font-size:.85em;padding:5px 0;border-bottom:1px solid #f1f5f9;color:#334155;">🔥 "Hot Deals" — 3 featured offers</li>
+            <li style="font-size:.85em;padding:5px 0;border-bottom:1px solid #f1f5f9;color:#334155;">⏱ "Expiring soon" urgency tag</li>
+            <li style="font-size:.85em;padding:5px 0;border-bottom:1px solid #f1f5f9;color:#334155;">🔗 "View All Offers" link</li>
+            <li style="font-size:.85em;padding:5px 0;color:#334155;">📍 Based on patient's city</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CATEGORIES ── -->
+    <div style="background:#fff;border-radius:var(--radius);padding:36px;margin-bottom:28px;box-shadow:0 4px 24px rgba(0,0,0,.07);border:1px solid var(--border);">
+      <div class="section-title">Offer Categories</div>
+      <p class="section-sub">Like cuisine filters on Zomato — filterable tags on every offer</p>
+      <div class="categories-grid">
+        <div class="cat-chip active">
+          <div class="cat-icon">🦷</div>
+          <div class="cat-name">Dental</div>
+        </div>
+        <div class="cat-chip">
+          <div class="cat-icon">👁</div>
+          <div class="cat-name">Eye Care</div>
+        </div>
+        <div class="cat-chip">
+          <div class="cat-icon">❤️</div>
+          <div class="cat-name">Cardiology</div>
+        </div>
+        <div class="cat-chip">
+          <div class="cat-icon">🧪</div>
+          <div class="cat-name">Lab Tests</div>
+        </div>
+        <div class="cat-chip">
+          <div class="cat-icon">🩻</div>
+          <div class="cat-name">Radiology</div>
+        </div>
+        <div class="cat-chip">
+          <div class="cat-icon">🦴</div>
+          <div class="cat-name">Orthopedics</div>
+        </div>
+        <div class="cat-chip">
+          <div class="cat-icon">🏥</div>
+          <div class="cat-name">General Checkup</div>
+        </div>
+        <div class="cat-chip">
+          <div class="cat-icon">🤱</div>
+          <div class="cat-name">Maternity</div>
+        </div>
+        <div class="cat-chip">
+          <div class="cat-icon">✨</div>
+          <div class="cat-name">Dermatology</div>
+        </div>
+        <div class="cat-chip">
+          <div class="cat-icon">🧠</div>
+          <div class="cat-name">Neurology</div>
+        </div>
+        <div class="cat-chip">
+          <div class="cat-icon">💊</div>
+          <div class="cat-name">Pharmacy</div>
+        </div>
+        <div class="cat-chip">
+          <div class="cat-icon">🏃</div>
+          <div class="cat-name">Physiotherapy</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PORTALS INVOLVED ── -->
+    <div style="background:#fff;border-radius:var(--radius);padding:36px;margin-bottom:28px;box-shadow:0 4px 24px rgba(0,0,0,.07);border:1px solid var(--border);">
+      <div class="section-title">Portals Involved</div>
+      <p class="section-sub">What each portal does in the offers ecosystem</p>
+      <div class="grid-3">
+        <div class="portal-card" style="background:linear-gradient(135deg,#6366f1,#818cf8);">
+          <div class="portal-name">🧑‍💼 Patient Portal</div>
+          <div class="portal-role">Consumer — Browse &amp; Claim</div>
+          <ul>
+            <li>Browse marketplace (/offers)</li>
+            <li>Filter by category, city, discount</li>
+            <li>View offer detail page</li>
+            <li>Claim offer → get coupon code</li>
+            <li>My Offers wallet (/offers/my-offers)</li>
+            <li>Dashboard "Hot Deals" widget</li>
+          </ul>
+        </div>
+
+        <div class="portal-card" style="background:linear-gradient(135deg,#0ea5e9,#38bdf8);">
+          <div class="portal-name">🏥 Hospital Admin Portal</div>
+          <div class="portal-role">Publisher — Create &amp; Manage</div>
+          <ul>
+            <li>Create new offer (form)</li>
+            <li>Set discount, price, dates, limit</li>
+            <li>Pause / extend / deactivate offer</li>
+            <li>Verify coupon codes at reception</li>
+            <li>Mark claimed offers as "Used"</li>
+            <li>View analytics (views, claims, conversion)</li>
+          </ul>
+        </div>
+
+        <div class="portal-card" style="background:linear-gradient(135deg,#8b5cf6,#a78bfa);">
+          <div class="portal-name">🔑 Super Admin Portal</div>
+          <div class="portal-role">Moderator — Approve &amp; Monitor</div>
+          <ul>
+            <li>Review submitted offers</li>
+            <li>Approve / reject before going live</li>
+            <li>Feature specific offers on homepage</li>
+            <li>Platform-wide analytics dashboard</li>
+            <li>Manage offer categories</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── BUSINESS RULES ── -->
+    <div class="rules-section">
+      <div class="section-title">Business Rules</div>
+      <p class="section-sub">Core logic governing the marketplace</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th>Detail</th>
+            <th>Enforced By</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>One claim per patient</strong></td>
+            <td>A patient can claim each offer exactly once</td>
+            <td><span class="badge badge-blue">Backend</span></td>
+          </tr>
+          <tr>
+            <td><strong>Claim limit</strong></td>
+            <td>Hospital sets max number of patients who can claim (e.g. 100)</td>
+            <td><span class="badge badge-blue">Backend</span></td>
+          </tr>
+          <tr>
+            <td><strong>Hard expiry</strong></td>
+            <td>Offer expires on set date — unclaimed offers auto-close</td>
+            <td><span class="badge badge-blue">Backend</span></td>
+          </tr>
+          <tr>
+            <td><strong>Unique coupon code</strong></td>
+            <td>System generates a UUID-based coupon per patient per offer</td>
+            <td><span class="badge badge-blue">Backend</span></td>
+          </tr>
+          <tr>
+            <td><strong>Verification</strong></td>
+            <td>Patient shows code at hospital; only hospital who created offer can mark it used</td>
+            <td><span class="badge badge-blue">Backend</span></td>
+          </tr>
+          <tr>
+            <td><strong>Verified hospitals only</strong></td>
+            <td>Only hospitals with <code>verified: true</code> can post offers</td>
+            <td><span class="badge badge-green">DB Guard</span></td>
+          </tr>
+          <tr>
+            <td><strong>Moderation</strong></td>
+            <td>Offers need Super Admin approval before going live (optional)</td>
+            <td><span class="badge badge-amber">Config Flag</span></td>
+          </tr>
+          <tr>
+            <td><strong>Location relevance</strong></td>
+            <td>Dashboard widget shows offers from patient's registered city first</td>
+            <td><span class="badge badge-gray">Frontend</span></td>
+          </tr>
+          <tr>
+            <td><strong>Urgency signals</strong></td>
+            <td>"Almost full" warning when &gt;80% claimed; "Expiring soon" when &lt;3 days</td>
+            <td><span class="badge badge-gray">Frontend</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── WHAT MAKES IT DIFFERENT ── -->
+    <div class="diff-section">
+      <div class="section-title">What Makes It Different from a Simple Discount List</div>
+      <p class="section-sub">The Swiggy/Zomato factors that drive engagement</p>
+      <div class="diff-grid">
+        <div class="diff-col basic">
+          <div class="diff-col-title">❌ Basic Discount List</div>
+          <div class="diff-item">Static list of discounts</div>
+          <div class="diff-item">No urgency or scarcity</div>
+          <div class="diff-item">No personalization</div>
+          <div class="diff-item">No claim tracking</div>
+          <div class="diff-item">Patient manually calls hospital</div>
+          <div class="diff-item">Hospital has no analytics</div>
+        </div>
+        <div class="diff-col enhanced">
+          <div class="diff-col-title" style="color:var(--primary);">✅ HealthHub Offers Marketplace</div>
+          <div class="diff-item">Real-time claim counter ("47/100 claimed")</div>
+          <div class="diff-item">"Expiring soon" + "Almost full!" urgency</div>
+          <div class="diff-item">Location-aware (patient's city first)</div>
+          <div class="diff-item">Unique coupon code per patient</div>
+          <div class="diff-item">Digital redemption — show code at reception</div>
+          <div class="diff-item">Hospital gets views / claims / conversion analytics</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── API ENDPOINTS ── -->
+    <div class="api-section">
+      <div class="section-title">Planned API Endpoints</div>
+      <p class="section-sub">NestJS backend — /api/v1 prefix</p>
+      <div class="endpoint-list">
+        <div class="endpoint"><span class="method get">GET</span><span class="endpoint-path">/offers</span><span class="endpoint-desc">List all active offers (filters: category, city, sort)</span></div>
+        <div class="endpoint"><span class="method get">GET</span><span class="endpoint-path">/offers/featured</span><span class="endpoint-desc">Top 3 featured offers for dashboard widget</span></div>
+        <div class="endpoint"><span class="method get">GET</span><span class="endpoint-path">/offers/:id</span><span class="endpoint-desc">Single offer detail</span></div>
+        <div class="endpoint"><span class="method post">POST</span><span class="endpoint-path">/offers/:id/claim</span><span class="endpoint-desc">Patient claims offer → returns coupon code</span></div>
+        <div class="endpoint"><span class="method get">GET</span><span class="endpoint-path">/offers/my-claims</span><span class="endpoint-desc">Current patient's claimed offers with statuses</span></div>
+        <div class="endpoint"><span class="method post">POST</span><span class="endpoint-path">/offers/:id/verify-coupon</span><span class="endpoint-desc">Hospital verifies coupon code</span></div>
+        <div class="endpoint"><span class="method patch">PATCH</span><span class="endpoint-path">/offers/:id/use-coupon</span><span class="endpoint-desc">Hospital marks coupon as "used"</span></div>
+        <div class="endpoint"><span class="method post">POST</span><span class="endpoint-path">/offers (admin)</span><span class="endpoint-desc">Hospital admin creates new offer</span></div>
+        <div class="endpoint"><span class="method patch">PATCH</span><span class="endpoint-path">/offers/:id (admin)</span><span class="endpoint-desc">Update / pause / extend offer</span></div>
+        <div class="endpoint"><span class="method get">GET</span><span class="endpoint-path">/offers/:id/analytics (admin)</span><span class="endpoint-desc">Views, claims, conversion rate</span></div>
+        <div class="endpoint"><span class="method patch">PATCH</span><span class="endpoint-path">/offers/:id/approve (superadmin)</span><span class="endpoint-desc">Super Admin approves offer → goes live</span></div>
+      </div>
+    </div>
+
+    <!-- ── DATA MODEL ── -->
+    <div style="background:#fff;border-radius:var(--radius);padding:36px;margin-bottom:28px;box-shadow:0 4px 24px rgba(0,0,0,.07);border:1px solid var(--border);">
+      <div class="section-title">Data Model — Key Fields</div>
+      <p class="section-sub">Two main entities: Offer + OfferClaim</p>
+      <div class="grid-2">
+        <div>
+          <div style="font-weight:700;margin-bottom:10px;color:#6366f1;">📄 Offer Entity</div>
+          <table>
+            <thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>id</td><td>UUID</td><td>Primary key</td></tr>
+              <tr><td>hospitalId</td><td>UUID</td><td>FK → Hospital</td></tr>
+              <tr><td>title</td><td>string</td><td>Short offer title</td></tr>
+              <tr><td>description</td><td>text</td><td>Full details</td></tr>
+              <tr><td>category</td><td>enum</td><td>dental, cardiology…</td></tr>
+              <tr><td>discountPercent</td><td>number</td><td>0–100</td></tr>
+              <tr><td>originalPrice</td><td>number</td><td>In hospital currency</td></tr>
+              <tr><td>maxClaims</td><td>number</td><td>Claim limit</td></tr>
+              <tr><td>claimsCount</td><td>number</td><td>Auto-incremented</td></tr>
+              <tr><td>startsAt</td><td>datetime</td><td>Go-live date</td></tr>
+              <tr><td>expiresAt</td><td>datetime</td><td>Hard expiry</td></tr>
+              <tr><td>status</td><td>enum</td><td>draft/active/paused/expired</td></tr>
+              <tr><td>featured</td><td>boolean</td><td>Super admin pin</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <div style="font-weight:700;margin-bottom:10px;color:#10b981;">🎟 OfferClaim Entity</div>
+          <table>
+            <thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>id</td><td>UUID</td><td>Primary key</td></tr>
+              <tr><td>offerId</td><td>UUID</td><td>FK → Offer</td></tr>
+              <tr><td>patientId</td><td>UUID</td><td>FK → Patient</td></tr>
+              <tr><td>couponCode</td><td>string</td><td>Unique generated code</td></tr>
+              <tr><td>claimedAt</td><td>datetime</td><td>When patient claimed</td></tr>
+              <tr><td>usedAt</td><td>datetime?</td><td>When hospital marked used</td></tr>
+              <tr><td>status</td><td>enum</td><td>active / used / expired</td></tr>
+              <tr><td>verifiedBy</td><td>UUID?</td><td>Staff member who verified</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── BUILD PHASES ── -->
+    <div class="timeline-section">
+      <div class="section-title">Build Phases</div>
+      <p class="section-sub">Recommended incremental delivery plan</p>
+      <div class="phase-list">
+        <div class="phase-item">
+          <div class="phase-dot" style="background:linear-gradient(135deg,#6366f1,#818cf8);">1</div>
+          <div class="phase-body">
+            <div class="phase-title">Phase 1 — Patient Browse &amp; Claim</div>
+            <div class="phase-subtitle">Core patient-facing experience (MVP)</div>
+            <div class="phase-items">
+              <span class="phase-chip">offers.service.ts</span>
+              <span class="phase-chip">Offers.tsx page</span>
+              <span class="phase-chip">OfferDetail.tsx page</span>
+              <span class="phase-chip">MyOffers.tsx page</span>
+              <span class="phase-chip">FeaturedOffers dashboard widget</span>
+              <span class="phase-chip">App.tsx routes</span>
+              <span class="phase-chip">Backend: GET /offers, POST /claim</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="phase-item">
+          <div class="phase-dot" style="background:linear-gradient(135deg,#0ea5e9,#38bdf8);">2</div>
+          <div class="phase-body">
+            <div class="phase-title">Phase 2 — Hospital Admin Management</div>
+            <div class="phase-subtitle">Hospitals create and manage their offers</div>
+            <div class="phase-items">
+              <span class="phase-chip">Create Offer form</span>
+              <span class="phase-chip">Manage Offers list</span>
+              <span class="phase-chip">Coupon verification tool</span>
+              <span class="phase-chip">Mark as Used flow</span>
+              <span class="phase-chip">Offer analytics dashboard</span>
+              <span class="phase-chip">Backend: POST/PATCH /offers (admin)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="phase-item">
+          <div class="phase-dot" style="background:linear-gradient(135deg,#8b5cf6,#a78bfa);">3</div>
+          <div class="phase-body">
+            <div class="phase-title">Phase 3 — Super Admin + Enhancements</div>
+            <div class="phase-subtitle">Moderation, analytics, and smart features</div>
+            <div class="phase-items">
+              <span class="phase-chip">Super Admin offer approval</span>
+              <span class="phase-chip">Feature/pin offers</span>
+              <span class="phase-chip">Platform-wide analytics</span>
+              <span class="phase-chip">Push notifications (expiring soon)</span>
+              <span class="phase-chip">QR code for coupon</span>
+              <span class="phase-chip">Offer recommendation engine</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── HOW IT FITS ── -->
+    <div style="background:#fff;border-radius:var(--radius);padding:36px;margin-bottom:28px;box-shadow:0 4px 24px rgba(0,0,0,.07);border:1px solid var(--border);">
+      <div class="section-title">How It Fits Into Existing Architecture</div>
+      <p class="section-sub">No breaking changes — additive feature on top of existing patterns</p>
+      <div class="grid-2">
+        <div>
+          <table>
+            <thead><tr><th>Existing Pattern</th><th>Used For</th></tr></thead>
+            <tbody>
+              <tr><td><code>apiClient</code> singleton</td><td>All API calls in offers.service.ts</td></tr>
+              <tr><td><code>card-dashboard</code> class</td><td>Offer cards styling</td></tr>
+              <tr><td>shadcn Badge, Button, Avatar</td><td>UI components in offer cards</td></tr>
+              <tr><td>FindCare card pattern</td><td>Base design for ProviderCard → OfferCard</td></tr>
+              <tr><td>Dynamic sidebar menu</td><td>Backend adds "Offers" menu item</td></tr>
+              <tr><td><code>formatCurrency()</code> util</td><td>Display offer prices</td></tr>
+              <tr><td><code>formatDate()</code> util</td><td>Display expiry dates</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <div style="background:#f0fdf4;border:2px solid #86efac;border-radius:12px;padding:20px;">
+            <div style="font-weight:700;color:#166534;margin-bottom:12px;">✅ Zero Breaking Changes</div>
+            <div style="font-size:.85em;color:#15803d;line-height:1.8;">
+              • New routes added to App.tsx (additive)<br>
+              • New widget in Dashboard.tsx (additive)<br>
+              • New service file (no edits to existing services)<br>
+              • Sidebar item comes from backend API<br>
+              • Follows all existing TypeScript patterns<br>
+              • Uses same auth token system
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <strong>HealthHub Dashboard</strong> — Hospital Offers Marketplace Feature Proposal<br>
+      Generated: March 2026 · Phase 1 Ready to Build
+    </footer>
+  </div>
+</body>
+</html>

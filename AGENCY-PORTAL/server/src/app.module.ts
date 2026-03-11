@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { APP_GUARD, APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
-import { typeOrmConfig } from './config/typeorm.config';
+import { typeOrmConfig, patientPortalDbConfig } from './config/typeorm.config';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
@@ -32,11 +32,19 @@ import { SettingsModule } from './modules/settings/settings.module';
       isGlobal: true,
       envFilePath: '.env',
     }),
-    // TypeORM module
+    // TypeORM module - Primary Agency database
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) =>
         typeOrmConfig(configService),
+      inject: [ConfigService],
+    }),
+    // TypeORM module - Patient Portal database for cross-portal sync
+    TypeOrmModule.forRootAsync({
+      name: 'patientPortal',
+      imports: [ConfigModule],
+      useFactory: (configService: ConfigService) =>
+        patientPortalDbConfig(configService),
       inject: [ConfigService],
     }),
     // Email service

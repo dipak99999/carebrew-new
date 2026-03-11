@@ -61,6 +61,15 @@ export interface DoctorFilters {
   limit?: number;
 }
 
+// Backend response structure for doctors list
+interface DoctorsListResponse {
+  doctors: Doctor[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 // Get all doctors
 export const useDoctors = (filters?: DoctorFilters) => {
   return useQuery({
@@ -75,8 +84,19 @@ export const useDoctors = (filters?: DoctorFilters) => {
       if (filters?.page) params.append('page', filters.page.toString());
       if (filters?.limit) params.append('limit', filters.limit.toString());
 
-      const response = await apiClient.get<ApiResponse<Doctor[]>>(`/doctors?${params.toString()}`);
-      return response.data;
+      const response = await apiClient.get<ApiResponse<DoctorsListResponse>>(`/doctors?${params.toString()}`);
+      // Backend returns { success, data: { doctors, total, page, limit, totalPages }, timestamp }
+      const backendData = response.data.data;
+      // Transform to expected format for components
+      return {
+        data: backendData?.doctors || [],
+        meta: {
+          total: backendData?.total || 0,
+          page: backendData?.page || 1,
+          limit: backendData?.limit || 10,
+          totalPages: backendData?.totalPages || 1,
+        },
+      };
     },
   });
 };
@@ -178,6 +198,35 @@ export const useDeleteDoctor = () => {
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.message || 'Failed to remove doctor');
+    },
+  });
+};
+
+// Invite doctor DTO
+export interface InviteDoctorDto {
+  firstName: string;
+  lastName: string;
+  email: string;
+  specialization?: string;
+}
+
+// Invite doctor
+export const useInviteDoctor = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: InviteDoctorDto) => {
+      const response = await apiClient.post<ApiResponse<any>>('/doctors/invite', data);
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['doctors'] });
+      queryClient.invalidateQueries({ queryKey: ['doctor-invitations'] });
+      toast.success('Doctor invitation sent successfully');
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.message || 'Failed to send invitation';
+      toast.error(Array.isArray(message) ? message.join(', ') : message);
     },
   });
 };

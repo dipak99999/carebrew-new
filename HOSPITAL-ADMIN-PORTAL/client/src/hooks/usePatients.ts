@@ -14,11 +14,17 @@ export interface Patient {
   age: number;
   gender: 'male' | 'female' | 'other';
   bloodGroup?: string;
-  address: string;
-  city: string;
-  state: string;
-  country: string;
-  postalCode: string;
+  address?: {
+    street?: string;
+    city?: string;
+    state?: string;
+    country?: string;
+    postalCode?: string;
+  } | string;
+  city?: string;
+  state?: string;
+  country?: string;
+  postalCode?: string;
   emergencyContactName?: string;
   emergencyContactPhone?: string;
   emergencyContactRelation?: string;
@@ -38,6 +44,8 @@ export interface Patient {
   weight?: number;
   bmi?: number;
   notes?: string;
+  patientNotes?: string;
+  internalNotes?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -88,6 +96,15 @@ export interface PatientFilters {
   limit?: number;
 }
 
+// Backend response structure for patients list
+interface PatientsListResponse {
+  patients: Patient[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 // Get all patients with filters
 export const usePatients = (filters?: PatientFilters) => {
   return useQuery({
@@ -97,13 +114,24 @@ export const usePatients = (filters?: PatientFilters) => {
       if (filters?.search) params.append('search', filters.search);
       if (filters?.status) params.append('status', filters.status);
       if (filters?.priority) params.append('priority', filters.priority);
-      if (filters?.stage) params.append('stage', filters.stage);
+      if (filters?.stage) params.append('currentStage', filters.stage);
       if (filters?.assignedDoctorId) params.append('assignedDoctorId', filters.assignedDoctorId);
       if (filters?.page) params.append('page', filters.page.toString());
       if (filters?.limit) params.append('limit', filters.limit.toString());
 
-      const response = await apiClient.get<ApiResponse<Patient[]>>(`/patients?${params.toString()}`);
-      return response.data;
+      const response = await apiClient.get<ApiResponse<PatientsListResponse>>(`/patients?${params.toString()}`);
+      // Backend returns { success, data: { patients, total, page, limit, totalPages }, timestamp }
+      const backendData = response.data.data;
+      // Transform to expected format for components
+      return {
+        data: backendData?.patients || [],
+        meta: {
+          total: backendData?.total || 0,
+          page: backendData?.page || 1,
+          limit: backendData?.limit || 10,
+          totalPages: backendData?.totalPages || 1,
+        },
+      };
     },
   });
 };

@@ -20,12 +20,12 @@ export const authService = {
 
   // Send OTP to email
   async sendOTP(email: string): Promise<ApiResponse<{ message: string }>> {
-    return apiClient.post('/auth/otp/send', { email });
+    return apiClient.post('/auth/send-otp', { email });
   },
 
   // Verify OTP
   async verifyOTP(email: string, otp: string): Promise<ApiResponse<{ user: User; tokens: AuthTokens }>> {
-    return apiClient.post('/auth/otp/verify', { email, otp });
+    return apiClient.post('/auth/verify-otp', { email, otp });
   },
 
   // Refresh access token

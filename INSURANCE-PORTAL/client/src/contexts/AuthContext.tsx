@@ -57,20 +57,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (email: string, password: string) => {
     try {
       const response = await authService.login(email, password);
-      const { user: userData, tokens } = response.data;
+      console.log('Login response:', response);
+
+      // API returns { success: true, data: { accessToken, refreshToken, user } }
+      const responseData = (response as any).data || response;
+      const { user: userData, accessToken, refreshToken } = responseData;
+
+      console.log('User data:', userData);
+      console.log('Access token:', accessToken);
+
+      if (!accessToken || !userData) {
+        throw new Error('Invalid response from server');
+      }
 
       // Store tokens
-      localStorage.setItem('accessToken', tokens.accessToken);
-      localStorage.setItem('refreshToken', tokens.refreshToken);
+      localStorage.setItem('accessToken', accessToken);
+      localStorage.setItem('refreshToken', refreshToken);
 
       // Set user
       setUser(userData);
 
       // Connect WebSocket
-      socketClient.connect(tokens.accessToken, queryClient);
+      socketClient.connect(accessToken, queryClient);
 
       toast.success('Login successful!');
+
+      // Force navigation after successful login
+      window.location.href = '/';
     } catch (error: any) {
+      console.error('Login error:', error);
       toast.error(error.message || 'Login failed');
       throw error;
     }
@@ -80,20 +95,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginWithOTP = async (email: string, otp: string) => {
     try {
       const response = await authService.verifyOTP(email, otp);
-      const { user: userData, tokens } = response.data;
+      console.log('OTP login response:', response);
+
+      // API returns { success: true, data: { accessToken, refreshToken, user } }
+      const responseData = (response as any).data || response;
+      const { user: userData, accessToken, refreshToken } = responseData;
+
+      console.log('User data:', userData);
+      console.log('Access token:', accessToken);
+
+      if (!accessToken || !userData) {
+        throw new Error('Invalid response from server');
+      }
 
       // Store tokens
-      localStorage.setItem('accessToken', tokens.accessToken);
-      localStorage.setItem('refreshToken', tokens.refreshToken);
+      localStorage.setItem('accessToken', accessToken);
+      localStorage.setItem('refreshToken', refreshToken);
 
       // Set user
       setUser(userData);
 
       // Connect WebSocket
-      socketClient.connect(tokens.accessToken, queryClient);
+      socketClient.connect(accessToken, queryClient);
 
       toast.success('Login successful!');
+
+      // Force navigation after successful login
+      window.location.href = '/';
     } catch (error: any) {
+      console.error('OTP login error:', error);
       toast.error(error.message || 'OTP verification failed');
       throw error;
     }
@@ -103,20 +133,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = async (data: any) => {
     try {
       const response = await authService.register(data);
-      const { user: userData, tokens } = response.data;
+      console.log('Register response:', response);
+
+      // API returns { success: true, data: { accessToken, refreshToken, user } }
+      const responseData = (response as any).data || response;
+      const { user: userData, accessToken, refreshToken } = responseData;
+
+      console.log('User data:', userData);
+      console.log('Access token:', accessToken);
+
+      if (!accessToken || !userData) {
+        throw new Error('Invalid response from server');
+      }
 
       // Store tokens
-      localStorage.setItem('accessToken', tokens.accessToken);
-      localStorage.setItem('refreshToken', tokens.refreshToken);
+      localStorage.setItem('accessToken', accessToken);
+      localStorage.setItem('refreshToken', refreshToken);
 
       // Set user
       setUser(userData);
 
       // Connect WebSocket
-      socketClient.connect(tokens.accessToken, queryClient);
+      socketClient.connect(accessToken, queryClient);
 
       toast.success('Registration successful!');
+
+      // Force navigation after successful registration
+      window.location.href = '/';
     } catch (error: any) {
+      console.error('Registration error:', error);
       toast.error(error.message || 'Registration failed');
       throw error;
     }

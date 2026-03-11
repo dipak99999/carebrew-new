@@ -1,15 +1,19 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Agency } from './entities/agency.entity';
+import { AgencySyncService } from './agency-sync.service';
 import { UpdateAgencySettingsDto } from './dto/update-agency-settings.dto';
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 
 @Injectable()
 export class SettingsService {
+  private readonly logger = new Logger(SettingsService.name);
+
   constructor(
     @InjectRepository(Agency)
     private agencyRepository: Repository<Agency>,
+    private agencySyncService: AgencySyncService,
   ) {}
 
   async getAgencySettings(agencyId: string): Promise<Agency> {
@@ -30,7 +34,21 @@ export class SettingsService {
   ): Promise<Agency> {
     const agency = await this.getAgencySettings(agencyId);
     Object.assign(agency, updateAgencySettingsDto);
-    return this.agencyRepository.save(agency);
+    const savedAgency = await this.agencyRepository.save(agency);
+
+    // Sync to Patient Portal asynchronously
+    this.syncAgencyToPatientPortalAsync(savedAgency);
+
+    return savedAgency;
+  }
+
+  /**
+   * Sync agency to Patient Portal asynchronously
+   */
+  private syncAgencyToPatientPortalAsync(agency: Agency): void {
+    this.agencySyncService.syncAgencyToPatientPortal(agency).catch((error) => {
+      this.logger.error(`Failed to sync agency ${agency.id} to Patient Portal:`, error);
+    });
   }
 
   async getPreferences(agencyId: string) {

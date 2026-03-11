@@ -24,8 +24,9 @@ export interface User {
   email: string;
   firstName: string;
   lastName: string;
-  role: 'admin' | 'claims_processor' | 'fraud_analyst' | 'payment_processor' | 'auditor';
-  phoneNumber?: string;
+  role: 'admin' | 'claims_reviewer' | 'analyst' | 'compliance_officer' | 'payment_processor';
+  phone?: string;
+  department?: string;
   isActive: boolean;
   isEmailVerified: boolean;
   lastLogin?: string;
@@ -412,8 +413,10 @@ export interface RegisterData {
   password: string;
   firstName: string;
   lastName: string;
-  phoneNumber?: string;
+  phone?: string;
   role: User['role'];
+  department?: string;
+  inviteToken?: string;
 }
 
 export interface LoginData {
