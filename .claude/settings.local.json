@@ -26,7 +26,29 @@
       "Bash(cmd.exe /c BUILD-AND-RUN.bat)",
       "Bash(powershell -Command:*)",
       "Bash(npx hardhat:*)",
-      "Bash(done)"
+      "Bash(done)",
+      "Bash(npx skills:*)",
+      "Bash(bash --version)",
+      "Bash(git --version)",
+      "Bash(jq --version)",
+      "Bash(for portal:*)",
+      "Bash(do)",
+      "Bash(echo \"=== $portal ===\")",
+      "Read(//c/Users/esgca/OneDrive/Desktop/healthhub-dashboard/**)",
+      "Bash(export PATH=\"$TEMP:$PATH\" SKILL=c:/Users/esgca/OneDrive/Desktop/healthhub-dashboard/.claude/skills/agent-rules bash \"$SKILL/scripts/validate-structure.sh\" \"c:/Users/esgca/OneDrive/Desktop/healthhub-dashboard\")",
+      "Bash(JQPATH=\"$TEMP\" export PATH=\"$JQPATH:$PATH\" SKILL=\"c:/Users/esgca/OneDrive/Desktop/healthhub-dashboard/.claude/skills/agent-rules\" PROJECT=\"c:/Users/esgca/OneDrive/Desktop/healthhub-dashboard\" bash \"$SKILL/scripts/validate-structure.sh\" \"$PROJECT\")",
+      "Read(//c/tmp/**)",
+      "Bash(PATH=\"$TEMP:$PATH\" bash \"c:/Users/esgca/OneDrive/Desktop/healthhub-dashboard/.claude/skills/agent-rules/scripts/validate-structure.sh\" \"c:/Users/esgca/OneDrive/Desktop/healthhub-dashboard\")",
+      "Bash(set -a)",
+      "Bash(source $TEMP/.bashrc)",
+      "Bash(PATH=$TEMP:$PATH /usr/bin/bash .claude/skills/agent-rules/scripts/validate-structure.sh .)",
+      "Bash(PATH=\"/usr/bin:/bin:$TEMP:$PATH\" \"/usr/bin/bash\" \".claude/skills/agent-rules/scripts/validate-structure.sh\" \".\")",
+      "WebFetch(domain:www.apollohospitals.com)",
+      "WebFetch(domain:www.netmeds.com)",
+      "WebFetch(domain:economictimes.indiatimes.com)",
+      "WebFetch(domain:www.nmc.org.in)",
+      "WebFetch(domain:www.ama-assn.org)",
+      "WebFetch(domain:www.healthcareitnews.com)"
     ]
   }
 }
