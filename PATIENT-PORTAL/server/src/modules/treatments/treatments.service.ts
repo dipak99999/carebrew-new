@@ -7,7 +7,6 @@ import { randomUUID } from 'crypto';
 import { TreatmentPlan, TreatmentStatus } from './entities/treatment-plan.entity';
 import { CreateTreatmentRequestDto } from './dto/create-treatment-request.dto';
 import { User } from '../users/entities/user.entity';
-import { Provider } from '../find-care/entities/provider.entity';
 
 @Injectable()
 export class TreatmentsService {
@@ -18,15 +17,12 @@ export class TreatmentsService {
     private readonly treatmentRepository: Repository<TreatmentPlan>,
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
-    @InjectRepository(Provider)
-    private readonly providerRepository: Repository<Provider>,
     private readonly configService: ConfigService,
   ) {}
 
   async findAll(patientId: string): Promise<TreatmentPlan[]> {
     return this.treatmentRepository.find({
       where: { patientId },
-      relations: ['provider'],
       order: { createdAt: 'DESC' },
     });
   }
@@ -34,7 +30,6 @@ export class TreatmentsService {
   async findOne(id: string): Promise<TreatmentPlan> {
     return this.treatmentRepository.findOne({
       where: { id },
-      relations: ['provider'],
     });
   }
 
@@ -42,21 +37,38 @@ export class TreatmentsService {
     userId: string,
     dto: CreateTreatmentRequestDto,
   ): Promise<TreatmentPlan> {
+    this.logger.log(`Creating treatment request for user ${userId} to provider ${dto.providerId}`);
+
     // Get patient details
     const patient = await this.userRepository.findOne({ where: { id: userId } });
     if (!patient) {
+      this.logger.error(`Patient not found: ${userId}`);
       throw new NotFoundException('Patient not found');
     }
 
-    // Get provider details from master_user
-    const providerDetails = await this.getProviderFromMasterUser(dto.providerId);
+    // Try to get provider details from master_user, but don't fail if unavailable
+    let providerDetails: any = null;
+    try {
+      providerDetails = await this.getProviderFromMasterUser(dto.providerId);
+    } catch (error) {
+      this.logger.warn(`Could not fetch provider from master_user: ${error.message}`);
+    }
+
+    // Use default provider info if not found
     if (!providerDetails) {
-      throw new NotFoundException('Provider not found');
+      this.logger.warn(`Provider ${dto.providerId} not found in master_user, using defaults`);
+      providerDetails = {
+        id: dto.providerId,
+        type: 'hospital',
+        name: 'Healthcare Provider',
+        email: '',
+        phone: '',
+        hospitalDetails: {},
+      };
     }
 
     // Create treatment plan in Patient Portal
     const treatmentPlan = this.treatmentRepository.create({
-      id: randomUUID(),
       patientId: userId,
       providerId: dto.providerId,
       procedure: dto.procedure || 'General Consultation',
@@ -72,14 +84,19 @@ export class TreatmentsService {
     });
 
     const savedTreatment = await this.treatmentRepository.save(treatmentPlan);
+    this.logger.log(`Treatment plan saved: ${savedTreatment.id}`);
 
-    // Sync patient inquiry to Hospital Admin Portal
-    await this.syncPatientInquiryToHospital(
-      patient,
-      providerDetails,
-      dto,
-      savedTreatment.id,
-    );
+    // Sync patient inquiry to Hospital Admin Portal (don't fail if sync fails)
+    try {
+      await this.syncPatientInquiryToHospital(
+        patient,
+        providerDetails,
+        dto,
+        savedTreatment.id,
+      );
+    } catch (error) {
+      this.logger.error(`Failed to sync to hospital admin: ${error.message}`);
+    }
 
     this.logger.log(`Treatment request created: ${savedTreatment.id} for provider ${dto.providerId}`);
 
@@ -90,15 +107,18 @@ export class TreatmentsService {
    * Get provider details from master_user table
    */
   private async getProviderFromMasterUser(providerId: string): Promise<any> {
-    const connection = await this.getSuperAdminConnection();
+    let connection: mysql.Connection | null = null;
 
     try {
+      connection = await this.getSuperAdminConnection();
+
       const [rows] = await connection.execute(
         `SELECT * FROM master_user WHERE id = ? AND status = 'active'`,
         [providerId],
       ) as any[];
 
       if (!rows || rows.length === 0) {
+        this.logger.warn(`Provider ${providerId} not found in master_user table`);
         return null;
       }
 
@@ -124,8 +144,13 @@ export class TreatmentsService {
         phone: user.phone,
         hospitalDetails,
       };
+    } catch (error) {
+      this.logger.error(`Error fetching provider from master_user: ${error.message}`);
+      throw error;
     } finally {
-      await connection.end();
+      if (connection) {
+        await connection.end();
+      }
     }
   }
 
@@ -217,7 +242,9 @@ export class TreatmentsService {
 
     } catch (error) {
       this.logger.error('Error syncing patient inquiry to hospital:', error);
-      // Don't throw - we still want the treatment request to be created even if sync fails
+      this.logger.error('Error details:', JSON.stringify(error, null, 2));
+      // Log but don't throw - we still want the treatment request to be created even if sync fails
+      // The patient can still be manually added to hospital admin
     } finally {
       await connection.end();
     }

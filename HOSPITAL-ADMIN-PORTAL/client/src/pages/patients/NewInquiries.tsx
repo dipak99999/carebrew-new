@@ -2,31 +2,21 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Search,
-  Filter,
   Eye,
   UserCog,
   MessageSquare,
   Clock,
   Globe,
   DollarSign,
-  Calendar,
   CheckCircle,
-  XCircle,
   Loader2,
 } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { cn, formatDate, formatCurrency, getRelativeTime, getInitials } from '@/lib/utils'
+import { cn, getRelativeTime, getInitials } from '@/lib/utils'
 import { usePatients } from '@/hooks/usePatients'
 
 const statusConfig = {

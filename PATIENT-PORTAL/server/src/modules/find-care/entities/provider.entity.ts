@@ -1,6 +1,5 @@
-import { Entity, Column, OneToMany, Index } from 'typeorm';
+import { Entity, Column, Index } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
-import { TreatmentPlan } from '../../treatments/entities/treatment-plan.entity';
 
 export enum ProviderType {
   DOCTOR = 'doctor',
@@ -197,7 +196,4 @@ export class Provider extends BaseEntity {
   })
   status: ProviderStatus;
 
-  // Relations
-  @OneToMany(() => TreatmentPlan, (treatment) => treatment.provider)
-  treatments: TreatmentPlan[];
 }
