@@ -90,6 +90,7 @@ function App() {
         <Route path="patients/all_patients" element={<AllPatients />} />
         <Route path="patients/inquiries" element={<NewInquiries />} />
         <Route path="patients/new_inquiries" element={<NewInquiries />} />
+        <Route path="patients/new_inqueries" element={<NewInquiries />} />
         <Route path="patients/admissions" element={<ActiveAdmissions />} />
         <Route path="patients/active_admission" element={<ActiveAdmissions />} />
         <Route path="patients/:id" element={<PatientDetails />} />

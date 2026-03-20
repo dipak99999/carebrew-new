@@ -1,0 +1,6 @@
+
+> server@0.0.1 build
+> nest build
+
+Found 41 error(s).
+

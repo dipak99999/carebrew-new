@@ -829,6 +829,120 @@ export class AuthService {
   }
 
   /**
+   * Unified login — authenticates against master_user without portal filter.
+   * Returns all access flags so the unified frontend knows which portals to show.
+   */
+  async unifiedLogin(loginDto: LoginDto): Promise<any> {
+    const { email, password } = loginDto;
+    const connection = await this.getSuperAdminConnection();
+
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE email = ?',
+        [email],
+      );
+      const users = rows as any[];
+
+      if (!users || users.length === 0) {
+        throw new UnauthorizedException('Invalid credentials');
+      }
+
+      const user = users[0];
+
+      // Check lock
+      if (user.lockedUntil && new Date(user.lockedUntil) > new Date()) {
+        const remaining = Math.ceil((new Date(user.lockedUntil).getTime() - Date.now()) / 60000);
+        throw new UnauthorizedException(`Account locked. Try again in ${remaining} minute(s)`);
+      }
+
+      // Check status
+      if (user.status !== 'active') {
+        throw new UnauthorizedException('Account is not active. Contact administrator.');
+      }
+
+      // Verify password
+      const isValid = await bcrypt.compare(password, user.password);
+      if (!isValid) {
+        const attempts = (user.loginAttempts || 0) + 1;
+        const max = parseInt(this.configService.get('MAX_LOGIN_ATTEMPTS') || '5');
+        let locked: Date | null = null;
+        if (attempts >= max) {
+          locked = new Date(Date.now() + parseInt(this.configService.get('LOCKOUT_DURATION') || '900') * 1000);
+        }
+        await connection.execute('UPDATE master_user SET loginAttempts = ?, lockedUntil = ? WHERE id = ?', [attempts, locked, user.id]);
+        throw new UnauthorizedException('Invalid credentials');
+      }
+
+      // Success — reset attempts
+      await connection.execute('UPDATE master_user SET loginAttempts = 0, lockedUntil = NULL, lastLoginAt = ? WHERE id = ?', [new Date(), user.id]);
+
+      // Build JWT payload
+      const payload: JwtPayload = {
+        sub: user.id,
+        email: user.email,
+        roleId: 'unified',
+        roleName: 'Unified User',
+        permissions: ['all'],
+        hospitalId: user.hasHospitalAccess ? user.id : undefined,
+      };
+
+      const accessToken = this.jwtService.sign(payload);
+      const refreshToken = this.jwtService.sign(payload, {
+        secret: this.configService.get('JWT_REFRESH_SECRET'),
+        expiresIn: this.configService.get('JWT_REFRESH_EXPIRATION') || '7d',
+      });
+
+      await connection.execute('UPDATE master_user SET refreshToken = ? WHERE id = ?', [refreshToken, user.id]);
+
+      // Parse JSON details safely
+      let hospitalDetails: any = {};
+      let doctorDetails: any = {};
+      let types: string[] = [];
+      try { if (user.hospitalDetails) hospitalDetails = typeof user.hospitalDetails === 'string' ? JSON.parse(user.hospitalDetails) : user.hospitalDetails; } catch {}
+      try { if (user.doctorDetails) doctorDetails = typeof user.doctorDetails === 'string' ? JSON.parse(user.doctorDetails) : user.doctorDetails; } catch {}
+      try { if (user.types) types = typeof user.types === 'string' ? JSON.parse(user.types) : user.types; } catch {}
+
+      // Build available portals list
+      const availablePortals: string[] = [];
+      if (user.hasDoctorAccess) availablePortals.push('doctor');
+      if (user.hasHospitalAccess) { availablePortals.push('hospital-admin'); availablePortals.push('hospital-mgmt'); }
+      if (user.hasPatientAccess) availablePortals.push('patient');
+
+      return {
+        accessToken,
+        refreshToken,
+        expiresIn: this.configService.get('JWT_EXPIRATION') || '8h',
+        user: {
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          phone: user.phone,
+          avatar: user.avatar,
+          types,
+          status: user.status,
+          hasDoctorAccess: !!user.hasDoctorAccess,
+          hasHospitalAccess: !!user.hasHospitalAccess,
+          hasPatientAccess: !!user.hasPatientAccess,
+          availablePortals,
+          hospitalName: user.hospitalName || hospitalDetails?.hospital?.name,
+          hospitalEmail: user.hospitalEmail || hospitalDetails?.hospital?.email,
+          hospitalId: user.hasHospitalAccess ? user.id : undefined,
+          isHospitalAdmin: !!user.hasHospitalAccess,
+          specialization: doctorDetails?.specialization,
+          licenseNumber: doctorDetails?.licenseNumber,
+          doctorId: user.hasDoctorAccess ? user.id : undefined,
+          roleId: 'unified',
+          roleName: 'Unified User',
+          permissions: ['all'],
+        },
+      };
+    } finally {
+      await connection.end();
+    }
+  }
+
+  /**
    * Login hospital admin user with password
    * Checks Super Admin database for hospital users
    */

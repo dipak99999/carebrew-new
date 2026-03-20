@@ -1,7 +1,6 @@
 import { Entity, Column, ManyToOne, JoinColumn, Index } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { User } from '../../users/entities/user.entity';
-import { Provider } from '../../find-care/entities/provider.entity';
 
 export enum TreatmentStatus {
   PENDING = 'pending',
@@ -34,18 +33,14 @@ export class TreatmentPlan extends BaseEntity {
   @JoinColumn({ name: 'patientId' })
   patient: User;
 
-  // Provider
-  @Column({ type: 'uuid' })
+  // Provider (stored as UUID, references master_user in Super Admin database)
+  @Column({ type: 'varchar', length: 36 })
   providerId: string;
 
-  @ManyToOne(() => Provider, (provider) => provider.treatments)
-  @JoinColumn({ name: 'providerId' })
-  provider: Provider;
-
-  @Column({ length: 255 })
+  @Column({ length: 255, nullable: true, default: '' })
   hospitalName: string;
 
-  @Column({ length: 255 })
+  @Column({ length: 255, nullable: true, default: '' })
   doctorName: string;
 
   // Dates

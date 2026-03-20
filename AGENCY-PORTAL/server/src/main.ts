@@ -16,9 +16,11 @@ async function bootstrap() {
   // Security
   app.use(helmet());
 
-  // CORS
+  // CORS (supports comma-separated origins)
+  const corsOrigins = (configService.get('CORS_ORIGIN') || 'http://localhost:8001')
+    .split(',').map((o: string) => o.trim());
   app.enableCors({
-    origin: configService.get('CORS_ORIGIN'),
+    origin: corsOrigins.length === 1 ? corsOrigins[0] : corsOrigins,
     credentials: true,
   });
 

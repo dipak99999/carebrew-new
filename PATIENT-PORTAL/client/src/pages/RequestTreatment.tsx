@@ -75,7 +75,7 @@ export default function RequestTreatment() {
         providerId: providerId,
         procedure: provider?.specialty || 'General Consultation',
         medicalSummary,
-        recordIds: selectedRecords,
+        attachedRecordIds: selectedRecords,
         preferredDate,
         paymentMethod,
       })

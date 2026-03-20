@@ -113,6 +113,17 @@ export class AuthController {
   }
 
   @Public()
+  @Post('unified-login')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Unified login across all portals',
+    description: 'Authenticate against master_user and return all portal access flags',
+  })
+  async unifiedLogin(@Body() loginDto: LoginDto) {
+    return this.authService.unifiedLogin(loginDto);
+  }
+
+  @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
