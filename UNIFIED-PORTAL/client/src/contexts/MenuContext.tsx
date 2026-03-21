@@ -91,10 +91,11 @@ export function MenuProvider({ children }: { children: ReactNode }) {
           setMenuItems(PATIENT_MENUS);
           setBottomItems(PATIENT_BOTTOM);
         } else {
-          const key = activePortal === 'doctor' ? 'doctor' : 'hospital-admin';
+          const key = activePortal === 'doctor' ? 'doctor' : 'Hospital Admin';
           const prefix = activePortal === 'doctor' ? '/doctor' : '/hospital';
-          const res = await axios.get(`${SA_API}/menus/active/${key}`);
-          const structure = res.data?.data?.menuStructure || res.data?.menuStructure || {};
+          const res = await axios.get(`${SA_API}/menus/active/${encodeURIComponent(key)}`);
+          // API returns: { success: true, data: menuStructure, timestamp: ... }
+          const structure = res.data?.data || res.data?.menuStructure || {};
           const all = flattenMenus(structure, prefix);
           const main = all.filter(i => !BOTTOM_KW.some(k => i.label.toLowerCase().includes(k)));
           const bottom = all.filter(i => BOTTOM_KW.some(k => i.label.toLowerCase().includes(k)));
