@@ -945,6 +945,156 @@ export class AuthService {
   }
 
   /**
+   * Register a doctor user via invitation
+   */
+  async registerDoctor(data: any): Promise<any> {
+    if (data.inviteToken) {
+      await this.validateInviteToken(data.inviteToken);
+    }
+
+    const connection = await this.getSuperAdminConnection();
+    try {
+      const [existing] = await connection.execute(
+        'SELECT id, hasDoctorAccess, types FROM master_user WHERE email = ?',
+        [data.email],
+      );
+      const users = existing as any[];
+
+      if (users && users.length > 0) {
+        if (users[0].hasDoctorAccess === 1 || users[0].hasDoctorAccess === true) {
+          throw new ConflictException('Email is already registered as a doctor. Please login instead.');
+        }
+
+        // Add doctor access to existing user
+        const userId = users[0].id;
+        let currentTypes: string[] = [];
+        try { currentTypes = typeof users[0].types === 'string' ? JSON.parse(users[0].types) : (users[0].types || []); } catch {}
+        if (!currentTypes.includes('doctor')) currentTypes.push('doctor');
+
+        await connection.execute(
+          `UPDATE master_user SET hasDoctorAccess = 1, types = ?, updatedAt = NOW() WHERE id = ?`,
+          [JSON.stringify(currentTypes), userId],
+        );
+
+        if (data.inviteToken) {
+          await this.markInvitationAccepted(data.inviteToken);
+        }
+
+        return { message: 'Doctor access added to existing account', userId };
+      }
+
+      // New user
+      const hashedPassword = await this.hashPassword(data.password);
+      const userId = require('crypto').randomUUID();
+      await connection.execute(
+        `INSERT INTO master_user (id, email, password, firstName, lastName, phone, hasDoctorAccess, types, status, createdAt, updatedAt)
+         VALUES (?, ?, ?, ?, ?, ?, 1, ?, 'active', NOW(), NOW())`,
+        [userId, data.email, hashedPassword, data.firstName, data.lastName, data.phone || null, JSON.stringify(['doctor'])],
+      );
+
+      if (data.inviteToken) {
+        await this.markInvitationAccepted(data.inviteToken);
+      }
+
+      // Auto-login
+      const payload: JwtPayload = { sub: userId, email: data.email, roleId: 'unified', roleName: 'Unified User', permissions: ['all'] };
+      const accessToken = this.jwtService.sign(payload);
+      const refreshToken = this.jwtService.sign(payload, {
+        secret: this.configService.get('JWT_REFRESH_SECRET'),
+        expiresIn: this.configService.get('JWT_REFRESH_EXPIRATION') || '7d',
+      });
+      await connection.execute('UPDATE master_user SET refreshToken = ? WHERE id = ?', [refreshToken, userId]);
+
+      return {
+        accessToken, refreshToken,
+        expiresIn: this.configService.get('JWT_EXPIRATION') || '8h',
+        user: {
+          id: userId, email: data.email, firstName: data.firstName, lastName: data.lastName,
+          hasDoctorAccess: true, hasHospitalAccess: false, hasPatientAccess: false,
+          availablePortals: ['doctor'], types: ['doctor'], status: 'active',
+          roleId: 'unified', roleName: 'Unified User', permissions: ['all'],
+        },
+      };
+    } finally {
+      await connection.end();
+    }
+  }
+
+  /**
+   * Register a patient user via invitation
+   */
+  async registerPatient(data: any): Promise<any> {
+    if (data.inviteToken) {
+      await this.validateInviteToken(data.inviteToken);
+    }
+
+    const connection = await this.getSuperAdminConnection();
+    try {
+      const [existing] = await connection.execute(
+        'SELECT id, hasPatientAccess, types FROM master_user WHERE email = ?',
+        [data.email],
+      );
+      const users = existing as any[];
+
+      if (users && users.length > 0) {
+        if (users[0].hasPatientAccess === 1 || users[0].hasPatientAccess === true) {
+          throw new ConflictException('Email is already registered as a patient. Please login instead.');
+        }
+
+        const userId = users[0].id;
+        let currentTypes: string[] = [];
+        try { currentTypes = typeof users[0].types === 'string' ? JSON.parse(users[0].types) : (users[0].types || []); } catch {}
+        if (!currentTypes.includes('patient')) currentTypes.push('patient');
+
+        await connection.execute(
+          `UPDATE master_user SET hasPatientAccess = 1, types = ?, updatedAt = NOW() WHERE id = ?`,
+          [JSON.stringify(currentTypes), userId],
+        );
+
+        if (data.inviteToken) {
+          await this.markInvitationAccepted(data.inviteToken);
+        }
+
+        return { message: 'Patient access added to existing account', userId };
+      }
+
+      // New user
+      const hashedPassword = await this.hashPassword(data.password);
+      const userId = require('crypto').randomUUID();
+      await connection.execute(
+        `INSERT INTO master_user (id, email, password, firstName, lastName, phone, hasPatientAccess, types, status, createdAt, updatedAt)
+         VALUES (?, ?, ?, ?, ?, ?, 1, ?, 'active', NOW(), NOW())`,
+        [userId, data.email, hashedPassword, data.firstName, data.lastName, data.phone || null, JSON.stringify(['patient'])],
+      );
+
+      if (data.inviteToken) {
+        await this.markInvitationAccepted(data.inviteToken);
+      }
+
+      const payload: JwtPayload = { sub: userId, email: data.email, roleId: 'unified', roleName: 'Unified User', permissions: ['all'] };
+      const accessToken = this.jwtService.sign(payload);
+      const refreshToken = this.jwtService.sign(payload, {
+        secret: this.configService.get('JWT_REFRESH_SECRET'),
+        expiresIn: this.configService.get('JWT_REFRESH_EXPIRATION') || '7d',
+      });
+      await connection.execute('UPDATE master_user SET refreshToken = ? WHERE id = ?', [refreshToken, userId]);
+
+      return {
+        accessToken, refreshToken,
+        expiresIn: this.configService.get('JWT_EXPIRATION') || '8h',
+        user: {
+          id: userId, email: data.email, firstName: data.firstName, lastName: data.lastName,
+          hasDoctorAccess: false, hasHospitalAccess: false, hasPatientAccess: true,
+          availablePortals: ['patient'], types: ['patient'], status: 'active',
+          roleId: 'unified', roleName: 'Unified User', permissions: ['all'],
+        },
+      };
+    } finally {
+      await connection.end();
+    }
+  }
+
+  /**
    * Refresh token using master_user table (for unified login sessions)
    */
   async unifiedRefresh(refreshToken: string): Promise<any> {

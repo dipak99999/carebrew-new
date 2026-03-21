@@ -90,9 +90,10 @@ export class AuthController {
     description: 'Email, phone, or employee ID already exists',
   })
   async register(@Body() registerDto: RegisterDto) {
-    // If inviteToken is present, route to invitation-based registration
+    // If inviteToken is present, validate it and route based on invitation type
     if (registerDto.inviteToken) {
-      return this.authService.registerHospitalAdmin({
+      const invitation = await this.authService.validateInviteToken(registerDto.inviteToken);
+      const data = {
         firstName: registerDto.firstName,
         lastName: registerDto.lastName,
         email: registerDto.email,
@@ -102,7 +103,19 @@ export class AuthController {
         specialization: registerDto.specialization,
         licenseNumber: registerDto.licenseNumber,
         inviteToken: registerDto.inviteToken,
-      });
+      };
+
+      // Route to the correct registration method based on invitation type
+      switch (invitation.type) {
+        case 'hospital':
+          return this.authService.registerHospitalAdmin(data);
+        case 'doctor':
+          return this.authService.registerDoctor(data);
+        case 'patient':
+          return this.authService.registerPatient(data);
+        default:
+          return this.authService.registerHospitalAdmin(data);
+      }
     }
     return this.authService.register(registerDto);
   }

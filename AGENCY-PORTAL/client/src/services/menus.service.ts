@@ -64,6 +64,7 @@ class MenusService {
     const items: FlattenedMenuItem[] = [];
 
     Object.entries(menuStructure).forEach(([key, item]) => {
+      if (!item) return;
       const flatItem: FlattenedMenuItem = {
         key: parentKey ? `${parentKey}.${key}` : key,
         label: item.label,
