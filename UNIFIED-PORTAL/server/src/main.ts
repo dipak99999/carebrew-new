@@ -85,7 +85,7 @@ async function bootstrap() {
     API Docs:    http://localhost:${port}/api/docs
     API Base:    http://localhost:${port}/${apiPrefix}
     Environment: ${configService.get('NODE_ENV')}
-    Databases:   ${configService.get('DB_DATABASE')}, ${configService.get('DOCTOR_DB_DATABASE') || 'carebrew_doctor'}
+    Database:    ${configService.get('DB_DATABASE')}
     ======================================
   `);
 }
