@@ -697,7 +697,7 @@ export class DoctorsService {
         relations: ['user', 'hospital'],
       });
 
-      if (doctor && doctor.hospital) {
+      if (doctor && doctor.hospitalId) {
         // await this.doctorSyncService.syncDoctorToPatientPortal(doctor, doctor.hospital);
       }
     } catch (error) {

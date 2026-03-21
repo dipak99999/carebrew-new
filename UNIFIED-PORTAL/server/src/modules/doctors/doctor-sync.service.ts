@@ -37,7 +37,7 @@ export class DoctorSyncService {
       const providerPhone = doctor.user?.phone || '';
 
       // Determine status for Patient Portal
-      const patientPortalStatus = this.mapDoctorStatus(doctor.status);
+      const patientPortalStatus = this.mapDoctorStatus(doctor.status as any);
       const isVerified = doctor.verificationStatus === VerificationStatus.VERIFIED;
 
       // Build specialties array

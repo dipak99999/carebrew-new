@@ -1,7 +1,7 @@
 import axios, { AxiosError, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
 
-// API Configuration — Hospital Admin backend
-const API_BASE_URL = import.meta.env.VITE_HOSPITAL_ADMIN_API_URL || 'http://localhost:3003/api/v1';
+// API Configuration — Unified Portal backend
+const API_BASE_URL = import.meta.env.VITE_HOSPITAL_ADMIN_API_URL || 'http://localhost:3010/api/v1';
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -14,12 +14,12 @@ const TOKEN_KEY = 'unified_access_token';
 const REFRESH_TOKEN_KEY = 'unified_refresh_token';
 
 export const tokenManager = {
-  getAccessToken: () => localStorage.getItem(TOKEN_KEY),
-  setAccessToken: (token: string) => localStorage.setItem(TOKEN_KEY, token),
-  getRefreshToken: () => localStorage.getItem(REFRESH_TOKEN_KEY),
-  setRefreshToken: (token: string) => localStorage.setItem(REFRESH_TOKEN_KEY, token),
-  clearTokens: () => { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(REFRESH_TOKEN_KEY); },
-  setTokens: (accessToken: string, refreshToken: string) => { localStorage.setItem(TOKEN_KEY, accessToken); localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken); },
+  getAccessToken: () => sessionStorage.getItem(TOKEN_KEY),
+  setAccessToken: (token: string) => sessionStorage.setItem(TOKEN_KEY, token),
+  getRefreshToken: () => sessionStorage.getItem(REFRESH_TOKEN_KEY),
+  setRefreshToken: (token: string) => sessionStorage.setItem(REFRESH_TOKEN_KEY, token),
+  clearTokens: () => { sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(REFRESH_TOKEN_KEY); },
+  setTokens: (accessToken: string, refreshToken: string) => { sessionStorage.setItem(TOKEN_KEY, accessToken); sessionStorage.setItem(REFRESH_TOKEN_KEY, refreshToken); },
 };
 
 // Request interceptor

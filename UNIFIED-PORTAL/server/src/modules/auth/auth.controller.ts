@@ -90,6 +90,20 @@ export class AuthController {
     description: 'Email, phone, or employee ID already exists',
   })
   async register(@Body() registerDto: RegisterDto) {
+    // If inviteToken is present, route to invitation-based registration
+    if (registerDto.inviteToken) {
+      return this.authService.registerHospitalAdmin({
+        firstName: registerDto.firstName,
+        lastName: registerDto.lastName,
+        email: registerDto.email,
+        password: registerDto.password,
+        hospitalName: registerDto.hospitalName,
+        phone: registerDto.phone,
+        specialization: registerDto.specialization,
+        licenseNumber: registerDto.licenseNumber,
+        inviteToken: registerDto.inviteToken,
+      });
+    }
     return this.authService.register(registerDto);
   }
 
@@ -139,7 +153,12 @@ export class AuthController {
     description: 'Invalid or expired refresh token',
   })
   async refresh(@Body('refreshToken') refreshToken: string) {
-    return this.authService.refreshToken(refreshToken);
+    // Try unified refresh (master_user) first, fall back to local users table
+    try {
+      return await this.authService.unifiedRefresh(refreshToken);
+    } catch {
+      return this.authService.refreshToken(refreshToken);
+    }
   }
 
   @ApiBearerAuth()

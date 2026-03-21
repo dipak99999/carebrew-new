@@ -151,7 +151,7 @@ class AuthService {
     if (response.accessToken && response.refreshToken) {
       apiClient.setAuthTokens(response.accessToken, response.refreshToken);
       if (response.user) {
-        localStorage.setItem('user', JSON.stringify(response.user));
+        sessionStorage.setItem('user', JSON.stringify(response.user));
       }
     }
 
@@ -165,7 +165,7 @@ class AuthService {
     if (response.accessToken && response.refreshToken) {
       apiClient.setAuthTokens(response.accessToken, response.refreshToken);
       if (response.user) {
-        localStorage.setItem('user', JSON.stringify(response.user));
+        sessionStorage.setItem('user', JSON.stringify(response.user));
       }
     }
 
@@ -178,7 +178,7 @@ class AuthService {
     // Store tokens
     if (response.accessToken && response.refreshToken) {
       apiClient.setAuthTokens(response.accessToken, response.refreshToken);
-      localStorage.setItem('user', JSON.stringify(response.user));
+      sessionStorage.setItem('user', JSON.stringify(response.user));
     }
 
     return response;
@@ -192,13 +192,13 @@ class AuthService {
       console.error('Logout API error:', error);
     } finally {
       apiClient.logout();
-      localStorage.removeItem('user');
+      sessionStorage.removeItem('user');
     }
   }
 
   async getCurrentUser(): Promise<User> {
     const response = await apiClient.get<User>('/auth/me');
-    localStorage.setItem('user', JSON.stringify(response));
+    sessionStorage.setItem('user', JSON.stringify(response));
     return response;
   }
 
@@ -220,7 +220,7 @@ class AuthService {
     // Store tokens
     if (response.accessToken && response.refreshToken) {
       apiClient.setAuthTokens(response.accessToken, response.refreshToken);
-      localStorage.setItem('user', JSON.stringify(response.user));
+      sessionStorage.setItem('user', JSON.stringify(response.user));
     }
 
     return response;
@@ -239,7 +239,7 @@ class AuthService {
   }
 
   getStoredUser(): User | null {
-    const userStr = localStorage.getItem('user');
+    const userStr = sessionStorage.getItem('user');
     return userStr ? JSON.parse(userStr) : null;
   }
 

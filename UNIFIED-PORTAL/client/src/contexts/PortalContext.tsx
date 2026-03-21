@@ -16,12 +16,12 @@ export function PortalProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!user || available.length === 0) { setAP(null); return; }
-    const saved = localStorage.getItem('active_portal') as PortalType | null;
+    const saved = sessionStorage.getItem('active_portal') as PortalType | null;
     if (saved && available.includes(saved)) { setAP(saved); }
-    else if (available.length === 1) { setAP(available[0]); localStorage.setItem('active_portal', available[0]); }
+    else if (available.length === 1) { setAP(available[0]); sessionStorage.setItem('active_portal', available[0]); }
   }, [user, available.join(',')]);
 
-  const setActivePortal = (p: PortalType) => { setAP(p); localStorage.setItem('active_portal', p); };
+  const setActivePortal = (p: PortalType) => { setAP(p); sessionStorage.setItem('active_portal', p); };
 
   return (
     <PortalContext.Provider value={{ activePortal, setActivePortal, availablePortals: available }}>

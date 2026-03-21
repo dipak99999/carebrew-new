@@ -10,19 +10,18 @@ import {
   MaxLength,
 } from 'class-validator';
 import {
-  CredentialEntityType,
   CredentialType,
 } from '../entities/credential.entity';
 
 export class CreateCredentialDto {
   @ApiProperty({
     description: 'Type of entity this credential belongs to',
-    enum: CredentialEntityType,
-    example: CredentialEntityType.DOCTOR,
+    enum: CredentialType,
+    example: CredentialType.MEDICAL_LICENSE,
   })
-  @IsEnum(CredentialEntityType)
+  @IsEnum(CredentialType)
   @IsNotEmpty()
-  entityType: CredentialEntityType;
+  entityType: CredentialType;
 
   @ApiProperty({
     description: 'ID of the entity (hospital or doctor)',

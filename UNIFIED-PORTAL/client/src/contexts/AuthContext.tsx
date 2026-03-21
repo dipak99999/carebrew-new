@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, ReactNode, useRef } from 'react';
 import { authApi, UnifiedUser } from '@/lib/api-clients/auth';
 import { toast } from 'sonner';
 
@@ -9,6 +9,7 @@ interface AuthContextType {
   doctor: UnifiedUser | null;       // backward compat for Doctor Portal pages
   isAuthenticated: boolean;
   isLoading: boolean;
+  accessToken: string | null;
   availablePortals: string[];
   login: (email: string, password: string) => Promise<void>;
   sendOtp: (email: string) => Promise<any>;
@@ -19,34 +20,65 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Only tokens in sessionStorage (survives page refresh, clears on tab close)
 const TK = 'unified_access_token';
 const RTK = 'unified_refresh_token';
-const UK = 'unified_user';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UnifiedUser | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const refreshTokenRef = useRef<string | null>(null);
 
+  // On mount: if token exists in sessionStorage, re-fetch user from API
   useEffect(() => {
-    const t = localStorage.getItem(TK);
-    const u = localStorage.getItem(UK);
-    if (t && u) { try { setUser(JSON.parse(u)); } catch { clearAuth(); } }
-    setIsLoading(false);
+    const init = async () => {
+      const savedToken = sessionStorage.getItem(TK);
+      const savedRefresh = sessionStorage.getItem(RTK);
+      if (savedToken) {
+        setAccessToken(savedToken);
+        refreshTokenRef.current = savedRefresh;
+        try {
+          // Re-login using refresh token to get fresh user data
+          if (savedRefresh) {
+            const res = await authApi.refresh(savedRefresh);
+            setAccessToken(res.accessToken);
+            sessionStorage.setItem(TK, res.accessToken);
+            if (res.refreshToken) {
+              sessionStorage.setItem(RTK, res.refreshToken);
+              refreshTokenRef.current = res.refreshToken;
+            }
+            setUser(res.user);
+          }
+        } catch {
+          // Token expired — clear
+          clearAuth();
+        }
+      }
+      setIsLoading(false);
+    };
+    init();
   }, []);
 
   const clearAuth = () => {
-    localStorage.removeItem(TK);
-    localStorage.removeItem(RTK);
-    localStorage.removeItem(UK);
-    localStorage.removeItem('active_portal');
+    sessionStorage.removeItem(TK);
+    sessionStorage.removeItem(RTK);
+    sessionStorage.removeItem('active_portal');
     setUser(null);
+    setAccessToken(null);
+    refreshTokenRef.current = null;
+  };
+
+  const saveTokens = (at: string, rt: string) => {
+    sessionStorage.setItem(TK, at);
+    sessionStorage.setItem(RTK, rt);
+    setAccessToken(at);
+    refreshTokenRef.current = rt;
   };
 
   const login = async (email: string, password: string) => {
     const res = await authApi.unifiedLogin(email, password);
-    localStorage.setItem(TK, res.accessToken);
-    localStorage.setItem(RTK, res.refreshToken);
-    localStorage.setItem(UK, JSON.stringify(res.user));
+    saveTokens(res.accessToken, res.refreshToken);
     setUser(res.user);
     toast.success('Login successful!');
   };
@@ -59,30 +91,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const verifyOtp = async (email: string, otp: string) => {
     const res = await authApi.verifyOtp(email, otp);
-    localStorage.setItem(TK, res.accessToken);
-    localStorage.setItem(RTK, res.refreshToken);
-    localStorage.setItem(UK, JSON.stringify(res.user));
+    saveTokens(res.accessToken, res.refreshToken);
     setUser(res.user);
     toast.success('Login successful!');
   };
 
   const logout = async () => {
-    try { const t = localStorage.getItem(TK); if (t) await authApi.logout(t); } catch {}
+    try {
+      const t = sessionStorage.getItem(TK);
+      if (t) await authApi.logout(t);
+    } catch {}
     clearAuth();
     toast.success('Logged out');
   };
 
   const refreshProfile = async () => {
-    const u = localStorage.getItem(UK);
-    if (u) try { setUser(JSON.parse(u)); } catch {}
+    const rt = sessionStorage.getItem(RTK);
+    if (rt) {
+      try {
+        const res = await authApi.refresh(rt);
+        saveTokens(res.accessToken, res.refreshToken || rt);
+        setUser(res.user);
+      } catch {}
+    }
   };
 
   return (
     <AuthContext.Provider value={{
       user,
       doctor: user,
-      isAuthenticated: !!user && !!localStorage.getItem(TK),
+      isAuthenticated: !!user && !!accessToken,
       isLoading,
+      accessToken,
       availablePortals: user?.availablePortals || [],
       login, sendOtp, verifyOtp, logout, refreshProfile,
     }}>

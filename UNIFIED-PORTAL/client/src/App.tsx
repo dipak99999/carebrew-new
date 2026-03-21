@@ -7,6 +7,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import Login from '@/pages/Login';
 import PortalSelector from '@/pages/portal-selector/PortalSelector';
 import NotFound from '@/pages/NotFound';
+const Register = lazy(() => import('@/pages/Register'));
 import { Loader2 } from 'lucide-react';
 
 // =====================================================================
@@ -158,6 +159,7 @@ export default function App() {
       <Routes>
         {/* Public */}
         <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<LazyPage><Register /></LazyPage>} />
         <Route path="/select-portal" element={<ProtectedRoute><PortalSelector /></ProtectedRoute>} />
 
         {/* =================== DOCTOR PORTAL =================== */}

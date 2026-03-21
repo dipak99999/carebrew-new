@@ -450,9 +450,11 @@ export class AuthService {
     state?: string;
     country?: string;
     pincode?: string;
-    hospitalName: string;
-    hospitalEmail: string;
-    hospitalPhone: string;
+    hospitalName?: string;
+    hospitalEmail?: string;
+    hospitalPhone?: string;
+    specialization?: string;
+    licenseNumber?: string;
     hospitalType?: string;
     registrationNumber?: string;
     taxId?: string;
@@ -935,6 +937,66 @@ export class AuthService {
           roleId: 'unified',
           roleName: 'Unified User',
           permissions: ['all'],
+        },
+      };
+    } finally {
+      await connection.end();
+    }
+  }
+
+  /**
+   * Refresh token using master_user table (for unified login sessions)
+   */
+  async unifiedRefresh(refreshToken: string): Promise<any> {
+    const payload = this.jwtService.verify(refreshToken, {
+      secret: this.configService.get('JWT_REFRESH_SECRET'),
+    });
+
+    const connection = await this.getSuperAdminConnection();
+    try {
+      const [rows] = await connection.execute(
+        'SELECT * FROM master_user WHERE id = ? AND refreshToken = ?',
+        [payload.sub, refreshToken],
+      );
+      const users = rows as any[];
+      if (!users || users.length === 0) {
+        throw new UnauthorizedException('Invalid refresh token');
+      }
+      const user = users[0];
+      if (user.status !== 'active') {
+        throw new UnauthorizedException('Account is not active');
+      }
+
+      const newPayload: JwtPayload = {
+        sub: user.id, email: user.email, roleId: 'unified',
+        roleName: 'Unified User', permissions: ['all'],
+        hospitalId: user.hasHospitalAccess ? user.id : undefined,
+      };
+      const accessToken = this.jwtService.sign(newPayload);
+      const newRefreshToken = this.jwtService.sign(newPayload, {
+        secret: this.configService.get('JWT_REFRESH_SECRET'),
+        expiresIn: this.configService.get('JWT_REFRESH_EXPIRATION') || '7d',
+      });
+      await connection.execute('UPDATE master_user SET refreshToken = ? WHERE id = ?', [newRefreshToken, user.id]);
+
+      let types: string[] = [];
+      try { if (user.types) types = typeof user.types === 'string' ? JSON.parse(user.types) : user.types; } catch {}
+      const availablePortals: string[] = [];
+      if (user.hasDoctorAccess) availablePortals.push('doctor');
+      if (user.hasHospitalAccess) { availablePortals.push('hospital-admin'); availablePortals.push('hospital-mgmt'); }
+      if (user.hasPatientAccess) availablePortals.push('patient');
+
+      return {
+        accessToken, refreshToken: newRefreshToken,
+        expiresIn: this.configService.get('JWT_EXPIRATION') || '8h',
+        user: {
+          id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName,
+          phone: user.phone, avatar: user.avatar, types, status: user.status,
+          hasDoctorAccess: !!user.hasDoctorAccess, hasHospitalAccess: !!user.hasHospitalAccess,
+          hasPatientAccess: !!user.hasPatientAccess, availablePortals,
+          hospitalName: user.hospitalName, hospitalId: user.hasHospitalAccess ? user.id : undefined,
+          isHospitalAdmin: !!user.hasHospitalAccess, doctorId: user.hasDoctorAccess ? user.id : undefined,
+          roleId: 'unified', roleName: 'Unified User', permissions: ['all'],
         },
       };
     } finally {

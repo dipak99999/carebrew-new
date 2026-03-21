@@ -21,7 +21,7 @@ import { DoctorsModule } from './modules/doctors/doctors.module';
 import { TreatmentsModule } from './modules/treatments/treatments.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { RecordsModule } from './modules/records/records.module';
-import { ComplianceModule } from './modules/compliance/compliance.module';
+// import { ComplianceModule } from './modules/compliance/compliance.module'; // TODO: merge with credentials
 import { AuditModule } from './modules/audit/audit.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { SettingsModule } from './modules/settings/settings.module';
@@ -77,7 +77,7 @@ import { RemindersModule } from './modules/reminders/reminders.module';
     BillingModule,
 
     // ===== Administrative =====
-    ComplianceModule,
+    // ComplianceModule, // TODO: merge with credentials module — disabled to avoid duplicate entity conflict
     AuditModule,
     AnalyticsModule,
     SettingsModule,

@@ -6,17 +6,17 @@ import {
   IsOptional,
   MaxLength,
 } from 'class-validator';
-import { CredentialVerificationStatus } from '../entities/credential.entity';
+import { CredentialStatus } from '../entities/credential.entity';
 
 export class VerifyCredentialDto {
   @ApiProperty({
     description: 'Verification status',
-    enum: CredentialVerificationStatus,
-    example: CredentialVerificationStatus.VERIFIED,
+    enum: CredentialStatus,
+    example: CredentialStatus.VERIFIED,
   })
-  @IsEnum(CredentialVerificationStatus)
+  @IsEnum(CredentialStatus)
   @IsNotEmpty()
-  verificationStatus: CredentialVerificationStatus;
+  verificationStatus: CredentialStatus;
 
   @ApiPropertyOptional({
     description: 'Notes about the verification',

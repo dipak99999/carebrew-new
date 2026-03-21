@@ -34,7 +34,10 @@ export default function PortalSelector() {
     }
   }, [availablePortals, setActivePortal, navigate]);
 
-  const accessible = PORTALS.filter(p => user?.[p.accessKey]);
+  // Show portals based on access flags OR availablePortals array
+  const accessible = PORTALS.filter(p =>
+    user?.[p.accessKey] === true || (user?.availablePortals || []).includes(p.id)
+  );
 
   return (
     <div className="min-h-screen bg-[#0a0f0d] flex items-center justify-center p-6">
@@ -63,6 +66,13 @@ export default function PortalSelector() {
             );
           })}
         </div>
+
+        {accessible.length === 0 && (
+          <div className="text-center p-8 rounded-2xl border border-[#1a2f23] bg-[#111a15]/80">
+            <p className="text-gray-400">No portals assigned to your account yet.</p>
+            <p className="text-gray-500 text-sm mt-2">Contact the Super Admin to get access to a portal.</p>
+          </div>
+        )}
 
         <div className="mt-8 text-center">
           <Button variant="ghost" onClick={logout} className="text-gray-500 hover:text-white hover:bg-[#111a15]"><LogOut className="h-4 w-4 mr-2" />Sign out</Button>

@@ -15,6 +15,12 @@ export interface RegisterDto {
   gender?: string;
   nationality?: string;
 
+  // Invitation token
+  inviteToken?: string;
+
+  // Hospital-specific
+  hospitalName?: string;
+
   // Address fields (shared across portals)
   address?: string;
   city?: string;
@@ -23,14 +29,16 @@ export interface RegisterDto {
   pincode?: string;
 
   // Credentials
-  medicalLicenseNumber: string;
+  medicalLicenseNumber?: string;
+  specialization?: string;
+  licenseNumber?: string;
   licenseExpiryDate?: string;
   medicalCouncilRegistration?: string;
   npiNumber?: string;
   deaNumber?: string;
 
   // Specialization
-  primarySpecialization: string;
+  primarySpecialization?: string;
   subSpecialization?: string;
   yearsOfExperience?: number;
 
@@ -75,7 +83,7 @@ export interface AddDoctorAccessDto {
   medicalCouncilRegistration?: string;
   npiNumber?: string;
   deaNumber?: string;
-  primarySpecialization: string;
+  primarySpecialization?: string;
   subSpecialization?: string;
   yearsOfExperience?: number;
   highestDegree?: string;

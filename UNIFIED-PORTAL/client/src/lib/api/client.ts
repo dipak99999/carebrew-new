@@ -1,7 +1,7 @@
 import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
 
-// API configuration — Doctor Portal backend
-const API_BASE_URL = import.meta.env.VITE_DOCTOR_API_URL || 'http://localhost:3002/api/v1';
+// API configuration — Unified Portal backend
+const API_BASE_URL = import.meta.env.VITE_DOCTOR_API_URL || 'http://localhost:3010/api/v1';
 
 // Create axios instance
 const apiClient: AxiosInstance = axios.create({
@@ -17,13 +17,13 @@ const TOKEN_KEY = 'unified_access_token';
 const REFRESH_TOKEN_KEY = 'unified_refresh_token';
 
 export const tokenStorage = {
-  getToken: (): string | null => localStorage.getItem(TOKEN_KEY),
-  setToken: (token: string): void => localStorage.setItem(TOKEN_KEY, token),
-  getRefreshToken: (): string | null => localStorage.getItem(REFRESH_TOKEN_KEY),
-  setRefreshToken: (token: string): void => localStorage.setItem(REFRESH_TOKEN_KEY, token),
+  getToken: (): string | null => sessionStorage.getItem(TOKEN_KEY),
+  setToken: (token: string): void => sessionStorage.setItem(TOKEN_KEY, token),
+  getRefreshToken: (): string | null => sessionStorage.getItem(REFRESH_TOKEN_KEY),
+  setRefreshToken: (token: string): void => sessionStorage.setItem(REFRESH_TOKEN_KEY, token),
   clearTokens: (): void => {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(REFRESH_TOKEN_KEY);
   },
 };
 

@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const AUTH_API = import.meta.env.VITE_AUTH_API_URL || 'http://localhost:3003/api/v1';
+const AUTH_API = import.meta.env.VITE_AUTH_API_URL || 'http://localhost:3010/api/v1';
 const authClient = axios.create({ baseURL: AUTH_API, timeout: 30000, headers: { 'Content-Type': 'application/json' } });
 
 export interface UnifiedUser {
@@ -35,18 +35,21 @@ export interface LoginResponse {
   user: UnifiedUser;
 }
 
+// Server wraps responses in { success, data, timestamp } — unwrap with .data.data
+const unwrap = (res: any) => res.data?.data || res.data;
+
 export const authApi = {
   unifiedLogin: async (email: string, password: string): Promise<LoginResponse> =>
-    (await authClient.post('/auth/unified-login', { email, password })).data,
+    unwrap(await authClient.post('/auth/unified-login', { email, password })),
 
   sendOtp: async (email: string) =>
-    (await authClient.post('/auth/send-otp', { email })).data,
+    unwrap(await authClient.post('/auth/send-otp', { email })),
 
   verifyOtp: async (email: string, otp: string): Promise<LoginResponse> =>
-    (await authClient.post('/auth/verify-otp', { email, otp })).data,
+    unwrap(await authClient.post('/auth/verify-otp', { email, otp })),
 
   refresh: async (refreshToken: string) =>
-    (await authClient.post('/auth/refresh', { refreshToken })).data,
+    unwrap(await authClient.post('/auth/refresh', { refreshToken })),
 
   logout: async (token: string) =>
     authClient.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` } }),

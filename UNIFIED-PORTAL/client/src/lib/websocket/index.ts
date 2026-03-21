@@ -22,6 +22,8 @@ export const appointmentsSocket = {
 export const notificationsSocket = {
   connect: noop,
   disconnect: noop,
+  on: (_event: string, _cb: any) => noop,
+  off: (_event: string, _cb: any) => noop,
   onNewNotification: (_cb: any) => noop,
 };
 
