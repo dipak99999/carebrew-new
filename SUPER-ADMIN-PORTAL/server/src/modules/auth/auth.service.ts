@@ -846,10 +846,14 @@ export class AuthService {
       throw new UnauthorizedException('Invalid OTP');
     }
 
-    // Clear OTP
+    // Clear OTP and activate admin on successful login
     admin.loginOtp = null;
     admin.loginOtpExpiresAt = null;
     admin.lastLoginAt = new Date();
+    // Ensure admin is active after successful OTP verification
+    if (admin.status === AdminStatus.PENDING) {
+      admin.status = AdminStatus.ACTIVE;
+    }
     await this.adminUserRepository.save(admin);
 
     // Generate tokens
