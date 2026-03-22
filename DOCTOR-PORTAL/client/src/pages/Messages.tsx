@@ -31,11 +31,11 @@ export default function Messages() {
 
   // Fetch conversations
   const { data: conversationsData, isLoading: conversationsLoading } = useConversations()
-  const conversations = conversationsData?.data || []
+  const conversations = Array.isArray(conversationsData?.data) ? conversationsData.data : Array.isArray(conversationsData) ? conversationsData : []
 
   // Fetch messages for selected conversation
   const { data: messagesData, isLoading: messagesLoading } = useMessages(selectedConversation || '')
-  const messages = messagesData?.data || []
+  const messages = Array.isArray(messagesData?.data) ? messagesData.data : Array.isArray(messagesData) ? messagesData : []
 
   // Send message mutation
   const sendMessageMutation = useSendMessage(selectedConversation || '')

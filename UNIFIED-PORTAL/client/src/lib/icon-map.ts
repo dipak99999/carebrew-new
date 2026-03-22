@@ -158,6 +158,7 @@ import {
   Grid,
   LayoutGrid,
   LayoutList,
+  LayoutDashboard,
   Table,
   Columns,
   Rows,
@@ -254,6 +255,11 @@ import {
   Gauge,
   Timer,
   Hourglass,
+  BedDouble,
+  Siren,
+  FlaskConical,
+  ScanLine,
+  FileBarChart,
   LucideIcon,
 } from 'lucide-react';
 
@@ -268,6 +274,7 @@ const iconMap: Record<string, LucideIcon> = {
   Grid,
   LayoutGrid,
   LayoutList,
+  LayoutDashboard,
   List,
   Table,
   Columns,
@@ -282,6 +289,11 @@ const iconMap: Record<string, LucideIcon> = {
   Stethoscope,
   Thermometer,
   Droplet,
+  BedDouble,
+  Siren,
+  FlaskConical,
+  ScanLine,
+  FileBarChart,
 
   // User & Profile
   User,

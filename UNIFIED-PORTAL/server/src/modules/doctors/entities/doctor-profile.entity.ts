@@ -150,9 +150,6 @@ export class Doctor extends BaseEntity {
 
   // ===== Relations to Doctor Portal modules =====
 
-  @OneToMany(() => PatientCase, (c) => c.doctor, { nullable: true })
-  patientCases: PatientCase[];
-
   @OneToMany(() => TreatmentPlan, (tp) => tp.doctor, { nullable: true })
   treatmentPlans: TreatmentPlan[];
 
