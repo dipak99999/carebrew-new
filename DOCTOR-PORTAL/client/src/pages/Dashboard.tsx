@@ -49,8 +49,8 @@ export default function Dashboard() {
     newRequests: casesData?.meta?.total || 0,
   }
 
-  const appointments = appointmentsData?.data || []
-  const newCases = casesData?.data || []
+  const appointments = (() => { const d = appointmentsData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
+  const newCases = (() => { const d = casesData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
   const notifications = notificationsData?.data?.slice(0, 3) || []
 
   if (statsLoading && casesLoading && appointmentsLoading) {

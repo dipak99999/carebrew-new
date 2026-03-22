@@ -46,7 +46,7 @@ export default function DoctorDirectory() {
     specialization: specialtyFilter !== 'All' ? specialtyFilter : undefined,
   })
 
-  const doctors = doctorsData?.data || []
+  const doctors = (() => { const d = doctorsData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
   const totalDoctors = doctorsData?.meta?.total || 0
 
   return (

@@ -40,7 +40,7 @@ export default function CreateInvoice() {
 
   // Fetch patients from API
   const { data: patientsData } = usePatients()
-  const patients = patientsData?.data || []
+  const patients = (() => { const d = patientsData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
 
   // Create invoice mutation
   const createInvoice = useCreateInvoice()

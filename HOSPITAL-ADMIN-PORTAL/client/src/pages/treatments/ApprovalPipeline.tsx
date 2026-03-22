@@ -82,10 +82,10 @@ export default function ApprovalPipeline() {
   const isLoading = loadingPendingReview || loadingInReview || loadingPendingPatient || loadingApproved
 
   const pipelineData = {
-    pending_review: pendingReviewData?.data || [],
-    in_review: inReviewData?.data || [],
-    pending_patient: pendingPatientData?.data || [],
-    approved: approvedData?.data || [],
+    pending_review: (() => { const d = pendingReviewData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })(),
+    in_review: (() => { const d = inReviewData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })(),
+    pending_patient: (() => { const d = pendingPatientData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })(),
+    approved: (() => { const d = approvedData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })(),
   }
 
   const totalValue = Object.values(pipelineData)

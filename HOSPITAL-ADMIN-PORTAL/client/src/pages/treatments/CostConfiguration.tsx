@@ -74,7 +74,7 @@ export default function CostConfiguration() {
 
   // Fetch treatments for reference data
   const { data: treatmentsData, isLoading } = useTreatments()
-  const treatments = treatmentsData?.data || []
+  const treatments = (() => { const d = treatmentsData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
 
   // Get unique treatment types from actual data
   const treatmentTypes = Array.from(new Set(treatments.map(t => t.treatmentName)))

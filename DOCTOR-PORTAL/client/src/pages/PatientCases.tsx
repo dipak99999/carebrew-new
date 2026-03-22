@@ -62,7 +62,7 @@ export default function PatientCases() {
   // Fetch case statistics
   const { data: statsData } = useCaseStats()
 
-  const cases = casesData?.data || []
+  const cases = (() => { const d = casesData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
 
   // Filter cases based on active tab
   const filteredCases = cases.filter((c: any) => {

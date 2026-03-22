@@ -65,8 +65,8 @@ export default function InsuranceClaims() {
   // Fetch patients to display patient names
   const { data: patientsData } = usePatients()
 
-  const claims = claimsData?.data || []
-  const patients = patientsData?.data || []
+  const claims = (() => { const d = claimsData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
+  const patients = (() => { const d = patientsData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
 
   // Create a patient map for quick lookups
   const patientMap = new Map(patients.map(p => [p.id, p]))

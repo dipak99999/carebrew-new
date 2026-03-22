@@ -45,7 +45,7 @@ export default function PatientRecords() {
   const markAsReviewed = useMarkRecordAsReviewed()
   const downloadRecord = useDownloadRecord()
 
-  const records = recordsData?.data || []
+  const records = (() => { const d = recordsData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
 
   const filteredRecords = records.filter((record) => {
     const matchesSearch =

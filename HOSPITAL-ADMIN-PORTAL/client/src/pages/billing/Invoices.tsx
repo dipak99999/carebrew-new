@@ -66,8 +66,8 @@ export default function Invoices() {
   // Fetch patients to display patient names
   const { data: patientsData } = usePatients()
 
-  const invoices = invoicesData?.data || []
-  const patients = patientsData?.data || []
+  const invoices = (() => { const d = invoicesData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
+  const patients = (() => { const d = patientsData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
 
   // Create a patient map for quick lookups
   const patientMap = new Map(patients.map(p => [p.id, p]))

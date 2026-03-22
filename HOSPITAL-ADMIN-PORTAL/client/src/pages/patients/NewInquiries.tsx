@@ -46,7 +46,7 @@ export default function NewInquiries() {
     search: searchQuery || undefined,
   })
 
-  const inquiries = patientsData?.data || []
+  const inquiries = (() => { const d = patientsData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
   const totalInquiries = patientsData?.meta?.total || 0
 
   return (

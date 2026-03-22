@@ -72,7 +72,8 @@ export default function TreatmentProposals() {
     toast.error('Failed to load treatment proposals')
   }
 
-  const proposals = proposalsData?.data || []
+  const rawData = proposalsData?.data;
+  const proposals = Array.isArray(rawData) ? rawData : Array.isArray(rawData?.data) ? rawData.data : []
 
   // Client-side filtering for search
   const filteredProposals = proposals.filter((proposal) => {

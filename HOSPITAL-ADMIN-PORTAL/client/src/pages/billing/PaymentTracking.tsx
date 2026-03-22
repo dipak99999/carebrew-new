@@ -58,7 +58,7 @@ export default function PaymentTracking() {
     status: statusFilter !== 'all' ? statusFilter : undefined,
   })
 
-  const invoices = invoicesData?.data || []
+  const invoices = (() => { const d = invoicesData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
 
   // Transform invoices to payment-like structure
   const payments = invoices.map(invoice => ({

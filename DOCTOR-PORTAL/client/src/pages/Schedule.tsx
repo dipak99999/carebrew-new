@@ -62,7 +62,7 @@ export default function Schedule() {
     endDate,
     limit: 100,
   })
-  const appointments = appointmentsData?.data || []
+  const appointments = (() => { const d = appointmentsData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
 
   // Mutations
   const confirmMutation = useConfirmAppointment()
