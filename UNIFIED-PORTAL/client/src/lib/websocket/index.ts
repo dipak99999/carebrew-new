@@ -1,36 +1,38 @@
-// WebSocket shim for unified portal
-// Doctor Portal pages import connectAllSockets, disconnectAllSockets, etc.
-// In the unified portal, WebSocket connections are optional — they'll be connected
-// when the Doctor Portal context is active.
+// WebSocket stubs for unified portal
+// All portal pages that use sockets will get these no-op stubs
+// Real WebSocket connections can be added later per portal context
 
 const noop = () => {};
 
-export const messagesSocket = {
+// Generic socket stub with all common methods
+const createSocketStub = () => ({
   connect: noop,
   disconnect: noop,
+  on: (_event: string, _cb: any) => noop,
+  off: (_event: string, _cb: any) => noop,
+  emit: (_event: string, ..._args: any[]) => noop,
+  send: (_data: any) => noop,
+  onAny: (_cb: any) => noop,
+  offAny: (_cb: any) => noop,
+  connected: false,
+});
+
+export const messagesSocket = {
+  ...createSocketStub(),
   sendMessage: noop,
   onNewMessage: (_cb: any) => noop,
   onMessageRead: (_cb: any) => noop,
 };
 
 export const appointmentsSocket = {
-  connect: noop,
-  disconnect: noop,
+  ...createSocketStub(),
   onAppointmentUpdate: (_cb: any) => noop,
 };
 
 export const notificationsSocket = {
-  connect: noop,
-  disconnect: noop,
-  on: (_event: string, _cb: any) => noop,
-  off: (_event: string, _cb: any) => noop,
+  ...createSocketStub(),
   onNewNotification: (_cb: any) => noop,
 };
 
-export const connectAllSockets = (_token: string) => {
-  // TODO: Connect to Doctor Portal WebSocket when in doctor context
-};
-
-export const disconnectAllSockets = () => {
-  // TODO: Disconnect all sockets
-};
+export const connectAllSockets = (_token: string) => {};
+export const disconnectAllSockets = () => {};

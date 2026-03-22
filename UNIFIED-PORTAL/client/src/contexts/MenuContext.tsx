@@ -21,6 +21,37 @@ interface MenuContextType {
 
 const MenuContext = createContext<MenuContextType | undefined>(undefined);
 
+// Doctor Portal static fallback menus
+const DOCTOR_MENUS: MenuItem[] = [
+  { label: 'Dashboard', icon: 'LayoutDashboard', path: '/doctor' },
+  { label: 'Patient Cases', icon: 'Users', path: '/doctor/cases' },
+  { label: 'Treatment Plans', icon: 'ClipboardList', path: '/doctor/treatments' },
+  { label: 'Patient Records', icon: 'FileText', path: '/doctor/records' },
+  { label: 'Messages', icon: 'MessageSquare', path: '/doctor/messages' },
+  { label: 'Schedule', icon: 'Calendar', path: '/doctor/schedule' },
+  { label: 'Notifications', icon: 'Bell', path: '/doctor/notifications' },
+];
+const DOCTOR_BOTTOM: MenuItem[] = [
+  { label: 'Credentials', icon: 'Award', path: '/doctor/credentials' },
+  { label: 'Settings', icon: 'Settings', path: '/doctor/settings' },
+];
+
+// Hospital Admin static fallback menus
+const HOSPITAL_MENUS: MenuItem[] = [
+  { label: 'Dashboard', icon: 'LayoutDashboard', path: '/hospital' },
+  { label: 'Patients', icon: 'Users', path: '/hospital/patients' },
+  { label: 'Doctors', icon: 'Stethoscope', path: '/hospital/doctors' },
+  { label: 'Treatments', icon: 'ClipboardList', path: '/hospital/treatments' },
+  { label: 'Records', icon: 'FileText', path: '/hospital/records' },
+  { label: 'Billing', icon: 'CreditCard', path: '/hospital/billing' },
+  { label: 'Compliance', icon: 'Shield', path: '/hospital/compliance' },
+  { label: 'Analytics', icon: 'BarChart3', path: '/hospital/analytics' },
+];
+const HOSPITAL_BOTTOM: MenuItem[] = [
+  { label: 'Settings', icon: 'Settings', path: '/hospital/settings' },
+  { label: 'Help', icon: 'HelpCircle', path: '/hospital/settings/help' },
+];
+
 // Hospital Management static menus (no dynamic backend)
 const MGMT_MENUS: MenuItem[] = [
   { label: 'Dashboard', icon: 'LayoutDashboard', path: '/management' },
@@ -60,12 +91,46 @@ const PATIENT_BOTTOM: MenuItem[] = [
 
 const BOTTOM_KW = ['profile', 'settings', 'help', 'support', 'credential'];
 
+// Map Super Admin menu paths → actual unified portal routes
+const PATH_MAP: Record<string, Record<string, string>> = {
+  '/doctor': {
+    '/dashboard': '/doctor',
+    '/patient_cases': '/doctor/cases',
+    '/treatment_plans': '/doctor/treatments',
+    '/patient_records': '/doctor/records',
+    '/communication': '/doctor/messages',
+    '/shedule': '/doctor/schedule',
+    '/schedule': '/doctor/schedule',
+    '/credentials': '/doctor/credentials',
+    '/notifications': '/doctor/notifications',
+    '/settings': '/doctor/settings',
+  },
+  '/hospital': {
+    '/dashboard': '/hospital',
+    '/patients': '/hospital/patients',
+    '/doctors': '/hospital/doctors',
+    '/treatments': '/hospital/treatments',
+    '/records': '/hospital/records',
+    '/billing': '/hospital/billing',
+    '/compliance': '/hospital/compliance',
+    '/analytics': '/hospital/analytics',
+    '/settings': '/hospital/settings',
+  },
+};
+
+function mapPath(rawPath: string, prefix: string): string {
+  const map = PATH_MAP[prefix];
+  if (map && map[rawPath]) return map[rawPath];
+  // Default: prefix + rawPath
+  return `${prefix}${rawPath.startsWith('/') ? '' : '/'}${rawPath}`;
+}
+
 function flattenMenus(obj: any, prefix: string): MenuItem[] {
   if (!obj || typeof obj !== 'object') return [];
   return Object.values(obj).filter((v: any) => v?.label).map((item: any) => ({
     label: item.label,
     icon: item.icon,
-    path: item.path ? `${prefix}${item.path.startsWith('/') ? '' : '/'}${item.path}` : prefix,
+    path: item.path ? mapPath(item.path, prefix) : prefix,
     badge: item.badge,
     children: item.children ? flattenMenus(item.children, prefix) : undefined,
   }));
@@ -91,16 +156,30 @@ export function MenuProvider({ children }: { children: ReactNode }) {
           setMenuItems(PATIENT_MENUS);
           setBottomItems(PATIENT_BOTTOM);
         } else {
-          const key = activePortal === 'doctor' ? 'doctor' : 'Hospital Admin';
+          const key = activePortal === 'doctor' ? 'doctor' : 'hospital-admin';
           const prefix = activePortal === 'doctor' ? '/doctor' : '/hospital';
-          const res = await axios.get(`${SA_API}/menus/active/${encodeURIComponent(key)}`);
-          // API returns: { success: true, data: menuStructure, timestamp: ... }
-          const structure = res.data?.data || res.data?.menuStructure || {};
-          const all = flattenMenus(structure, prefix);
-          const main = all.filter(i => !BOTTOM_KW.some(k => i.label.toLowerCase().includes(k)));
-          const bottom = all.filter(i => BOTTOM_KW.some(k => i.label.toLowerCase().includes(k)));
-          setMenuItems(main);
-          setBottomItems(bottom);
+          const fallbackMain = activePortal === 'doctor' ? DOCTOR_MENUS : HOSPITAL_MENUS;
+          const fallbackBottom = activePortal === 'doctor' ? DOCTOR_BOTTOM : HOSPITAL_BOTTOM;
+
+          try {
+            const res = await axios.get(`${SA_API}/menus/active/${key}`);
+            const structure = res.data?.data || res.data?.menuStructure || null;
+            if (structure && typeof structure === 'object' && Object.keys(structure).length > 0) {
+              const all = flattenMenus(structure, prefix);
+              const main = all.filter(i => !BOTTOM_KW.some(k => i.label.toLowerCase().includes(k)));
+              const bottom = all.filter(i => BOTTOM_KW.some(k => i.label.toLowerCase().includes(k)));
+              setMenuItems(main.length > 0 ? main : fallbackMain);
+              setBottomItems(bottom.length > 0 ? bottom : fallbackBottom);
+            } else {
+              // API returned null/empty — use static fallback
+              setMenuItems(fallbackMain);
+              setBottomItems(fallbackBottom);
+            }
+          } catch {
+            // API failed — use static fallback
+            setMenuItems(fallbackMain);
+            setBottomItems(fallbackBottom);
+          }
         }
       } catch { setMenuItems([]); setBottomItems([]); }
       setIsLoading(false);
