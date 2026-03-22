@@ -64,7 +64,7 @@ export default function AllPatients() {
     limit: 10,
   })
 
-  const patients = patientsData?.data || []
+  const patients = (() => { const d = patientsData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
   const totalPatients = patientsData?.meta?.total || 0
   const totalPages = patientsData?.meta?.totalPages || 1
 

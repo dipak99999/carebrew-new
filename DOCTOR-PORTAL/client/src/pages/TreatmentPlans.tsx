@@ -52,7 +52,7 @@ export default function TreatmentPlans() {
   const sendPlan = useSendTreatmentPlan()
   const duplicatePlan = useDuplicateTreatmentPlan()
 
-  const plans = plansData?.data || []
+  const plans = (() => { const d = plansData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
 
   const filteredPlans = plans.filter((plan) =>
     plan.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||

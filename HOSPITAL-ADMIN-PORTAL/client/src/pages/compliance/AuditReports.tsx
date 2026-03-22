@@ -69,7 +69,7 @@ export default function AuditReports() {
   const { data: auditData, isLoading, error } = useAuditLogs(filters)
   const exportAudit = useExportAuditTrail()
 
-  const auditLogs = auditData?.data || []
+  const auditLogs = (() => { const d = auditData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
 
   const filteredReports = auditLogs.filter((log: AuditLog) => {
     const matchesSearch =

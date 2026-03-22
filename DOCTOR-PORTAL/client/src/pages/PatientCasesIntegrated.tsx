@@ -61,7 +61,7 @@ export default function PatientCases() {
 
   const { data: stats } = useCaseStats()
 
-  const cases = casesData?.data || []
+  const cases = (() => { const d = casesData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
   const meta = casesData?.meta
 
   const newCases = cases.filter((c: any) => c.status === 'new')

@@ -27,9 +27,16 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
         try {
           const currentUser = await authService.getCurrentUser();
           setUser(currentUser);
-        } catch (error) {
-          authService.clearAuth();
-          setUser(null);
+        } catch (error: any) {
+          console.error('Auth init error:', error);
+          // Only clear auth on 401/403 errors, not network errors
+          if (error?.response?.status === 401 || error?.response?.status === 403) {
+            authService.clearAuth();
+            setUser(null);
+          } else {
+            // For network errors, use stored user as fallback
+            setUser(storedUser);
+          }
         }
       }
       setIsLoading(false);

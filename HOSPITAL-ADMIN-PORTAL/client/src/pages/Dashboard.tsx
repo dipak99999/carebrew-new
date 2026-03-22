@@ -126,9 +126,8 @@ export default function Dashboard() {
 
   // Add notification alerts
   // notifications.data is { data: [...], total, unreadCount }
-  const notificationsList = Array.isArray(notifications?.data)
-    ? notifications.data
-    : (notifications?.data?.data || [])
+  const nData = notifications?.data;
+  const notificationsList = Array.isArray(nData) ? nData : Array.isArray(nData?.data) ? nData.data : []
   if (notificationsList.length > 0) {
     notificationsList.slice(0, 2).forEach((notif: any) => {
       alerts.push({

@@ -37,7 +37,7 @@ export default function Notifications() {
 
   // Fetch notifications
   const { data: notificationsData, isLoading } = useNotifications(activeTab === 'unread')
-  const notifications = notificationsData?.data || []
+  const notifications = (() => { const d = notificationsData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
 
   // Fetch unread count
   const { data: unreadCountData } = useUnreadNotificationsCount()

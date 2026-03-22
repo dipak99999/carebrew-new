@@ -101,7 +101,7 @@ export default function UserManagement() {
   const updateUser = useUpdateUser()
   const deleteUser = useDeleteUser()
 
-  const users = usersData?.data || []
+  const users = (() => { const d = usersData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
   const counts = {
     total: users.length,
     active: users.filter((u) => u.status === 'active').length,

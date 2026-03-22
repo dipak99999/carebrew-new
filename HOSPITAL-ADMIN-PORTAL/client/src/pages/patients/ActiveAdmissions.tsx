@@ -52,7 +52,7 @@ export default function ActiveAdmissions() {
     search: searchQuery || undefined,
   })
 
-  const activePatients = patientsData?.data || []
+  const activePatients = (() => { const d = patientsData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
   const totalActive = patientsData?.meta?.total || 0
 
   return (

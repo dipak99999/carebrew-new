@@ -41,6 +41,17 @@ apiClient.interceptors.request.use(
   }
 );
 
+// Response interceptor - Unwrap { success, data } wrapper so hooks get inner data
+apiClient.interceptors.response.use(
+  (response) => {
+    // If response.data is wrapped in { success, data }, unwrap it
+    if (response.data && typeof response.data === 'object' && 'success' in response.data && 'data' in response.data) {
+      response.data = response.data.data;
+    }
+    return response;
+  },
+);
+
 // Response interceptor - Handle token refresh
 let isRefreshing = false;
 let failedQueue: Array<{

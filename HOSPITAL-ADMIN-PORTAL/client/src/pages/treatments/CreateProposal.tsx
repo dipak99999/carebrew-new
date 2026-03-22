@@ -59,8 +59,8 @@ export default function CreateProposal() {
   const { data: doctorsData, isLoading: isLoadingDoctors } = useDoctors({ limit: 100, status: 'active' })
   const createProposalMutation = useCreateProposal()
 
-  const patients = patientsData?.data || []
-  const doctors = doctorsData?.data || []
+  const patients = (() => { const d = patientsData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
+  const doctors = (() => { const d = doctorsData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
 
   const template = treatmentTemplates.find((t) => t.id === selectedTemplate)
   const services = additionalServices.filter((s) => selectedServices.includes(s.id))

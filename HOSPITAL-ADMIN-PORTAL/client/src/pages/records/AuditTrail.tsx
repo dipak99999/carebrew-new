@@ -78,7 +78,7 @@ export default function AuditTrail() {
     limit: 100,
   })
 
-  const auditLogs = auditData?.data || []
+  const auditLogs = (() => { const d = auditData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
 
   // Filter logs based on search query
   const filteredLogs = useMemo(() => {

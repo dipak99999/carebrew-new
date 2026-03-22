@@ -62,15 +62,16 @@ export default function RecordRequests() {
   const [categoryFilter, setCategoryFilter] = useState('all')
 
   // Fetch documents with filters
-  const { data: documents, isLoading, error } = useDocuments({
+  const { data: documentsRaw, isLoading, error } = useDocuments({
     category: categoryFilter !== 'all' ? categoryFilter : undefined,
   })
+  const documents = Array.isArray(documentsRaw) ? documentsRaw : Array.isArray((documentsRaw as any)?.data) ? (documentsRaw as any).data : []
 
   // Filter documents based on search and status
   const filteredRequests = useMemo(() => {
-    if (!documents) return []
+    if (!documents || !Array.isArray(documents)) return []
 
-    return documents.filter((doc) => {
+    return documents.filter((doc: any) => {
       const matchesSearch =
         doc.fileName.toLowerCase().includes(searchQuery.toLowerCase()) ||
         doc.originalName.toLowerCase().includes(searchQuery.toLowerCase()) ||

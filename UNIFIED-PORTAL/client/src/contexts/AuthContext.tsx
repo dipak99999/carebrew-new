@@ -23,6 +23,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 // Only tokens in sessionStorage (survives page refresh, clears on tab close)
 const TK = 'unified_access_token';
 const RTK = 'unified_refresh_token';
+const UK = 'unified_user';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UnifiedUser | null>(null);
@@ -35,6 +36,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const init = async () => {
       const savedToken = sessionStorage.getItem(TK);
       const savedRefresh = sessionStorage.getItem(RTK);
+      const savedUser = sessionStorage.getItem(UK);
+
       if (savedToken) {
         setAccessToken(savedToken);
         refreshTokenRef.current = savedRefresh;
@@ -49,10 +52,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               refreshTokenRef.current = res.refreshToken;
             }
             setUser(res.user);
+            sessionStorage.setItem(UK, JSON.stringify(res.user));
           }
-        } catch {
-          // Token expired — clear
-          clearAuth();
+        } catch (error: any) {
+          console.error('Auth refresh error:', error);
+          // Only clear auth on 401/403 errors, not network errors
+          if (error?.response?.status === 401 || error?.response?.status === 403) {
+            clearAuth();
+          } else if (savedUser) {
+            // For network errors, use stored user as fallback
+            try {
+              setUser(JSON.parse(savedUser));
+            } catch {
+              clearAuth();
+            }
+          }
         }
       }
       setIsLoading(false);
@@ -63,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearAuth = () => {
     sessionStorage.removeItem(TK);
     sessionStorage.removeItem(RTK);
+    sessionStorage.removeItem(UK);
     sessionStorage.removeItem('active_portal');
     setUser(null);
     setAccessToken(null);
@@ -80,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const res = await authApi.unifiedLogin(email, password);
     saveTokens(res.accessToken, res.refreshToken);
     setUser(res.user);
+    sessionStorage.setItem(UK, JSON.stringify(res.user));
     toast.success('Login successful!');
   };
 
@@ -93,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const res = await authApi.verifyOtp(email, otp);
     saveTokens(res.accessToken, res.refreshToken);
     setUser(res.user);
+    sessionStorage.setItem(UK, JSON.stringify(res.user));
     toast.success('Login successful!');
   };
 
