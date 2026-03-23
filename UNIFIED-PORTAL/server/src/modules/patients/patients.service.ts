@@ -184,15 +184,15 @@ export class PatientsService {
     if (search) {
       queryBuilder.andWhere(
         new Brackets((qb) => {
-          qb.where('patient.firstName ILIKE :search', {
+          qb.where('patient.firstName LIKE :search', {
             search: `%${search}%`,
           })
-            .orWhere('patient.lastName ILIKE :search', {
+            .orWhere('patient.lastName LIKE :search', {
               search: `%${search}%`,
             })
-            .orWhere('patient.email ILIKE :search', { search: `%${search}%` })
-            .orWhere('patient.phone ILIKE :search', { search: `%${search}%` })
-            .orWhere('patient.patientNumber ILIKE :search', {
+            .orWhere('patient.email LIKE :search', { search: `%${search}%` })
+            .orWhere('patient.phone LIKE :search', { search: `%${search}%` })
+            .orWhere('patient.patientNumber LIKE :search', {
               search: `%${search}%`,
             });
         }),
@@ -547,10 +547,10 @@ export class PatientsService {
   async search(query: string, limit: number = 10): Promise<Patient[]> {
     return await this.patientRepository
       .createQueryBuilder('patient')
-      .where('patient.firstName ILIKE :query', { query: `%${query}%` })
-      .orWhere('patient.lastName ILIKE :query', { query: `%${query}%` })
-      .orWhere('patient.email ILIKE :query', { query: `%${query}%` })
-      .orWhere('patient.patientNumber ILIKE :query', { query: `%${query}%` })
+      .where('patient.firstName LIKE :query', { query: `%${query}%` })
+      .orWhere('patient.lastName LIKE :query', { query: `%${query}%` })
+      .orWhere('patient.email LIKE :query', { query: `%${query}%` })
+      .orWhere('patient.patientNumber LIKE :query', { query: `%${query}%` })
       .limit(limit)
       .getMany();
   }

@@ -117,7 +117,7 @@ export const useInvoices = (filters?: any) => {
       if (filters?.page) params.append('page', filters.page.toString());
       if (filters?.limit) params.append('limit', filters.limit.toString());
 
-      const response = await apiClient.get<ApiResponse<Invoice[]>>(`/invoices?${params.toString()}`);
+      const response = await apiClient.get<ApiResponse<Invoice[]>>(`/billing/invoices?${params.toString()}`);
       return response.data;
     },
   });
@@ -128,7 +128,7 @@ export const useInvoice = (id: string) => {
   return useQuery({
     queryKey: ['invoice', id],
     queryFn: async () => {
-      const response = await apiClient.get<ApiResponse<Invoice>>(`/invoices/${id}`);
+      const response = await apiClient.get<ApiResponse<Invoice>>(`/billing/invoices/${id}`);
       return response.data.data;
     },
     enabled: !!id,
@@ -141,7 +141,7 @@ export const useCreateInvoice = () => {
 
   return useMutation({
     mutationFn: async (data: CreateInvoiceDto) => {
-      const response = await apiClient.post<ApiResponse<Invoice>>('/invoices', data);
+      const response = await apiClient.post<ApiResponse<Invoice>>('/billing/invoices', data);
       return response.data.data;
     },
     onSuccess: () => {
@@ -160,7 +160,7 @@ export const useUpdateInvoice = () => {
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<CreateInvoiceDto> }) => {
-      const response = await apiClient.patch<ApiResponse<Invoice>>(`/invoices/${id}`, data);
+      const response = await apiClient.patch<ApiResponse<Invoice>>(`/billing/invoices/${id}`, data);
       return response.data.data;
     },
     onSuccess: (_, variables) => {
@@ -180,7 +180,7 @@ export const useRecordPayment = () => {
 
   return useMutation({
     mutationFn: async ({ invoiceId, data }: { invoiceId: string; data: RecordPaymentDto }) => {
-      const response = await apiClient.post<ApiResponse<Invoice>>(`/invoices/${invoiceId}/payment`, data);
+      const response = await apiClient.post<ApiResponse<Invoice>>(`/billing/invoices/${invoiceId}/payment`, data);
       return response.data.data;
     },
     onSuccess: (_, variables) => {
@@ -200,7 +200,7 @@ export const useSendInvoice = () => {
 
   return useMutation({
     mutationFn: async (invoiceId: string) => {
-      const response = await apiClient.post<ApiResponse<Invoice>>(`/invoices/${invoiceId}/send`);
+      const response = await apiClient.post<ApiResponse<Invoice>>(`/billing/invoices/${invoiceId}/send`);
       return response.data.data;
     },
     onSuccess: (_, invoiceId) => {
@@ -225,7 +225,7 @@ export const useInsuranceClaims = (filters?: any) => {
       if (filters?.page) params.append('page', filters.page.toString());
       if (filters?.limit) params.append('limit', filters.limit.toString());
 
-      const response = await apiClient.get<ApiResponse<InsuranceClaim[]>>(`/insurance-claims?${params.toString()}`);
+      const response = await apiClient.get<ApiResponse<InsuranceClaim[]>>(`/billing/claims?${params.toString()}`);
       return response.data;
     },
   });
@@ -236,7 +236,7 @@ export const useInsuranceClaim = (id: string) => {
   return useQuery({
     queryKey: ['insurance-claim', id],
     queryFn: async () => {
-      const response = await apiClient.get<ApiResponse<InsuranceClaim>>(`/insurance-claims/${id}`);
+      const response = await apiClient.get<ApiResponse<InsuranceClaim>>(`/billing/claims/${id}`);
       return response.data.data;
     },
     enabled: !!id,
@@ -249,7 +249,7 @@ export const useCreateClaim = () => {
 
   return useMutation({
     mutationFn: async (data: CreateClaimDto) => {
-      const response = await apiClient.post<ApiResponse<InsuranceClaim>>('/insurance-claims', data);
+      const response = await apiClient.post<ApiResponse<InsuranceClaim>>('/billing/claims', data);
       return response.data.data;
     },
     onSuccess: () => {
@@ -268,7 +268,7 @@ export const useSubmitClaim = () => {
 
   return useMutation({
     mutationFn: async (claimId: string) => {
-      const response = await apiClient.post<ApiResponse<InsuranceClaim>>(`/insurance-claims/${claimId}/submit`);
+      const response = await apiClient.post<ApiResponse<InsuranceClaim>>(`/billing/claims/${claimId}/submit`);
       return response.data.data;
     },
     onSuccess: (_, claimId) => {
@@ -288,7 +288,7 @@ export const useApproveClaim = () => {
 
   return useMutation({
     mutationFn: async ({ id, approvedAmount }: { id: string; approvedAmount: number }) => {
-      const response = await apiClient.post<ApiResponse<InsuranceClaim>>(`/insurance-claims/${id}/approve`, { approvedAmount });
+      const response = await apiClient.post<ApiResponse<InsuranceClaim>>(`/billing/claims/${id}/process`, { approvedAmount });
       return response.data.data;
     },
     onSuccess: (_, variables) => {
@@ -311,7 +311,7 @@ export const useRevenueReports = (filters?: { startDate?: string; endDate?: stri
       if (filters?.startDate) params.append('startDate', filters.startDate);
       if (filters?.endDate) params.append('endDate', filters.endDate);
 
-      const response = await apiClient.get<ApiResponse<any>>(`/billing/revenue-reports?${params.toString()}`);
+      const response = await apiClient.get<ApiResponse<any>>(`/billing/reports/revenue?${params.toString()}`);
       return response.data.data;
     },
   });

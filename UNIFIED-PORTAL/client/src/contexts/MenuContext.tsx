@@ -106,15 +106,49 @@ const PATH_MAP: Record<string, Record<string, string>> = {
     '/settings': '/doctor/settings',
   },
   '/hospital': {
+    // Dashboard
     '/dashboard': '/hospital',
+    // Doctors
+    '/doctor': '/hospital/doctors',
+    '/doctor/directory': '/hospital/doctors',
+    '/doctors/add_doctors': '/hospital/doctors/add',
+    '/doctors/credentials': '/hospital/compliance',
+    // Patients
     '/patients': '/hospital/patients',
-    '/doctors': '/hospital/doctors',
-    '/treatments': '/hospital/treatments',
-    '/records': '/hospital/records',
+    '/patients/all_patients': '/hospital/patients',
+    '/patients/new_inqueries': '/hospital/patients/inquiries',
+    '/patients/active_admission': '/hospital/patients/admissions',
+    // Treatments
+    '/treatment': '/hospital/treatments',
+    '/treatment/proposals': '/hospital/treatments',
+    '/treatment/pipline': '/hospital/treatments/pipeline',
+    '/treatment/pipeline': '/hospital/treatments/pipeline',
+    '/treatment/templates': '/hospital/treatments/costs',
+    '/treatment/cost_config': '/hospital/treatments/costs',
+    // Medical Records
+    '/medical_records': '/hospital/records',
+    '/medical_records/requests': '/hospital/records',
+    '/medical_records/upload': '/hospital/records/upload',
+    '/medical_records/audit_trial': '/hospital/records/audit',
+    '/medical_records/fhir_integration': '/hospital/records/fhir',
+    // Other
     '/billing': '/hospital/billing',
     '/compliance': '/hospital/compliance',
     '/analytics': '/hospital/analytics',
     '/settings': '/hospital/settings',
+  },
+  '/patient': {
+    '/home': '/patient',
+    '/health_wallet': '/patient/health-wallet',
+    '/find_care': '/patient/find-care',
+    '/my_treatment': '/patient/treatments',
+    '/message': '/patient/messages',
+    '/billing': '/patient/billing',
+    '/follow_up_care': '/patient/follow-up',
+    '/follow-up_care': '/patient/follow-up',
+    '/profile': '/patient/profile',
+    '/setting': '/patient/settings',
+    '/notifications': '/patient/notifications',
   },
 };
 
@@ -149,20 +183,26 @@ export function MenuProvider({ children }: { children: ReactNode }) {
     const fetch = async () => {
       setIsLoading(true);
       try {
-        if (activePortal === 'hospital-mgmt') {
-          setMenuItems(MGMT_MENUS);
-          setBottomItems(MGMT_BOTTOM);
-        } else if (activePortal === 'patient') {
-          setMenuItems(PATIENT_MENUS);
-          setBottomItems(PATIENT_BOTTOM);
+        // Map internal portal type → Super Admin DB portal name + route prefix + fallbacks
+        const portalConfig: Record<string, { apiKey: string; prefix: string; fallbackMain: MenuItem[]; fallbackBottom: MenuItem[] }> = {
+          'doctor': { apiKey: 'doctor', prefix: '/doctor', fallbackMain: DOCTOR_MENUS, fallbackBottom: DOCTOR_BOTTOM },
+          'hospital-admin': { apiKey: 'Hospital Admin', prefix: '/hospital', fallbackMain: HOSPITAL_MENUS, fallbackBottom: HOSPITAL_BOTTOM },
+          'hospital-mgmt': { apiKey: '', prefix: '/management', fallbackMain: MGMT_MENUS, fallbackBottom: MGMT_BOTTOM },
+          'patient': { apiKey: 'Patient', prefix: '/patient', fallbackMain: PATIENT_MENUS, fallbackBottom: PATIENT_BOTTOM },
+        };
+
+        const config = portalConfig[activePortal];
+        if (!config) { setMenuItems([]); setBottomItems([]); setIsLoading(false); return; }
+
+        // Static-only portals (no dynamic API)
+        if (!config.apiKey) {
+          setMenuItems(config.fallbackMain);
+          setBottomItems(config.fallbackBottom);
         } else {
-          const key = activePortal === 'doctor' ? 'doctor' : 'hospital-admin';
-          const prefix = activePortal === 'doctor' ? '/doctor' : '/hospital';
-          const fallbackMain = activePortal === 'doctor' ? DOCTOR_MENUS : HOSPITAL_MENUS;
-          const fallbackBottom = activePortal === 'doctor' ? DOCTOR_BOTTOM : HOSPITAL_BOTTOM;
+          const { apiKey, prefix, fallbackMain, fallbackBottom } = config;
 
           try {
-            const res = await axios.get(`${SA_API}/menus/active/${key}`);
+            const res = await axios.get(`${SA_API}/menus/active/${encodeURIComponent(apiKey)}`);
             const structure = res.data?.data || res.data?.menuStructure || null;
             if (structure && typeof structure === 'object' && Object.keys(structure).length > 0) {
               const all = flattenMenus(structure, prefix);

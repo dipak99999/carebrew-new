@@ -32,16 +32,6 @@ apiClient.interceptors.request.use(
   (error: AxiosError) => Promise.reject(error),
 );
 
-// Response interceptor — unwrap { success, data } wrapper
-apiClient.interceptors.response.use(
-  (response) => {
-    if (response.data && typeof response.data === 'object' && 'success' in response.data && 'data' in response.data) {
-      response.data = response.data.data;
-    }
-    return response;
-  },
-);
-
 // Response interceptor — token refresh
 let isRefreshing = false;
 let failedQueue: Array<{ resolve: (v?: unknown) => void; reject: (r?: unknown) => void }> = [];

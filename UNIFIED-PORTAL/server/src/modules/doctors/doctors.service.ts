@@ -233,13 +233,11 @@ export class DoctorsService {
 
     const queryBuilder = this.doctorRepository
       .createQueryBuilder('doctor')
-      .leftJoinAndSelect('doctor.user', 'user')
-      .leftJoinAndSelect('doctor.hospital', 'hospital')
-      .leftJoinAndSelect('doctor.verifiedBy', 'verifiedBy');
+      .leftJoinAndSelect('doctor.user', 'user');
 
     // Apply filters
     if (specialization) {
-      queryBuilder.andWhere('doctor.specialization ILIKE :specialization', {
+      queryBuilder.andWhere('doctor.specialization LIKE :specialization', {
         specialization: `%${specialization}%`,
       });
     }
@@ -261,12 +259,12 @@ export class DoctorsService {
     }
 
     if (department) {
-      queryBuilder.andWhere('doctor.department ILIKE :department', { department: `%${department}%` });
+      queryBuilder.andWhere('doctor.department LIKE :department', { department: `%${department}%` });
     }
 
     if (search) {
       queryBuilder.andWhere(
-        '(user.firstName ILIKE :search OR user.lastName ILIKE :search OR user.email ILIKE :search OR doctor.licenseNumber ILIKE :search OR doctor.specialization ILIKE :search)',
+        '(user.firstName LIKE :search OR user.lastName LIKE :search OR user.email LIKE :search OR doctor.licenseNumber LIKE :search OR doctor.specialization LIKE :search)',
         { search: `%${search}%` }
       );
     }

@@ -74,47 +74,47 @@ export interface DoctorStats {
 class CredentialsService {
   // Credential methods
   async createCredential(data: FormData): Promise<Credential> {
-    const response = await apiClient.post<Credential>('/credentials', data, {
+    const response = await apiClient.post<Credential>('/compliance/credentials', data, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
     return response.data;
   }
 
   async findAllCredentials(): Promise<Credential[]> {
-    const response = await apiClient.get<Credential[]>('/credentials');
+    const response = await apiClient.get<Credential[]>('/compliance/credentials');
     return response.data;
   }
 
   async findOneCredential(id: string): Promise<Credential> {
-    const response = await apiClient.get<Credential>(`/credentials/${id}`);
+    const response = await apiClient.get<Credential>(`/compliance/credentials/${id}`);
     return response.data;
   }
 
   async updateCredential(id: string, data: UpdateCredentialDto): Promise<Credential> {
-    const response = await apiClient.patch<Credential>(`/credentials/${id}`, data);
+    const response = await apiClient.put<Credential>(`/compliance/credentials/${id}`, data);
     return response.data;
   }
 
   async deleteCredential(id: string): Promise<void> {
-    await apiClient.delete(`/credentials/${id}`);
+    await apiClient.delete(`/compliance/credentials/${id}`);
   }
 
   async uploadCredentialDocument(id: string, file: File): Promise<Credential> {
     const formData = new FormData();
     formData.append('document', file);
-    const response = await apiClient.post<Credential>(`/credentials/${id}/document`, formData, {
+    const response = await apiClient.post<Credential>(`/compliance/credentials/${id}/document`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
     return response.data;
   }
 
   async verifyCredential(id: string): Promise<Credential> {
-    const response = await apiClient.patch<Credential>(`/credentials/${id}/verify`);
+    const response = await apiClient.post<Credential>(`/compliance/credentials/${id}/verify`);
     return response.data;
   }
 
   async anchorCredentialToBlockchain(id: string): Promise<Credential> {
-    const response = await apiClient.post<Credential>(`/credentials/${id}/anchor`);
+    const response = await apiClient.post<Credential>(`/compliance/credentials/${id}/anchor`);
     return response.data;
   }
 

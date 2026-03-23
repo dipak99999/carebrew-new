@@ -59,19 +59,19 @@ export interface RecordStats {
 
 class RecordsService {
   async upload(data: FormData): Promise<PatientRecord> {
-    const response = await apiClient.post<PatientRecord>('/records', data, {
+    const response = await apiClient.post<PatientRecord>('/records/documents/upload', data, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
     return response.data;
   }
 
   async findAll(query: any = {}): Promise<PaginatedRecords> {
-    const response = await apiClient.get<PaginatedRecords>('/records', { params: query });
+    const response = await apiClient.get<PaginatedRecords>('/records/documents', { params: query });
     return response.data;
   }
 
   async findOne(id: string): Promise<PatientRecord> {
-    const response = await apiClient.get<PatientRecord>(`/records/${id}`);
+    const response = await apiClient.get<PatientRecord>(`/records/documents/${id}`);
     return response.data;
   }
 
@@ -81,26 +81,26 @@ class RecordsService {
   }
 
   async update(id: string, data: UpdateRecordDto): Promise<PatientRecord> {
-    const response = await apiClient.patch<PatientRecord>(`/records/${id}`, data);
+    const response = await apiClient.patch<PatientRecord>(`/records/documents/${id}`, data);
     return response.data;
   }
 
   async delete(id: string): Promise<void> {
-    await apiClient.delete(`/records/${id}`);
+    await apiClient.delete(`/records/documents/${id}`);
   }
 
   async markAsReviewed(id: string): Promise<PatientRecord> {
-    const response = await apiClient.patch<PatientRecord>(`/records/${id}/review`);
+    const response = await apiClient.patch<PatientRecord>(`/records/documents/${id}/review`);
     return response.data;
   }
 
   async verify(id: string): Promise<PatientRecord> {
-    const response = await apiClient.patch<PatientRecord>(`/records/${id}/verify`);
+    const response = await apiClient.patch<PatientRecord>(`/records/documents/${id}/verify`);
     return response.data;
   }
 
   async download(id: string): Promise<Blob> {
-    const response = await apiClient.get(`/records/${id}/download`, {
+    const response = await apiClient.get(`/records/documents/${id}/download`, {
       responseType: 'blob',
     });
     return response.data;
@@ -111,12 +111,12 @@ class RecordsService {
   }
 
   async getStats(): Promise<RecordStats> {
-    const response = await apiClient.get<RecordStats>('/records/stats');
+    const response = await apiClient.get<RecordStats>('/records/documents/statistics');
     return response.data;
   }
 
   async anchorToBlockchain(id: string): Promise<PatientRecord> {
-    const response = await apiClient.post<PatientRecord>(`/records/${id}/anchor`);
+    const response = await apiClient.post<PatientRecord>(`/records/documents/${id}/anchor`);
     return response.data;
   }
 }

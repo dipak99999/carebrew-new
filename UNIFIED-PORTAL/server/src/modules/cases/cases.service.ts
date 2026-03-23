@@ -160,8 +160,7 @@ export class CasesService {
         'doctor.firstName',
         'doctor.lastName',
         'doctor.email',
-        'doctor.specializations',
-        'doctor.avatar',
+        'doctor.specialization',
       ]);
 
     // Filters
