@@ -47,7 +47,7 @@ class NotificationsService {
    * Mark notification as read
    */
   async markAsRead(id: string): Promise<Notification> {
-    const response = await apiClient.patch<Notification>(`/notifications/${id}/read`);
+    const response = await apiClient.post<Notification>(`/notifications/${id}/read`);
     return response.data;
   }
 
@@ -55,14 +55,14 @@ class NotificationsService {
    * Mark all notifications as read
    */
   async markAllAsRead(): Promise<void> {
-    await apiClient.patch('/notifications/read-all');
+    await apiClient.post('/notifications/read-all');
   }
 
   /**
    * Get unread count
    */
   async getUnreadCount(): Promise<number> {
-    const response = await apiClient.get<number>('/notifications/unread/count');
+    const response = await apiClient.get<number>('/notifications/unread-count');
     return response.data;
   }
 
@@ -78,7 +78,7 @@ class NotificationsService {
    * Archive notification
    */
   async archive(id: string): Promise<Notification> {
-    const response = await apiClient.patch<Notification>(`/notifications/${id}/archive`);
+    const response = await apiClient.post<Notification>(`/notifications/${id}/archive`);
     return response.data;
   }
 
@@ -86,7 +86,7 @@ class NotificationsService {
    * Dismiss notification
    */
   async dismiss(id: string): Promise<Notification> {
-    const response = await apiClient.patch<Notification>(`/notifications/${id}/dismiss`);
+    const response = await apiClient.post<Notification>(`/notifications/${id}/dismiss`);
     return response.data;
   }
 

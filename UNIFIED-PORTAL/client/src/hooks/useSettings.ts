@@ -224,7 +224,7 @@ export const useUpdateHospitalProfile = () => {
 
   return useMutation({
     mutationFn: async (data: Partial<HospitalProfile>) => {
-      const response = await apiClient.patch<ApiResponse<HospitalProfile>>('/settings/hospital', data);
+      const response = await apiClient.put<ApiResponse<HospitalProfile>>('/settings/hospital', data);
       return response.data.data;
     },
     onSuccess: () => {
@@ -254,7 +254,7 @@ export const useUpdateNotificationSettings = () => {
 
   return useMutation({
     mutationFn: async (data: any) => {
-      const response = await apiClient.patch<ApiResponse<any>>('/settings/notifications', data);
+      const response = await apiClient.put<ApiResponse<any>>('/settings/notifications', data);
       return response.data.data;
     },
     onSuccess: () => {

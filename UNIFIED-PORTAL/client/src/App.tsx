@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePortal } from '@/contexts/PortalContext';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
@@ -151,6 +151,38 @@ function DefaultRedirect() {
 }
 
 // =====================================================================
+// SMART PORTAL PATH REDIRECT
+// When portal pages use paths like /cases, /doctors/add without portal prefix,
+// this component detects the active portal and redirects to the correct path.
+// =====================================================================
+function PortalPathRedirect() {
+  const location = useLocation();
+  const { activePortal } = usePortal();
+  const path = location.pathname;
+
+  // Map active portal to URL prefix
+  const prefixMap: Record<string, string> = {
+    doctor: '/doctor',
+    'hospital-admin': '/hospital',
+    'hospital-mgmt': '/management',
+    patient: '/patient',
+  };
+
+  // If we have an active portal and the path doesn't already start with a portal prefix
+  if (activePortal && prefixMap[activePortal]) {
+    const prefix = prefixMap[activePortal];
+    const isAlreadyPrefixed = path.startsWith('/doctor') || path.startsWith('/hospital') || path.startsWith('/management') || path.startsWith('/patient');
+
+    if (!isAlreadyPrefixed && path !== '/' && path !== '/login' && path !== '/register' && path !== '/select-portal') {
+      const newPath = `${prefix}${path}`;
+      return <Navigate to={newPath + location.search} replace />;
+    }
+  }
+
+  return <NotFound />;
+}
+
+// =====================================================================
 // APP
 // =====================================================================
 export default function App() {
@@ -280,9 +312,9 @@ export default function App() {
           <Route path="terms" element={<LazyPage><PatientTerms /></LazyPage>} />
         </Route>
 
-        {/* Default + 404 */}
+        {/* Default + 404 with smart portal redirect */}
         <Route path="/" element={<ProtectedRoute><DefaultRedirect /></ProtectedRoute>} />
-        <Route path="*" element={<NotFound />} />
+        <Route path="*" element={<PortalPathRedirect />} />
       </Routes>
     </BrowserRouter>
   );

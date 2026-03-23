@@ -138,7 +138,7 @@ export const useUpdateCredential = () => {
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<CreateCredentialDto> }) => {
-      const response = await apiClient.patch<ApiResponse<Credential>>(`/compliance/credentials/${id}`, data);
+      const response = await apiClient.put<ApiResponse<Credential>>(`/compliance/credentials/${id}`, data);
       return response.data.data;
     },
     onSuccess: (_, variables) => {
@@ -209,7 +209,7 @@ export const useComplianceScore = () => {
   return useQuery({
     queryKey: ['compliance-score'],
     queryFn: async () => {
-      const response = await apiClient.get<ApiResponse<ComplianceScore>>('/compliance/score');
+      const response = await apiClient.get<ApiResponse<ComplianceScore>>('/compliance/statistics');
       return response.data.data;
     },
   });
@@ -220,7 +220,7 @@ export const useComplianceChecklist = () => {
   return useQuery({
     queryKey: ['compliance-checklist'],
     queryFn: async () => {
-      const response = await apiClient.get<ApiResponse<any>>('/compliance/checklist');
+      const response = await apiClient.get<ApiResponse<any>>('/compliance/statistics');
       return response.data.data;
     },
   });

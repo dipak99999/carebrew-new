@@ -20,6 +20,8 @@ const createSocketStub = () => ({
 export const messagesSocket = {
   ...createSocketStub(),
   sendMessage: noop,
+  joinConversation: noop,
+  leaveConversation: noop,
   onNewMessage: (_cb: any) => noop,
   onMessageRead: (_cb: any) => noop,
 };
