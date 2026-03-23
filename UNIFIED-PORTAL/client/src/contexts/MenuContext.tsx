@@ -21,15 +21,14 @@ interface MenuContextType {
 
 const MenuContext = createContext<MenuContextType | undefined>(undefined);
 
-// Doctor Portal static fallback menus
+// Doctor Portal static fallback menus (order matches standalone Doctor Portal)
 const DOCTOR_MENUS: MenuItem[] = [
   { label: 'Dashboard', icon: 'LayoutDashboard', path: '/doctor' },
   { label: 'Patient Cases', icon: 'Users', path: '/doctor/cases' },
   { label: 'Treatment Plans', icon: 'ClipboardList', path: '/doctor/treatments' },
   { label: 'Patient Records', icon: 'FileText', path: '/doctor/records' },
-  { label: 'Messages', icon: 'MessageSquare', path: '/doctor/messages' },
+  { label: 'Communication', icon: 'MessageSquare', path: '/doctor/messages' },
   { label: 'Schedule', icon: 'Calendar', path: '/doctor/schedule' },
-  { label: 'Notifications', icon: 'Bell', path: '/doctor/notifications' },
 ];
 const DOCTOR_BOTTOM: MenuItem[] = [
   { label: 'Credentials', icon: 'Award', path: '/doctor/credentials' },
@@ -89,7 +88,53 @@ const PATIENT_BOTTOM: MenuItem[] = [
   { label: 'Help', icon: 'HelpCircle', path: '/patient/help' },
 ];
 
-const BOTTOM_KW = ['profile', 'settings', 'help', 'support', 'credential'];
+const BOTTOM_KW = ['settings', 'credential', 'profile', 'help', 'support'];
+
+// Define the correct order for Doctor Portal menu items
+const DOCTOR_MENU_ORDER = [
+  'dashboard',
+  'patient cases', 'patient_cases', 'cases',
+  'treatment plans', 'treatment_plans', 'treatments',
+  'patient records', 'patient_records', 'records',
+  'communication', 'messages',
+  'schedule', 'shedule',
+  'notifications',
+];
+
+// Define the correct order for bottom items (Credentials first, then Settings)
+const DOCTOR_BOTTOM_ORDER = ['credential', 'credentials', 'setting', 'settings'];
+
+// Define the correct order for Hospital Admin menu items
+const HOSPITAL_MENU_ORDER = [
+  'dashboard',
+  'patients',
+  'doctors',
+  'treatments',
+  'records',
+  'billing',
+  'compliance',
+  'analytics',
+];
+
+const HOSPITAL_BOTTOM_ORDER = ['settings', 'help'];
+
+// Sort menu items based on predefined order
+function sortMenuItems(items: MenuItem[], orderList: string[]): MenuItem[] {
+  return [...items].sort((a, b) => {
+    const aLabel = a.label.toLowerCase();
+    const bLabel = b.label.toLowerCase();
+
+    // Find index in order list (check for partial matches)
+    let aIndex = orderList.findIndex(o => aLabel.includes(o) || o.includes(aLabel));
+    let bIndex = orderList.findIndex(o => bLabel.includes(o) || o.includes(bLabel));
+
+    // If not found in order list, put at the end
+    if (aIndex === -1) aIndex = 999;
+    if (bIndex === -1) bIndex = 999;
+
+    return aIndex - bIndex;
+  });
+}
 
 // Map Super Admin menu paths → actual unified portal routes
 const PATH_MAP: Record<string, Record<string, string>> = {
@@ -120,20 +165,31 @@ const PATH_MAP: Record<string, Record<string, string>> = {
 
 function mapPath(rawPath: string, prefix: string): string {
   const map = PATH_MAP[prefix];
+  // Normalize path: ensure it starts with /
+  const normalizedPath = rawPath.startsWith('/') ? rawPath : `/${rawPath}`;
+
+  // Check exact match first
+  if (map && map[normalizedPath]) return map[normalizedPath];
+
+  // Check without leading slash
   if (map && map[rawPath]) return map[rawPath];
+
   // Default: prefix + rawPath
   return `${prefix}${rawPath.startsWith('/') ? '' : '/'}${rawPath}`;
 }
 
 function flattenMenus(obj: any, prefix: string): MenuItem[] {
   if (!obj || typeof obj !== 'object') return [];
-  return Object.values(obj).filter((v: any) => v?.label).map((item: any) => ({
-    label: item.label,
-    icon: item.icon,
-    path: item.path ? mapPath(item.path, prefix) : prefix,
-    badge: item.badge,
-    children: item.children ? flattenMenus(item.children, prefix) : undefined,
-  }));
+  // Use Object.entries to preserve insertion order (important for menu ordering)
+  return Object.entries(obj)
+    .filter(([_, v]: [string, any]) => v?.label)
+    .map(([_key, item]: [string, any]) => ({
+      label: item.label,
+      icon: item.icon,
+      path: item.path ? mapPath(item.path, prefix) : prefix,
+      badge: item.badge,
+      children: item.children ? flattenMenus(item.children, prefix) : undefined,
+    }));
 }
 
 export function MenuProvider({ children }: { children: ReactNode }) {
@@ -161,6 +217,10 @@ export function MenuProvider({ children }: { children: ReactNode }) {
           const fallbackMain = activePortal === 'doctor' ? DOCTOR_MENUS : HOSPITAL_MENUS;
           const fallbackBottom = activePortal === 'doctor' ? DOCTOR_BOTTOM : HOSPITAL_BOTTOM;
 
+          // Get the correct order lists based on portal
+          const menuOrder = activePortal === 'doctor' ? DOCTOR_MENU_ORDER : HOSPITAL_MENU_ORDER;
+          const bottomOrder = activePortal === 'doctor' ? DOCTOR_BOTTOM_ORDER : HOSPITAL_BOTTOM_ORDER;
+
           try {
             const res = await axios.get(`${SA_API}/menus/active/${key}`);
             const structure = res.data?.data || res.data?.menuStructure || null;
@@ -168,8 +228,13 @@ export function MenuProvider({ children }: { children: ReactNode }) {
               const all = flattenMenus(structure, prefix);
               const main = all.filter(i => !BOTTOM_KW.some(k => i.label.toLowerCase().includes(k)));
               const bottom = all.filter(i => BOTTOM_KW.some(k => i.label.toLowerCase().includes(k)));
-              setMenuItems(main.length > 0 ? main : fallbackMain);
-              setBottomItems(bottom.length > 0 ? bottom : fallbackBottom);
+
+              // Sort menu items according to predefined order
+              const sortedMain = sortMenuItems(main, menuOrder);
+              const sortedBottom = sortMenuItems(bottom, bottomOrder);
+
+              setMenuItems(sortedMain.length > 0 ? sortedMain : fallbackMain);
+              setBottomItems(sortedBottom.length > 0 ? sortedBottom : fallbackBottom);
             } else {
               // API returned null/empty — use static fallback
               setMenuItems(fallbackMain);

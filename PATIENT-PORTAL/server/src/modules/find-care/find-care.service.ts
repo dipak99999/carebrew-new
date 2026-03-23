@@ -313,73 +313,101 @@ export class FindCareService {
 
   /**
    * Get recommendations directly from master_user table
-   * Filters by types column and status = 'active'
+   * Filters by hasDoctorAccess/hasHospitalAccess flags and status = 'active'
    */
   async getRecommendations(type?: string): Promise<any> {
     const connection = await this.getSuperAdminConnection();
 
     try {
       // Build query to get active users from master_user
-      // types column contains JSON array like ["hospital"] or ["doctor"] or ["patient"]
+      // Use hasDoctorAccess and hasHospitalAccess flags for reliable filtering
       let query = `SELECT * FROM master_user WHERE status = 'active'`;
 
-      // If type is specified, filter by it
+      // If type is specified, filter by it using the access flags
       if (type === 'hospital') {
-        query += ` AND JSON_CONTAINS(types, '"hospital"')`;
+        query += ` AND hasHospitalAccess = 1`;
       } else if (type === 'doctor') {
-        query += ` AND JSON_CONTAINS(types, '"doctor"')`;
+        query += ` AND hasDoctorAccess = 1`;
       } else {
         // Get both hospitals and doctors (exclude patients for recommendations)
-        query += ` AND (JSON_CONTAINS(types, '"hospital"') OR JSON_CONTAINS(types, '"doctor"'))`;
+        query += ` AND (hasHospitalAccess = 1 OR hasDoctorAccess = 1)`;
       }
 
+      this.logger.log(`Executing query: ${query}`);
       const [rows] = await connection.execute(query) as any[];
+      this.logger.log(`Found ${rows.length} users from master_user`);
 
       // Transform master_user data to provider-like format
       const recommendations = rows.map((user: any) => {
         // Parse JSON fields
-        const types = typeof user.types === 'string' ? JSON.parse(user.types) : user.types || [];
+        const types = typeof user.types === 'string' ? JSON.parse(user.types || '[]') : user.types || [];
         const hospitalDetails = user.hospitalDetails
           ? (typeof user.hospitalDetails === 'string' ? JSON.parse(user.hospitalDetails) : user.hospitalDetails)
           : {};
         const addressDetails = user.addressDetails
           ? (typeof user.addressDetails === 'string' ? JSON.parse(user.addressDetails) : user.addressDetails)
           : {};
+        const doctorDetails = user.doctorDetails
+          ? (typeof user.doctorDetails === 'string' ? JSON.parse(user.doctorDetails) : user.doctorDetails)
+          : {};
 
-        // Determine provider type
-        const isHospital = types.includes('hospital');
-        const isDoctor = types.includes('doctor');
+        // Determine provider type using access flags (more reliable than types array)
+        // Handle different possible values: 1, true, '1', 'true'
+        const hasHospitalAccess = user.hasHospitalAccess == 1 || user.hasHospitalAccess === true || user.hasHospitalAccess === '1';
+        const hasDoctorAccess = user.hasDoctorAccess == 1 || user.hasDoctorAccess === true || user.hasDoctorAccess === '1';
+
+        // Prioritize doctor over hospital when both flags are set
+        // A doctor can work at a hospital, but we want to show them as a doctor
+        const isDoctor = hasDoctorAccess;
+        const isHospital = hasHospitalAccess && !hasDoctorAccess;
+
+        this.logger.log(`User ${user.id}: hasDoctorAccess=${user.hasDoctorAccess}, hasHospitalAccess=${user.hasHospitalAccess}, isDoctor=${isDoctor}, isHospital=${isHospital}`);
 
         // Get name based on type
         let name = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+        let specialty = '';
+        let specialties: string[] = [];
+
         if (isHospital && hospitalDetails.hospital?.name) {
           name = hospitalDetails.hospital.name;
+          specialties = hospitalDetails.specialties || [];
+          specialty = specialties[0] || '';
+        } else if (isDoctor) {
+          // For doctors, prefix with "Dr." if not already
+          if (!name.toLowerCase().startsWith('dr.') && !name.toLowerCase().startsWith('dr ')) {
+            name = `Dr. ${name}`;
+          }
+          specialty = doctorDetails?.specialization || doctorDetails?.specialty || '';
+          specialties = specialty ? [specialty] : [];
         }
 
         return {
           id: user.id,
           type: isHospital ? 'hospital' : isDoctor ? 'doctor' : 'other',
           name: name,
-          email: hospitalDetails.hospital?.email || user.email,
-          phone: hospitalDetails.hospital?.phone || user.phone || '',
+          email: isHospital ? (hospitalDetails.hospital?.email || user.email) : user.email,
+          phone: isHospital ? (hospitalDetails.hospital?.phone || user.phone || '') : (user.phone || ''),
           website: hospitalDetails.hospital?.website || '',
           address: addressDetails.address || '',
           city: addressDetails.city || '',
           state: addressDetails.state || '',
           country: addressDetails.country || '',
           postalCode: addressDetails.pincode || '',
-          specialties: hospitalDetails.specialties || [],
-          specialty: hospitalDetails.specialties?.[0] || '',
+          specialties: specialties,
+          specialty: specialty,
           status: user.status,
           verified: true,
           rating: 0,
           reviewCount: 0,
           createdAt: user.createdAt,
           updatedAt: user.updatedAt,
-          // Additional hospital details
+          // Additional details
           hospitalType: hospitalDetails.hospital?.hospitalType || '',
           beds: hospitalDetails.hospital?.beds || 0,
           accreditations: hospitalDetails.accreditations || [],
+          // Doctor specific
+          licenseNumber: doctorDetails?.licenseNumber || '',
+          yearsOfExperience: doctorDetails?.yearsOfExperience || 0,
         };
       });
 
