@@ -19,6 +19,7 @@ export enum AdminStatus {
   PENDING = 'pending',
   INACTIVE = 'inactive',
   SUSPENDED = 'suspended',
+  BANNED = 'banned',
 }
 
 export enum AuditAction {

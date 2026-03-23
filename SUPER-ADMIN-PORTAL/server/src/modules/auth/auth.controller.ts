@@ -5,6 +5,8 @@ import {
   Get,
   Param,
   Query,
+  Patch,
+  Delete,
   HttpCode,
   HttpStatus,
   UseGuards,
@@ -199,6 +201,15 @@ export class AuthController {
 
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
+  @Get('users')
+  @ApiOperation({ summary: 'Get all registered users from master_user table' })
+  @ApiResponse({ status: 200, description: 'List of all registered users' })
+  async getAllUsers() {
+    return this.authService.getAllUsers();
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @Post('change-password')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Change password' })
@@ -246,5 +257,31 @@ export class AuthController {
   @ApiResponse({ status: 200, description: '2FA disabled successfully' })
   async disable2FA(@CurrentAdmin('id') adminId: string) {
     return this.authService.disable2FA(adminId);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Patch('users/:userId/status')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Update user status (suspend, ban, activate)' })
+  @ApiResponse({ status: 200, description: 'User status updated successfully' })
+  @ApiResponse({ status: 400, description: 'Cannot activate banned user' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  async updateUserStatus(
+    @Param('userId') userId: string,
+    @Body('status') status: 'active' | 'pending' | 'suspended' | 'inactive' | 'banned',
+  ) {
+    return this.authService.updateUserStatus(userId, status);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @Delete('users/:userId')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Delete user (ban = permanent removal)' })
+  @ApiResponse({ status: 200, description: 'User deleted successfully' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  async deleteUser(@Param('userId') userId: string) {
+    return this.authService.deleteUser(userId);
   }
 }

@@ -17,6 +17,7 @@ import { ContentManagement } from './pages/content/ContentManagement';
 import { SystemSettings } from './pages/settings/SystemSettings';
 import { Treatments } from './pages/treatments/Treatments';
 import { Analytics } from './pages/analytics/Analytics';
+import { UserManagement } from './pages/user-management/UserManagement';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -50,6 +51,7 @@ function App() {
               >
                 <Route index element={<Navigate to="/dashboard" replace />} />
                 <Route path="dashboard" element={<Dashboard />} />
+                <Route path="user-management" element={<UserManagement />} />
                 <Route path="patients" element={<PatientsList />} />
                 <Route path="providers" element={<ProviderApproval />} />
                 <Route path="treatments" element={<Treatments />} />

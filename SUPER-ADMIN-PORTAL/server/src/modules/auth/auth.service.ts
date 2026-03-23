@@ -1041,6 +1041,243 @@ export class AuthService {
     return this.sanitizeAdmin(admin);
   }
 
+  // Get all registered users from master_user table (for User Management page)
+  async getAllUsers(): Promise<any[]> {
+    const users = await this.adminUserRepository.find({
+      order: { createdAt: 'DESC' },
+    });
+
+    const result: any[] = [];
+
+    for (const user of users) {
+      // Determine all user types from types array and access flags
+      const userTypes: string[] = [];
+
+      // Add types from the types array
+      if (user.types && user.types.length > 0) {
+        userTypes.push(...user.types);
+      }
+
+      // Also check access flags for users without types array
+      if (userTypes.length === 0) {
+        if (user.hasHospitalAccess) userTypes.push('hospital');
+        if (user.hasDoctorAccess) userTypes.push('doctor');
+        if (user.hasPatientAccess) userTypes.push('patient');
+      }
+
+      // If still no types, mark as admin
+      if (userTypes.length === 0) {
+        userTypes.push('admin');
+      }
+
+      // Create an entry for each user type
+      for (const userType of userTypes) {
+        // For hospitals, get hospital name from hospitalDetails
+        const isHospital = userType === 'hospital';
+        const isDoctor = userType === 'doctor';
+
+        let firstName = user.firstName;
+        let lastName = user.lastName;
+
+        if (isHospital && user.hospitalDetails?.hospital?.name) {
+          firstName = user.hospitalDetails.hospital.name;
+          lastName = '';
+        }
+
+        // For doctor entries, we can also use doctor details if available
+        if (isDoctor && user.doctorDetails?.specialization?.primary) {
+          // Keep user's name but we could add specialty info if needed
+        }
+
+        result.push({
+          id: `${user.id}-${userType}`, // Unique ID for each type entry
+          odec: user.id, // Original ID for actions
+          firstName,
+          lastName,
+          email: user.email,
+          phone: user.phone,
+          type: userType,
+          types: user.types,
+          status: user.status?.toLowerCase() || 'pending',
+          role: user.role,
+          hasPatientAccess: user.hasPatientAccess,
+          hasDoctorAccess: user.hasDoctorAccess,
+          hasHospitalAccess: user.hasHospitalAccess,
+          hospitalDetails: user.hospitalDetails,
+          doctorDetails: user.doctorDetails,
+          patientDetails: user.patientDetails,
+          addressDetails: user.addressDetails,
+          lastLoginAt: user.lastLoginAt,
+          createdAt: user.createdAt,
+          updatedAt: user.updatedAt,
+        });
+      }
+    }
+
+    return result;
+  }
+
+  // Update user status (suspend, ban, activate, etc.)
+  async updateUserStatus(
+    userId: string,
+    status: 'active' | 'pending' | 'suspended' | 'inactive' | 'banned',
+  ): Promise<{ success: boolean; message: string }> {
+    // Try with both original ID and cleaned ID (without type suffix)
+    const cleanUserId = userId.replace(/-(hospital|doctor|patient|agency|insurer)$/i, '');
+    const idsToTry = [userId, cleanUserId].filter((id, i, arr) => arr.indexOf(id) === i);
+
+    // First try to find in master_user table
+    for (const id of idsToTry) {
+      const user = await this.adminUserRepository.findOne({
+        where: { id },
+      });
+
+      if (user) {
+        // Prevent reactivation of banned users
+        if (user.status === AdminStatus.BANNED && status === 'active') {
+          throw new BadRequestException('Cannot activate a banned user. Banned users cannot be reactivated.');
+        }
+
+        // Map status to AdminStatus enum
+        const statusMap: Record<string, AdminStatus> = {
+          active: AdminStatus.ACTIVE,
+          pending: AdminStatus.PENDING,
+          suspended: AdminStatus.SUSPENDED,
+          inactive: AdminStatus.INACTIVE,
+          banned: AdminStatus.BANNED,
+        };
+
+        user.status = statusMap[status] || AdminStatus.PENDING;
+        await this.adminUserRepository.save(user);
+
+        return {
+          success: true,
+          message: `User status updated to ${status}`,
+        };
+      }
+    }
+
+    // If not found in master_user, try providers table
+    for (const id of idsToTry) {
+      const [provider] = await this.patientPortalDb.query(
+        'SELECT id, status FROM providers WHERE id = ?',
+        [id],
+      );
+
+      if (provider) {
+        // Prevent reactivation of banned providers
+        if (provider.status === 'banned' && status === 'active') {
+          throw new BadRequestException('Cannot activate a banned provider. Banned providers cannot be reactivated.');
+        }
+
+        await this.patientPortalDb.query(
+          'UPDATE providers SET status = ? WHERE id = ?',
+          [status, id],
+        );
+
+        return {
+          success: true,
+          message: `Provider status updated to ${status}`,
+        };
+      }
+    }
+
+    // If not found in providers, try users table (patients)
+    for (const id of idsToTry) {
+      const [patient] = await this.patientPortalDb.query(
+        'SELECT id, status FROM users WHERE id = ?',
+        [id],
+      );
+
+      if (patient) {
+        // Prevent reactivation of banned patients
+        if (patient.status === 'BANNED' && status === 'active') {
+          throw new BadRequestException('Cannot activate a banned patient. Banned patients cannot be reactivated.');
+        }
+
+        // Map status to uppercase for users table
+        const statusValue = status.toUpperCase();
+        await this.patientPortalDb.query(
+          'UPDATE users SET status = ? WHERE id = ?',
+          [statusValue, id],
+        );
+
+        return {
+          success: true,
+          message: `Patient status updated to ${status}`,
+        };
+      }
+    }
+
+    // If not found in any table, throw error
+    throw new NotFoundException('User not found');
+  }
+
+  // Delete user (ban = permanent removal)
+  async deleteUser(userId: string): Promise<{ success: boolean; message: string }> {
+    // Try with both original ID and cleaned ID (without type suffix)
+    const cleanUserId = userId.replace(/-(hospital|doctor|patient|agency|insurer)$/i, '');
+    const idsToTry = [userId, cleanUserId].filter((id, i, arr) => arr.indexOf(id) === i);
+
+    // First try to find and delete from master_user table
+    for (const id of idsToTry) {
+      const user = await this.adminUserRepository.findOne({
+        where: { id },
+      });
+
+      if (user) {
+        await this.adminUserRepository.remove(user);
+        return {
+          success: true,
+          message: 'User has been permanently deleted',
+        };
+      }
+    }
+
+    // If not found in master_user, try providers table
+    for (const id of idsToTry) {
+      const [provider] = await this.patientPortalDb.query(
+        'SELECT id FROM providers WHERE id = ?',
+        [id],
+      );
+
+      if (provider) {
+        await this.patientPortalDb.query(
+          'DELETE FROM providers WHERE id = ?',
+          [id],
+        );
+
+        return {
+          success: true,
+          message: 'Provider has been permanently deleted',
+        };
+      }
+    }
+
+    // If not found in providers, try users table (patients)
+    for (const id of idsToTry) {
+      const [patient] = await this.patientPortalDb.query(
+        'SELECT id FROM users WHERE id = ?',
+        [id],
+      );
+
+      if (patient) {
+        await this.patientPortalDb.query(
+          'DELETE FROM users WHERE id = ?',
+          [id],
+        );
+
+        return {
+          success: true,
+          message: 'Patient has been permanently deleted',
+        };
+      }
+    }
+
+    // If not found in any table, throw error
+    throw new NotFoundException('User not found');
+  }
+
   // Private helper methods
   private async hashPassword(password: string): Promise<string> {
     const rounds = parseInt(this.configService.get('BCRYPT_ROUNDS') || '12');

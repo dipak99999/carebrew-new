@@ -363,6 +363,25 @@
     text-wrap: balance;
   }
 
+  /* Custom select dropdown styling for dark mode */
+  select option {
+    @apply bg-white text-gray-900 py-2;
+  }
+
+  .dark select option {
+    @apply bg-[#0a1a0f] text-white;
+  }
+
+  select:focus option:checked,
+  select option:hover {
+    @apply bg-emerald-100;
+  }
+
+  .dark select:focus option:checked,
+  .dark select option:hover {
+    @apply bg-emerald-900/50;
+  }
+
   /* Animation utilities */
   .animate-fade-in {
     animation: fade-in 0.4s ease-out;
