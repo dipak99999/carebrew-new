@@ -17,12 +17,14 @@ import {
   Sun,
   Moon,
   UserCog,
+  ClipboardList,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { name: 'User Management', href: '/user-management', icon: UserCog },
+  { name: 'Hospital Onboarding', href: '/hospital-onboarding', icon: ClipboardList },
   { name: 'Patients', href: '/patients', icon: Users },
   { name: 'Providers', href: '/providers', icon: Building2 },
   { name: 'Treatments', href: '/treatments', icon: Stethoscope },
