@@ -18,6 +18,9 @@ import {
   Moon,
   UserCog,
   ClipboardList,
+  Blocks,
+  CreditCard,
+  ShieldCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -25,12 +28,15 @@ const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { name: 'User Management', href: '/user-management', icon: UserCog },
   { name: 'Hospital Onboarding', href: '/hospital-onboarding', icon: ClipboardList },
+  { name: 'Blockchain', href: '/blockchain', icon: Blocks },
+  { name: 'Billing & Revenue', href: '/billing', icon: CreditCard },
+  { name: 'System Configuration', href: '/system-configuration', icon: Settings2 },
+  { name: 'Compliance & Security', href: '/compliance', icon: ShieldCheck },
   { name: 'Patients', href: '/patients', icon: Users },
   { name: 'Providers', href: '/providers', icon: Building2 },
   { name: 'Treatments', href: '/treatments', icon: Stethoscope },
   { name: 'Content', href: '/content', icon: FileText },
   { name: 'Analytics', href: '/analytics', icon: BarChart3 },
-  { name: 'Management', href: '/management', icon: Settings2 },
   { name: 'Settings', href: '/settings', icon: Settings },
 ];
 
