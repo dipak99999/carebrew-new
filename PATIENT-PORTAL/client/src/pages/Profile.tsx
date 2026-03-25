@@ -14,7 +14,6 @@ import {
   Phone,
   MapPin,
   Calendar,
-  Globe,
   Shield,
   Edit,
   Camera,
@@ -22,8 +21,6 @@ import {
   AlertCircle,
   FileText,
   Heart,
-  Settings,
-  Lock,
   ChevronRight,
   Link as LinkIcon,
   Star,
@@ -31,18 +28,11 @@ import {
   Trophy,
   Rocket,
   Activity,
-  TrendingUp,
-  Zap,
   Clock,
-  UserPlus,
-  FileEdit,
   QrCode,
   Download,
   Share2,
   Copy,
-  Sparkles,
-  Target,
-  Flame,
   MailCheck,
   PhoneCall,
   ShieldCheck,
@@ -52,10 +42,160 @@ import {
   Trash2,
   Home,
   Building2,
+  Stethoscope,
+  Pill,
+  Syringe,
+  Droplets,
+  Dna,
+  Eye,
+  ClipboardList,
+  FileCheck,
+  ShieldAlert,
+  Lock,
+  Unlock,
+  ToggleLeft,
+  ToggleRight,
+  Bell,
+  BellOff,
+  Database,
+  Share,
+  UserCheck,
+  Fingerprint,
+  History,
+  AlertTriangle,
+  Info,
+  Sparkles,
+  Verified,
+  HeartPulse,
+  Weight,
+  Ruler,
+  Thermometer,
+  Waves,
 } from 'lucide-react'
 import { profileService } from '@/services/profile.service'
 import { addressService, Address, AddressType, CreateAddressDto } from '@/services/address.service'
 import { toast } from 'sonner'
+
+// Consent Preferences Interface
+interface ConsentPreference {
+  id: string
+  category: string
+  title: string
+  description: string
+  enabled: boolean
+  required: boolean
+  lastUpdated?: string
+}
+
+// Medical Profile Interface
+interface MedicalCondition {
+  id: string
+  name: string
+  diagnosedDate: string
+  status: 'active' | 'managed' | 'resolved'
+  notes?: string
+}
+
+interface Allergy {
+  id: string
+  allergen: string
+  severity: 'mild' | 'moderate' | 'severe'
+  reaction: string
+}
+
+interface MedicalProfile {
+  bloodType: string
+  height: number
+  weight: number
+  bmi: number
+  conditions: MedicalCondition[]
+  allergies: Allergy[]
+  medications: string[]
+  surgeries: string[]
+  familyHistory: string[]
+}
+
+// Mock consent preferences
+const initialConsentPreferences: ConsentPreference[] = [
+  {
+    id: 'data_collection',
+    category: 'Data Collection',
+    title: 'Health Data Collection',
+    description: 'Allow collection of health metrics and medical records for treatment purposes',
+    enabled: true,
+    required: true,
+    lastUpdated: '2024-01-15T10:00:00Z',
+  },
+  {
+    id: 'data_sharing_providers',
+    category: 'Data Sharing',
+    title: 'Share with Healthcare Providers',
+    description: 'Share your health data with doctors and hospitals for treatment coordination',
+    enabled: true,
+    required: false,
+    lastUpdated: '2024-01-15T10:00:00Z',
+  },
+  {
+    id: 'data_sharing_research',
+    category: 'Data Sharing',
+    title: 'Research Participation',
+    description: 'Allow anonymized data to be used for medical research',
+    enabled: false,
+    required: false,
+  },
+  {
+    id: 'marketing',
+    category: 'Communications',
+    title: 'Marketing Communications',
+    description: 'Receive promotional emails and offers',
+    enabled: false,
+    required: false,
+  },
+  {
+    id: 'notifications',
+    category: 'Communications',
+    title: 'Health Notifications',
+    description: 'Receive reminders for appointments, medications, and health updates',
+    enabled: true,
+    required: false,
+    lastUpdated: '2024-01-10T14:30:00Z',
+  },
+  {
+    id: 'third_party',
+    category: 'Third Party',
+    title: 'Third Party Integrations',
+    description: 'Allow integration with third-party health apps and devices',
+    enabled: true,
+    required: false,
+  },
+  {
+    id: 'analytics',
+    category: 'Analytics',
+    title: 'Usage Analytics',
+    description: 'Help improve the app by sharing anonymous usage data',
+    enabled: true,
+    required: false,
+  },
+]
+
+// Mock medical profile
+const initialMedicalProfile: MedicalProfile = {
+  bloodType: 'O+',
+  height: 175,
+  weight: 72,
+  bmi: 23.5,
+  conditions: [
+    { id: '1', name: 'Hypertension', diagnosedDate: '2020-03-15', status: 'managed', notes: 'Controlled with medication' },
+    { id: '2', name: 'Type 2 Diabetes', diagnosedDate: '2021-08-20', status: 'managed', notes: 'Diet controlled' },
+  ],
+  allergies: [
+    { id: '1', allergen: 'Penicillin', severity: 'severe', reaction: 'Anaphylaxis' },
+    { id: '2', allergen: 'Peanuts', severity: 'moderate', reaction: 'Hives, swelling' },
+  ],
+  medications: ['Metformin 500mg', 'Lisinopril 10mg', 'Aspirin 75mg'],
+  surgeries: ['Appendectomy (2015)', 'Knee Arthroscopy (2019)'],
+  familyHistory: ['Heart Disease (Father)', 'Diabetes (Mother)', 'Breast Cancer (Grandmother)'],
+}
 
 // Achievement icon mapping
 const achievementIcons: Record<string, any> = {
@@ -90,8 +230,23 @@ export default function Profile() {
     isDefault: false,
   })
   const [savingAddress, setSavingAddress] = useState(false)
+  const [consentPreferences, setConsentPreferences] = useState(initialConsentPreferences)
+  const [medicalProfile] = useState<MedicalProfile>(initialMedicalProfile)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const qrCodeRef = useRef<HTMLDivElement>(null)
+
+  // Toggle consent preference
+  const handleToggleConsent = (id: string) => {
+    const pref = consentPreferences.find(p => p.id === id)
+    if (pref?.required) {
+      toast.error('This consent is required and cannot be disabled')
+      return
+    }
+    setConsentPreferences(prev => prev.map(p =>
+      p.id === id ? { ...p, enabled: !p.enabled, lastUpdated: new Date().toISOString() } : p
+    ))
+    toast.success('Consent preference updated')
+  }
 
   useEffect(() => {
     loadProfile()
@@ -385,43 +540,110 @@ export default function Profile() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">My Profile</h1>
-          <p className="text-muted-foreground">Manage your personal information</p>
+      {/* Hero Section */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-500/10 via-primary/5 to-background border border-indigo-500/20 p-6 md:p-8">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+        <div className="absolute bottom-0 left-0 w-48 h-48 bg-primary/5 rounded-full blur-2xl translate-y-1/2 -translate-x-1/2" />
+
+        <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <div className="p-2 rounded-xl bg-indigo-500/20">
+                <User className="h-6 w-6 text-indigo-500" />
+              </div>
+              <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-indigo-500 to-primary bg-clip-text text-transparent">
+                My Profile
+              </h1>
+            </div>
+            <p className="text-muted-foreground max-w-md">
+              Manage your personal information, medical profile, and consent preferences in one place.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setShowQRCode(!showQRCode)}
+              title="Show QR Code"
+            >
+              <QrCode className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={shareProfile}
+              title="Share Profile"
+            >
+              {linkCopied ? <Check className="h-4 w-4 text-green-500" /> : <Share2 className="h-4 w-4" />}
+            </Button>
+            <Button
+              variant={isEditing ? 'default' : 'outline'}
+              onClick={() => isEditing ? handleSave() : setIsEditing(true)}
+              disabled={saving}
+              className={isEditing ? "bg-gradient-to-r from-indigo-500 to-primary" : ""}
+            >
+              {saving ? (
+                <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2" />
+              ) : isEditing ? (
+                <CheckCircle className="h-4 w-4 mr-2" />
+              ) : (
+                <Edit className="h-4 w-4 mr-2" />
+              )}
+              {isEditing ? 'Save Changes' : 'Edit Profile'}
+            </Button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setShowQRCode(!showQRCode)}
-            title="Show QR Code"
-          >
-            <QrCode className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={shareProfile}
-            title="Share Profile"
-          >
-            {linkCopied ? <Check className="h-4 w-4 text-green-500" /> : <Share2 className="h-4 w-4" />}
-          </Button>
-          <Button
-            variant={isEditing ? 'default' : 'outline'}
-            onClick={() => isEditing ? handleSave() : setIsEditing(true)}
-            disabled={saving}
-          >
-            {saving ? (
-              <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2" />
-            ) : isEditing ? (
-              <CheckCircle className="h-4 w-4 mr-2" />
-            ) : (
-              <Edit className="h-4 w-4 mr-2" />
-            )}
-            {isEditing ? 'Save Changes' : 'Edit Profile'}
-          </Button>
+
+        {/* Quick Stats */}
+        <div className="relative grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
+          <div className="bg-background/60 backdrop-blur-sm rounded-xl p-4 border border-border/50 hover:border-indigo-500/30 transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-indigo-500/10">
+                <CheckCircle className="h-4 w-4 text-indigo-500" />
+              </div>
+              <div>
+                <p className="text-lg font-bold">{profile?.profileCompletion || 0}%</p>
+                <p className="text-xs text-muted-foreground">Profile Complete</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-background/60 backdrop-blur-sm rounded-xl p-4 border border-border/50 hover:border-emerald-500/30 transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-emerald-500/10">
+                <HeartPulse className="h-4 w-4 text-emerald-500" />
+              </div>
+              <div>
+                <p className="text-lg font-bold">{profile?.healthScore || 0}</p>
+                <p className="text-xs text-muted-foreground">Health Score</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-background/60 backdrop-blur-sm rounded-xl p-4 border border-border/50 hover:border-blue-500/30 transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-blue-500/10">
+                <ShieldCheck className="h-4 w-4 text-blue-500" />
+              </div>
+              <div>
+                <p className="text-lg font-bold">{consentPreferences.filter(c => c.enabled).length}/{consentPreferences.length}</p>
+                <p className="text-xs text-muted-foreground">Consents Active</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-background/60 backdrop-blur-sm rounded-xl p-4 border border-border/50 hover:border-amber-500/30 transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-amber-500/10">
+                <Trophy className="h-4 w-4 text-amber-500" />
+              </div>
+              <div>
+                <p className="text-lg font-bold">{profile?.achievements?.length || 0}</p>
+                <p className="text-xs text-muted-foreground">Achievements</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -750,10 +972,27 @@ export default function Profile() {
       </div>
 
       <Tabs defaultValue="personal">
-        <TabsList>
-          <TabsTrigger value="personal">Personal Info</TabsTrigger>
-          <TabsTrigger value="address">Address</TabsTrigger>
-          <TabsTrigger value="emergency">Emergency Contact</TabsTrigger>
+        <TabsList className="bg-muted/50 flex-wrap">
+          <TabsTrigger value="personal" className="gap-2">
+            <User className="h-4 w-4" />
+            Personal Info
+          </TabsTrigger>
+          <TabsTrigger value="medical" className="gap-2">
+            <Stethoscope className="h-4 w-4" />
+            Medical Profile
+          </TabsTrigger>
+          <TabsTrigger value="consent" className="gap-2">
+            <ShieldCheck className="h-4 w-4" />
+            Consent
+          </TabsTrigger>
+          <TabsTrigger value="address" className="gap-2">
+            <MapPin className="h-4 w-4" />
+            Address
+          </TabsTrigger>
+          <TabsTrigger value="emergency" className="gap-2">
+            <AlertTriangle className="h-4 w-4" />
+            Emergency
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="personal" className="mt-6">
@@ -870,6 +1109,306 @@ export default function Profile() {
                 ) : (
                   <p className="mt-1 font-medium">{profile.passportNumber || '-'}</p>
                 )}
+              </div>
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* Medical Profile Tab */}
+        <TabsContent value="medical" className="mt-6 space-y-6">
+          {/* Vital Stats */}
+          <div className="card-dashboard p-6">
+            <h3 className="text-lg font-semibold mb-6 flex items-center gap-2">
+              <div className="p-2 rounded-lg bg-red-500/10">
+                <HeartPulse className="h-5 w-5 text-red-500" />
+              </div>
+              Vital Statistics
+            </h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="p-4 rounded-xl bg-red-500/5 border border-red-500/20">
+                <div className="flex items-center gap-2 mb-2">
+                  <Droplets className="h-4 w-4 text-red-500" />
+                  <span className="text-sm text-muted-foreground">Blood Type</span>
+                </div>
+                <p className="text-2xl font-bold">{medicalProfile.bloodType}</p>
+              </div>
+              <div className="p-4 rounded-xl bg-blue-500/5 border border-blue-500/20">
+                <div className="flex items-center gap-2 mb-2">
+                  <Ruler className="h-4 w-4 text-blue-500" />
+                  <span className="text-sm text-muted-foreground">Height</span>
+                </div>
+                <p className="text-2xl font-bold">{medicalProfile.height} cm</p>
+              </div>
+              <div className="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/20">
+                <div className="flex items-center gap-2 mb-2">
+                  <Weight className="h-4 w-4 text-emerald-500" />
+                  <span className="text-sm text-muted-foreground">Weight</span>
+                </div>
+                <p className="text-2xl font-bold">{medicalProfile.weight} kg</p>
+              </div>
+              <div className="p-4 rounded-xl bg-purple-500/5 border border-purple-500/20">
+                <div className="flex items-center gap-2 mb-2">
+                  <Activity className="h-4 w-4 text-purple-500" />
+                  <span className="text-sm text-muted-foreground">BMI</span>
+                </div>
+                <p className="text-2xl font-bold">{medicalProfile.bmi}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Medical Conditions */}
+          <div className="card-dashboard p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <div className="p-2 rounded-lg bg-amber-500/10">
+                  <ClipboardList className="h-5 w-5 text-amber-500" />
+                </div>
+                Medical Conditions
+              </h3>
+              <Button variant="outline" size="sm" className="gap-2">
+                <Plus className="h-4 w-4" />
+                Add Condition
+              </Button>
+            </div>
+            <div className="space-y-3">
+              {medicalProfile.conditions.map((condition) => (
+                <div key={condition.id} className="flex items-center justify-between p-4 rounded-xl bg-muted/30 border">
+                  <div className="flex items-center gap-4">
+                    <div className={cn(
+                      "p-2 rounded-lg",
+                      condition.status === 'active' ? "bg-red-500/10" :
+                      condition.status === 'managed' ? "bg-amber-500/10" : "bg-emerald-500/10"
+                    )}>
+                      <Stethoscope className={cn(
+                        "h-5 w-5",
+                        condition.status === 'active' ? "text-red-500" :
+                        condition.status === 'managed' ? "text-amber-500" : "text-emerald-500"
+                      )} />
+                    </div>
+                    <div>
+                      <p className="font-semibold">{condition.name}</p>
+                      <p className="text-sm text-muted-foreground">Diagnosed: {formatDate(condition.diagnosedDate)}</p>
+                      {condition.notes && (
+                        <p className="text-xs text-muted-foreground mt-1">{condition.notes}</p>
+                      )}
+                    </div>
+                  </div>
+                  <Badge className={cn(
+                    "capitalize",
+                    condition.status === 'active' ? "bg-red-500/10 text-red-500 border-0" :
+                    condition.status === 'managed' ? "bg-amber-500/10 text-amber-500 border-0" : "bg-emerald-500/10 text-emerald-500 border-0"
+                  )}>
+                    {condition.status}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Allergies */}
+          <div className="card-dashboard p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <div className="p-2 rounded-lg bg-red-500/10">
+                  <ShieldAlert className="h-5 w-5 text-red-500" />
+                </div>
+                Allergies
+              </h3>
+              <Button variant="outline" size="sm" className="gap-2">
+                <Plus className="h-4 w-4" />
+                Add Allergy
+              </Button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {medicalProfile.allergies.map((allergy) => (
+                <div key={allergy.id} className={cn(
+                  "p-4 rounded-xl border",
+                  allergy.severity === 'severe' ? "bg-red-500/5 border-red-500/30" :
+                  allergy.severity === 'moderate' ? "bg-amber-500/5 border-amber-500/30" : "bg-muted/30 border-border"
+                )}>
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="font-semibold">{allergy.allergen}</p>
+                    <Badge className={cn(
+                      "capitalize",
+                      allergy.severity === 'severe' ? "bg-red-500/10 text-red-500 border-0" :
+                      allergy.severity === 'moderate' ? "bg-amber-500/10 text-amber-500 border-0" : "bg-muted text-muted-foreground border-0"
+                    )}>
+                      {allergy.severity}
+                    </Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground">Reaction: {allergy.reaction}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Current Medications */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="card-dashboard p-6">
+              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                <div className="p-2 rounded-lg bg-blue-500/10">
+                  <Pill className="h-5 w-5 text-blue-500" />
+                </div>
+                Current Medications
+              </h3>
+              <div className="space-y-2">
+                {medicalProfile.medications.map((med, idx) => (
+                  <div key={idx} className="flex items-center gap-3 p-3 rounded-lg bg-muted/30">
+                    <Pill className="h-4 w-4 text-blue-500" />
+                    <span>{med}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="card-dashboard p-6">
+              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                <div className="p-2 rounded-lg bg-purple-500/10">
+                  <Syringe className="h-5 w-5 text-purple-500" />
+                </div>
+                Surgical History
+              </h3>
+              <div className="space-y-2">
+                {medicalProfile.surgeries.map((surgery, idx) => (
+                  <div key={idx} className="flex items-center gap-3 p-3 rounded-lg bg-muted/30">
+                    <Syringe className="h-4 w-4 text-purple-500" />
+                    <span>{surgery}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Family History */}
+          <div className="card-dashboard p-6">
+            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+              <div className="p-2 rounded-lg bg-teal-500/10">
+                <Dna className="h-5 w-5 text-teal-500" />
+              </div>
+              Family Medical History
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {medicalProfile.familyHistory.map((history, idx) => (
+                <Badge key={idx} variant="outline" className="px-3 py-1.5">
+                  {history}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* Consent Preferences Tab */}
+        <TabsContent value="consent" className="mt-6 space-y-6">
+          <div className="card-dashboard p-6">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-2 rounded-lg bg-emerald-500/10">
+                <ShieldCheck className="h-5 w-5 text-emerald-500" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold">Consent Preferences</h3>
+                <p className="text-sm text-muted-foreground">Control how your data is collected, shared, and used</p>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-blue-500/5 border border-blue-500/20 mb-6">
+              <div className="flex items-start gap-3">
+                <Info className="h-5 w-5 text-blue-500 mt-0.5" />
+                <div>
+                  <p className="text-sm font-medium">Your Privacy Matters</p>
+                  <p className="text-xs text-muted-foreground">
+                    All consents are logged with timestamps for transparency. Required consents are marked and cannot be disabled.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Group consents by category */}
+            {['Data Collection', 'Data Sharing', 'Communications', 'Third Party', 'Analytics'].map((category) => {
+              const categoryPrefs = consentPreferences.filter(p => p.category === category)
+              if (categoryPrefs.length === 0) return null
+
+              return (
+                <div key={category} className="mb-6">
+                  <h4 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
+                    {category === 'Data Collection' && <Database className="h-4 w-4" />}
+                    {category === 'Data Sharing' && <Share className="h-4 w-4" />}
+                    {category === 'Communications' && <Bell className="h-4 w-4" />}
+                    {category === 'Third Party' && <LinkIcon className="h-4 w-4" />}
+                    {category === 'Analytics' && <Activity className="h-4 w-4" />}
+                    {category}
+                  </h4>
+                  <div className="space-y-2">
+                    {categoryPrefs.map((pref) => (
+                      <div
+                        key={pref.id}
+                        className={cn(
+                          "flex items-center justify-between p-4 rounded-xl border transition-colors",
+                          pref.enabled ? "bg-emerald-500/5 border-emerald-500/20" : "bg-muted/30 border-border"
+                        )}
+                      >
+                        <div className="flex items-center gap-4 flex-1">
+                          <div className={cn(
+                            "p-2 rounded-lg",
+                            pref.enabled ? "bg-emerald-500/10" : "bg-muted"
+                          )}>
+                            {pref.enabled ? (
+                              <Unlock className={cn("h-5 w-5", pref.enabled ? "text-emerald-500" : "text-muted-foreground")} />
+                            ) : (
+                              <Lock className="h-5 w-5 text-muted-foreground" />
+                            )}
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <p className="font-medium">{pref.title}</p>
+                              {pref.required && (
+                                <Badge variant="outline" className="text-xs">Required</Badge>
+                              )}
+                            </div>
+                            <p className="text-sm text-muted-foreground">{pref.description}</p>
+                            {pref.lastUpdated && (
+                              <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                                <History className="h-3 w-3" />
+                                Last updated: {formatDate(pref.lastUpdated)}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => handleToggleConsent(pref.id)}
+                          className={cn(
+                            "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
+                            pref.enabled ? "bg-emerald-500" : "bg-muted-foreground/30",
+                            pref.required && "opacity-60 cursor-not-allowed"
+                          )}
+                          disabled={pref.required}
+                        >
+                          <span
+                            className={cn(
+                              "pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-lg ring-0 transition-transform duration-200 ease-in-out",
+                              pref.enabled ? "translate-x-5" : "translate-x-0"
+                            )}
+                          />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+
+            {/* Consent Summary */}
+            <div className="mt-6 pt-6 border-t">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-medium">Consent Summary</p>
+                  <p className="text-sm text-muted-foreground">
+                    {consentPreferences.filter(c => c.enabled).length} of {consentPreferences.length} consents enabled
+                  </p>
+                </div>
+                <Button variant="outline" className="gap-2">
+                  <Download className="h-4 w-4" />
+                  Download Consent Report
+                </Button>
               </div>
             </div>
           </div>
