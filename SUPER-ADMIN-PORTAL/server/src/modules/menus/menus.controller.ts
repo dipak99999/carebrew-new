@@ -110,4 +110,17 @@ export class MenusController {
   toggleStatus(@Param('id') id: string) {
     return this.menusService.toggleStatus(id);
   }
+
+  // Reorder menu items (drag and drop)
+  @Post('portal/:portal/reorder')
+  reorderMenuItems(
+    @Param('portal') portal: string,
+    @Body() body: { orderedKeys: string[]; parentKey?: string },
+  ) {
+    return this.menusService.reorderMenuItems(
+      portal,
+      body.orderedKeys,
+      body.parentKey,
+    );
+  }
 }

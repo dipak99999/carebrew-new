@@ -26,6 +26,7 @@ import {
   FileText,
   Clock,
   Zap,
+  GripVertical,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { menusService, PortalMenu, MenuStructure, MenuItemNode } from '@/services/menus.service';
@@ -84,6 +85,7 @@ export function SystemConfiguration() {
   const [selectedPortal, setSelectedPortal] = useState<string>('');
   const [portalData, setPortalData] = useState<PortalMenu | null>(null);
   const [menuStructure, setMenuStructure] = useState<MenuStructure>({});
+  const [menuKeys, setMenuKeys] = useState<string[]>([]); // Ordered keys for menu items
   const [isLoading, setIsLoading] = useState(true);
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
 
@@ -113,6 +115,11 @@ export function SystemConfiguration() {
   const [pricingTiers] = useState(generatePricingTiers());
   const [integrations, setIntegrations] = useState(generateIntegrations());
   const [templates] = useState(generateEmailTemplates());
+
+  // Drag and drop state
+  const [draggedItem, setDraggedItem] = useState<string | null>(null);
+  const [dragOverItem, setDragOverItem] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   // Fetch portals on mount
   useEffect(() => {
@@ -148,10 +155,19 @@ export function SystemConfiguration() {
     try {
       const data = await menusService.getByPortal(portal);
       setPortalData(data);
-      setMenuStructure(data.menu_structure || {});
+      const structure = data.menu_structure || {};
+      setMenuStructure(structure);
+      // Use menu_order if available, otherwise fall back to Object.keys
+      if (data.menu_order && Array.isArray(data.menu_order) && data.menu_order.length > 0) {
+        // Include any keys that aren't in menu_order (for backwards compatibility)
+        setMenuKeys([...data.menu_order, ...Object.keys(structure).filter(k => !data.menu_order!.includes(k))]);
+      } else {
+        setMenuKeys(Object.keys(structure));
+      }
     } catch (error) {
       console.error('Failed to fetch portal data:', error);
       setMenuStructure({});
+      setMenuKeys([]);
     } finally {
       setIsLoading(false);
     }
@@ -420,6 +436,93 @@ export function SystemConfiguration() {
     toast.success(`${integration?.name} has been ${integration?.status === 'connected' ? 'disconnected' : 'connected'}`);
   };
 
+  // Drag and drop handlers
+  const handleDragStart = (e: React.DragEvent, key: string) => {
+    setDraggedItem(key);
+    setIsDragging(true);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', key);
+    // Add a slight delay to show the drag visual
+    setTimeout(() => {
+      const element = e.target as HTMLElement;
+      element.style.opacity = '0.5';
+    }, 0);
+  };
+
+  const handleDragEnd = (e: React.DragEvent) => {
+    setDraggedItem(null);
+    setDragOverItem(null);
+    setIsDragging(false);
+    const element = e.target as HTMLElement;
+    element.style.opacity = '1';
+  };
+
+  const handleDragOver = (e: React.DragEvent, key: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (key !== draggedItem) {
+      setDragOverItem(key);
+    }
+  };
+
+  const handleDragLeave = () => {
+    setDragOverItem(null);
+  };
+
+  const handleDrop = async (e: React.DragEvent, targetKey: string, parentKey?: string) => {
+    e.preventDefault();
+
+    if (!draggedItem || draggedItem === targetKey || !selectedPortal) {
+      setDraggedItem(null);
+      setDragOverItem(null);
+      setIsDragging(false);
+      return;
+    }
+
+    try {
+      // Get current keys in order
+      let currentKeys: string[];
+      if (parentKey) {
+        const parent = getNestedItem(parentKey);
+        currentKeys = parent?.children ? Object.keys(parent.children) : [];
+      } else {
+        // Use menuKeys state for root level (preserves order)
+        currentKeys = [...menuKeys];
+      }
+
+      // Calculate new order
+      const draggedIndex = currentKeys.indexOf(draggedItem);
+      const targetIndex = currentKeys.indexOf(targetKey);
+
+      if (draggedIndex === -1 || targetIndex === -1) {
+        return;
+      }
+
+      // Remove dragged item and insert at new position
+      const newKeys = [...currentKeys];
+      newKeys.splice(draggedIndex, 1);
+      newKeys.splice(targetIndex, 0, draggedItem);
+
+      // Optimistically update UI immediately
+      if (!parentKey) {
+        setMenuKeys(newKeys);
+      }
+
+      // Call API to reorder (persist to database)
+      console.log('Reordering with keys:', newKeys);
+      await menusService.reorderMenuItems(selectedPortal, newKeys, parentKey);
+
+      toast.success('Menu order updated successfully');
+    } catch (error) {
+      console.error('Failed to reorder menu items:', error);
+      toast.error('Failed to update menu order');
+    } finally {
+      setDraggedItem(null);
+      setDragOverItem(null);
+      setIsDragging(false);
+    }
+  };
+
   const tabs = [
     { id: 'menus' as TabType, label: 'Menus & Features', icon: Layers },
     { id: 'feature-flags' as TabType, label: 'Feature Flags', icon: ToggleLeft },
@@ -439,8 +542,32 @@ export function SystemConfiguration() {
       const isExpanded = expandedItems.has(fullKey);
 
       return (
-        <div key={key} className="ml-8 border-l-2 border-gray-200 dark:border-gray-700 pl-4">
+        <div
+          key={key}
+          className={`ml-8 border-l-2 border-gray-200 dark:border-gray-700 pl-4 transition-all duration-200 ${
+            dragOverItem === key ? 'border-t-2 border-t-emerald-500 bg-emerald-50 dark:bg-emerald-900/20' : ''
+          } ${draggedItem === key ? 'opacity-50' : ''}`}
+          draggable
+          onDragStart={(e) => {
+            e.stopPropagation();
+            handleDragStart(e, key);
+          }}
+          onDragEnd={handleDragEnd}
+          onDragOver={(e) => {
+            e.stopPropagation();
+            handleDragOver(e, key);
+          }}
+          onDragLeave={handleDragLeave}
+          onDrop={(e) => {
+            e.stopPropagation();
+            handleDrop(e, key, parentKey);
+          }}
+        >
           <div className="flex items-center gap-3 py-3 group">
+            {/* Drag Handle */}
+            <div className="cursor-grab active:cursor-grabbing p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+              <GripVertical className="w-4 h-4" />
+            </div>
             <button
               onClick={() => (hasChildren || featureCount > 0) && toggleExpanded(fullKey)}
               className={`w-6 h-6 rounded flex items-center justify-center transition-colors ${
@@ -594,7 +721,7 @@ export function SystemConfiguration() {
             <p className="mt-4 text-gray-600 dark:text-gray-400">Loading...</p>
           </div>
         </div>
-      ) : Object.keys(menuStructure).length === 0 ? (
+      ) : menuKeys.length === 0 ? (
         <div className="py-12 text-center text-gray-500 dark:text-gray-400">
           {selectedPortal
             ? 'No menu items found. Click "Add Menu" to create one.'
@@ -602,7 +729,9 @@ export function SystemConfiguration() {
         </div>
       ) : (
         <div className="space-y-1">
-          {Object.entries(menuStructure).map(([key, item]) => {
+          {menuKeys.map((key) => {
+            const item = menuStructure[key];
+            if (!item) return null;
             const itemPath = item.path || '';
             const hasChildren = item.children && Object.keys(item.children).length > 0;
             const childCount = hasChildren ? Object.keys(item.children!).length : 0;
@@ -610,8 +739,23 @@ export function SystemConfiguration() {
             const isExpanded = expandedItems.has(key);
 
             return (
-              <div key={key} className="border-b border-gray-100 dark:border-emerald-900/30 last:border-0">
+              <div
+                key={key}
+                className={`border-b border-gray-100 dark:border-emerald-900/30 last:border-0 transition-all duration-200 ${
+                  dragOverItem === key ? 'border-t-2 border-t-emerald-500 bg-emerald-50 dark:bg-emerald-900/20' : ''
+                } ${draggedItem === key ? 'opacity-50' : ''}`}
+                draggable
+                onDragStart={(e) => handleDragStart(e, key)}
+                onDragEnd={handleDragEnd}
+                onDragOver={(e) => handleDragOver(e, key)}
+                onDragLeave={handleDragLeave}
+                onDrop={(e) => handleDrop(e, key)}
+              >
                 <div className="flex items-center gap-3 py-3 group">
+                  {/* Drag Handle */}
+                  <div className="cursor-grab active:cursor-grabbing p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                    <GripVertical className="w-5 h-5" />
+                  </div>
                   <button
                     onClick={() => (hasChildren || featureCount > 0) && toggleExpanded(key)}
                     className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${

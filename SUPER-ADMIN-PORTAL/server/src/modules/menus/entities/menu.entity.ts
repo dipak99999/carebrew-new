@@ -25,6 +25,9 @@ export class Menu extends BaseEntity {
   @Column({ type: 'json', nullable: true })
   menu_structure: MenuStructure; // Full menu hierarchy stored as JSON (without paths)
 
+  @Column({ type: 'json', nullable: true })
+  menu_order: string[]; // Ordered array of root-level menu keys
+
   @OneToMany(() => MenuPath, (menuPath) => menuPath.menu, { cascade: true })
   menuPaths: MenuPath[]; // Paths stored in separate table
 

@@ -291,12 +291,113 @@ export class MenusService {
 
   // Get active menu structure for a portal (for frontend sidebar)
   // Case-insensitive portal lookup
+  // Returns menu items in the order specified by menu_order
   async getActiveMenuStructure(portal: string): Promise<MenuStructure | null> {
     const menu = await this.menuRepository
       .createQueryBuilder('menu')
       .where('LOWER(menu.portal) = LOWER(:portal)', { portal })
       .andWhere('menu.isActive = :isActive', { isActive: true })
       .getOne();
-    return menu?.menu_structure || null;
+
+    if (!menu?.menu_structure) {
+      return null;
+    }
+
+    // If menu_order exists, rebuild structure in that order
+    if (menu.menu_order && Array.isArray(menu.menu_order)) {
+      const orderedStructure: MenuStructure = {};
+
+      // Add items in the specified order
+      menu.menu_order.forEach((key) => {
+        if (menu.menu_structure[key]) {
+          orderedStructure[key] = menu.menu_structure[key];
+        }
+      });
+
+      // Add any remaining items that aren't in menu_order (for backwards compatibility)
+      Object.keys(menu.menu_structure).forEach((key) => {
+        if (!orderedStructure[key]) {
+          orderedStructure[key] = menu.menu_structure[key];
+        }
+      });
+
+      return orderedStructure;
+    }
+
+    return menu.menu_structure;
+  }
+
+  // Reorder menu items (for drag and drop functionality)
+  // Takes an array of keys in the new order and rebuilds the menu structure
+  async reorderMenuItems(
+    portal: string,
+    orderedKeys: string[],
+    parentKey?: string,
+  ): Promise<Menu & { paths: MenuPathsMap }> {
+    const menu = await this.menuRepository.findOne({
+      where: { portal },
+    });
+
+    if (!menu) {
+      throw new NotFoundException(`Portal "${portal}" not found`);
+    }
+
+    const structure = JSON.parse(JSON.stringify(menu.menu_structure || {}));
+
+    if (parentKey) {
+      // Reorder children of a parent item
+      const parent = this.getNestedItem(structure, parentKey);
+      if (parent && parent.children) {
+        const oldChildren = parent.children;
+        const newChildren: { [key: string]: MenuItemNode } = {};
+
+        // Rebuild children in new order
+        orderedKeys.forEach((key) => {
+          if (oldChildren[key]) {
+            newChildren[key] = oldChildren[key];
+          }
+        });
+
+        // Add any remaining items that weren't in the orderedKeys
+        Object.keys(oldChildren).forEach((key) => {
+          if (!newChildren[key]) {
+            newChildren[key] = oldChildren[key];
+          }
+        });
+
+        parent.children = newChildren;
+      }
+
+      // Update menu structure for parent reordering
+      await this.menuRepository.update(menu.id, {
+        menu_structure: structure,
+      });
+    } else {
+      // Reorder root level items
+      const newStructure: MenuStructure = {};
+
+      // Rebuild structure in new order
+      orderedKeys.forEach((key) => {
+        if (structure[key]) {
+          newStructure[key] = structure[key];
+        }
+      });
+
+      // Add any remaining items that weren't in the orderedKeys
+      Object.keys(structure).forEach((key) => {
+        if (!newStructure[key]) {
+          newStructure[key] = structure[key];
+        }
+      });
+
+      // Update menu structure and save the order
+      await this.menuRepository.update(menu.id, {
+        menu_structure: newStructure,
+        menu_order: orderedKeys,
+      });
+    }
+
+    // Fetch fresh data to return
+    return this.findByPortal(portal);
   }
 }

@@ -3,7 +3,6 @@ import { cn, getRelativeTime } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   ChevronRight,
-  FileText,
   MessageSquare,
   Calendar,
   CreditCard,

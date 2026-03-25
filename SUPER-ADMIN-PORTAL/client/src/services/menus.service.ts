@@ -24,6 +24,7 @@ export interface PortalMenu {
   id: string;
   portal: string;
   menu_structure: MenuStructure | null;
+  menu_order?: string[]; // Ordered array of root-level menu keys
   paths: MenuPaths | null; // Paths stored in separate column
   description?: string;
   isActive: boolean;
@@ -126,6 +127,19 @@ export const menusService = {
   // Toggle portal active status
   async toggleStatus(id: string): Promise<PortalMenu> {
     const response = await apiClient.patch(`/menus/${id}/toggle`);
+    return response.data.data || response.data;
+  },
+
+  // Reorder menu items (drag and drop)
+  async reorderMenuItems(
+    portal: string,
+    orderedKeys: string[],
+    parentKey?: string,
+  ): Promise<PortalMenu> {
+    const response = await apiClient.post(`/menus/portal/${portal}/reorder`, {
+      orderedKeys,
+      parentKey,
+    });
     return response.data.data || response.data;
   },
 };
