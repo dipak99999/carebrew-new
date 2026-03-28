@@ -215,9 +215,16 @@ export class FindCareService {
   }
 
   /**
-   * Get provider details from master_user by ID
+   * Get provider details - checks local providers table first, then master_user
    */
   async getProviderDetails(id: string): Promise<any> {
+    // First check local providers table
+    const localProvider = await this.providerRepository.findOne({ where: { id } });
+    if (localProvider) {
+      return localProvider;
+    }
+
+    // Fallback to master_user in Super Admin DB
     const connection = await this.getSuperAdminConnection();
 
     try {
@@ -302,13 +309,37 @@ export class FindCareService {
     }
   }
 
-  async compareProviders(ids: string[]): Promise<Provider[]> {
+  async compareProviders(ids: string[]): Promise<any[]> {
     if (!ids || ids.length === 0) {
       return [];
     }
-    return this.providerRepository.find({
+
+    // First try providers table
+    const localProviders = await this.providerRepository.find({
       where: { id: In(ids) },
     });
+
+    if (localProviders.length === ids.length) {
+      return localProviders;
+    }
+
+    // For IDs not found locally, fetch from master_user
+    const foundIds = new Set(localProviders.map((p) => p.id));
+    const missingIds = ids.filter((id) => !foundIds.has(id));
+
+    if (missingIds.length === 0) return localProviders;
+
+    try {
+      const results: any[] = [...localProviders];
+      for (const id of missingIds) {
+        const provider = await this.getProviderDetails(id);
+        if (provider) results.push(provider);
+      }
+      return results;
+    } catch (error) {
+      this.logger.error('Error comparing providers from master_user:', error);
+      return localProviders;
+    }
   }
 
   /**

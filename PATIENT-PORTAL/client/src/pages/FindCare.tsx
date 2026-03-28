@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { cn, formatCurrency } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -489,18 +489,58 @@ export default function FindCare() {
   const [filterOptions, setFilterOptions] = useState<FilterOptions | null>(null)
   const [sortBy, setSortBy] = useState<'rating' | 'reviews' | 'experience' | 'price'>('rating')
 
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
   useEffect(() => {
-    loadRecommendations()
+    loadProviders()
     loadFilterOptions()
   }, [])
 
-  const loadRecommendations = async () => {
+  // Debounced server-side search when query changes
+  useEffect(() => {
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
+    searchTimerRef.current = setTimeout(() => {
+      loadProviders()
+    }, 400)
+    return () => { if (searchTimerRef.current) clearTimeout(searchTimerRef.current) }
+  }, [searchQuery, viewType, verifiedOnly, selectedSpecialty, sortBy])
+
+  const loadProviders = async () => {
     try {
       setLoading(true)
-      const response = await findCareService.getRecommendations()
-      setRecommendations(response.data || [])
+
+      // Use server-side search with filters
+      const filters: any = {}
+      if (searchQuery.trim()) filters.query = searchQuery.trim()
+      if (viewType !== 'all') filters.type = viewType
+      if (verifiedOnly) filters.verified = true
+      if (selectedSpecialty) filters.specialty = selectedSpecialty
+      if (sortBy === 'rating') { filters.sortBy = 'rating'; filters.sortOrder = 'DESC' }
+      else if (sortBy === 'experience') { filters.sortBy = 'yearsOfExperience'; filters.sortOrder = 'DESC' }
+      else if (sortBy === 'price') { filters.sortBy = 'priceRangeMin'; filters.sortOrder = 'ASC' }
+      else if (sortBy === 'reviews') { filters.sortBy = 'reviewCount'; filters.sortOrder = 'DESC' }
+      filters.limit = 50
+
+      // Try server-side search first, fallback to recommendations
+      try {
+        const searchResponse = await findCareService.searchProviders(filters)
+        const serverData = searchResponse.data || []
+
+        // Also get recommendations for a combined result
+        const recsResponse = await findCareService.getRecommendations(viewType !== 'all' ? viewType : undefined)
+        const recsData = recsResponse.data || []
+
+        // Merge: server results first, then recommendations not already in results
+        const serverIds = new Set(serverData.map((p: Provider) => p.id))
+        const merged = [...serverData, ...recsData.filter((r: Provider) => !serverIds.has(r.id))]
+        setRecommendations(merged)
+      } catch {
+        // Fallback: just use recommendations
+        const response = await findCareService.getRecommendations(viewType !== 'all' ? viewType : undefined)
+        setRecommendations(response.data || [])
+      }
     } catch (error: any) {
-      console.error('Failed to load recommendations:', error)
+      console.error('Failed to load providers:', error)
       setRecommendations([])
     } finally {
       setLoading(false)
@@ -602,6 +642,7 @@ export default function FindCare() {
     setVerifiedOnly(false)
     setSelectedSpecialty(null)
     setSortBy('rating')
+    // loadProviders will be triggered by useEffect watching these state changes
   }
 
   const hasActiveFilters = searchQuery || viewType !== 'all' || verifiedOnly || selectedSpecialty

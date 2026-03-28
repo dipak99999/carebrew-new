@@ -65,6 +65,17 @@ class MessagesService {
   }
 
   /**
+   * Create a new conversation with a provider and send initial message
+   */
+  async createConversation(providerId: string, providerName: string, message: string): Promise<any> {
+    return apiClient.post('/messages/conversations', {
+      participantId: providerId,
+      participantName: providerName,
+      initialMessage: message,
+    })
+  }
+
+  /**
    * Mark a message as read
    */
   async markAsRead(messageId: string): Promise<void> {

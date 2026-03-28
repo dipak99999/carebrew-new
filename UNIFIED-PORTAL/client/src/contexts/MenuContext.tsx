@@ -153,18 +153,21 @@ const PATH_MAP: Record<string, Record<string, string>> = {
   '/hospital': {
     // Dashboard
     '/dashboard': '/hospital',
-    // Doctors
+    // Doctors (both old and new path formats)
     '/doctor': '/hospital/doctors',
+    '/doctor_management': '/hospital/doctors',
     '/doctor/directory': '/hospital/doctors',
     '/doctors/add_doctors': '/hospital/doctors/add',
     '/doctors/credentials': '/hospital/compliance',
-    // Patients
+    // Patients (both old and new path formats)
     '/patients': '/hospital/patients',
+    '/patient_management': '/hospital/patients',
     '/patients/all_patients': '/hospital/patients',
     '/patients/new_inqueries': '/hospital/patients/inquiries',
     '/patients/active_admission': '/hospital/patients/admissions',
-    // Treatments
+    // Treatments (both old and new path formats)
     '/treatment': '/hospital/treatments',
+    '/treatment_management': '/hospital/treatments',
     '/treatment/proposals': '/hospital/treatments',
     '/treatment/pipline': '/hospital/treatments/pipeline',
     '/treatment/pipeline': '/hospital/treatments/pipeline',
@@ -179,6 +182,8 @@ const PATH_MAP: Record<string, Record<string, string>> = {
     // Other
     '/billing': '/hospital/billing',
     '/compliance': '/hospital/compliance',
+    '/compliance_and_credentials': '/hospital/compliance',
+    'compliance_and_credentials': '/hospital/compliance',
     '/analytics': '/hospital/analytics',
     '/settings': '/hospital/settings',
   },

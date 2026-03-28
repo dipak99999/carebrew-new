@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { cn, getRelativeTime, formatDate } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -189,6 +189,7 @@ const fileTypeIcons = {
 }
 
 export default function Messages() {
+  const [searchParams, setSearchParams] = useSearchParams()
   const [searchQuery, setSearchQuery] = useState('')
   const [activeTab, setActiveTab] = useState('all')
   const [mainTab, setMainTab] = useState<'conversations' | 'history' | 'files'>('conversations')
@@ -199,10 +200,60 @@ export default function Messages() {
   const [showFilters, setShowFilters] = useState(false)
   const [filterPinned, setFilterPinned] = useState(false)
   const [filterUnread, setFilterUnread] = useState(false)
+  const [newMessageDraft, setNewMessageDraft] = useState('')
+  const [showNewConversation, setShowNewConversation] = useState(false)
+  const [newConversationProvider, setNewConversationProvider] = useState<{ id: string; name: string } | null>(null)
 
   useEffect(() => {
     loadConversations()
   }, [])
+
+  // Handle "new conversation" from provider profile
+  useEffect(() => {
+    const isNew = searchParams.get('new')
+    const providerId = searchParams.get('providerId')
+    const providerName = searchParams.get('providerName')
+
+    if (isNew === 'true' && providerId && providerName) {
+      // Check if conversation with this provider already exists
+      const existing = conversations.find(
+        c => c.id === providerId || c.name === providerName
+      )
+      if (existing) {
+        // Navigate to existing conversation
+        window.location.href = `/messages/${existing.id}`
+      } else {
+        // Show new conversation UI
+        setNewConversationProvider({ id: providerId, name: providerName })
+        setShowNewConversation(true)
+      }
+      // Clear query params
+      setSearchParams({}, { replace: true })
+    }
+  }, [searchParams, conversations])
+
+  const handleSendNewMessage = async () => {
+    if (!newMessageDraft.trim() || !newConversationProvider) return
+
+    try {
+      await messagesService.createConversation(
+        newConversationProvider.id,
+        newConversationProvider.name,
+        newMessageDraft.trim()
+      )
+      toast.success(`Message sent to ${newConversationProvider.name}`)
+      setShowNewConversation(false)
+      setNewConversationProvider(null)
+      setNewMessageDraft('')
+      loadConversations()
+    } catch (error: any) {
+      console.error('Failed to send message:', error)
+      toast.error('Failed to send message. The messaging service will be available soon.')
+      setShowNewConversation(false)
+      setNewConversationProvider(null)
+      setNewMessageDraft('')
+    }
+  }
 
   const loadConversations = async () => {
     try {
@@ -281,6 +332,46 @@ export default function Messages() {
 
   return (
     <div className="space-y-6 animate-fade-in">
+      {/* New Conversation Panel */}
+      {showNewConversation && newConversationProvider && (
+        <div className="rounded-xl border border-primary/30 bg-card p-5 animate-fade-in shadow-lg">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <MessageSquare className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold">New Message</h3>
+                <p className="text-sm text-muted-foreground">To: {newConversationProvider.name}</p>
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => { setShowNewConversation(false); setNewConversationProvider(null); setNewMessageDraft('') }}
+            >
+              <XCircle className="h-4 w-4" />
+            </Button>
+          </div>
+          <textarea
+            value={newMessageDraft}
+            onChange={(e) => setNewMessageDraft(e.target.value)}
+            placeholder={`Write a message to ${newConversationProvider.name}...`}
+            className="w-full h-24 px-3 py-2 rounded-lg border border-border bg-background text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/50"
+          />
+          <div className="flex justify-end gap-2 mt-3">
+            <Button variant="outline" size="sm" onClick={() => { setShowNewConversation(false); setNewConversationProvider(null); setNewMessageDraft('') }}>
+              Cancel
+            </Button>
+            <Button size="sm" className="gap-1.5" onClick={handleSendNewMessage} disabled={!newMessageDraft.trim()}>
+              <Send className="h-3.5 w-3.5" />
+              Send Message
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Hero Section */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/10 via-primary/5 to-background border border-primary/20 p-6 md:p-8">
         <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />

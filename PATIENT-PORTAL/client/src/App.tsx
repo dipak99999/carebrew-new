@@ -13,10 +13,7 @@ import ShareProfile from '@/pages/ShareProfile'
 // Pages
 import Dashboard from '@/pages/Dashboard'
 import HealthWallet from '@/pages/HealthWallet'
-import UploadRecords from '@/pages/UploadRecords'
-import RecordDetails from '@/pages/RecordDetails'
-import ShareRecords from '@/pages/ShareRecords'
-import ConsentLog from '@/pages/ConsentLog'
+// UploadRecords, RecordDetails, ShareRecords, ConsentLog are now modals inside HealthWallet
 import FindCare from '@/pages/FindCare'
 import ProviderProfile from '@/pages/ProviderProfile'
 import CompareProviders from '@/pages/CompareProviders'
@@ -56,13 +53,10 @@ function App() {
           <Route path="/home" element={<Dashboard />} />
           <Route path="/notifications" element={<Notifications />} />
 
-          {/* Health Wallet */}
+          {/* Health Wallet (sub-pages are now modals inside HealthWallet) */}
           <Route path="/health_wallet" element={<Navigate to="/health-wallet" replace />} />
           <Route path="/health-wallet" element={<HealthWallet />} />
-          <Route path="/health-wallet/upload" element={<UploadRecords />} />
-          <Route path="/health-wallet/record/:id" element={<RecordDetails />} />
-          <Route path="/health-wallet/share" element={<ShareRecords />} />
-          <Route path="/health-wallet/consent-log" element={<ConsentLog />} />
+          <Route path="/health-wallet/*" element={<Navigate to="/health-wallet" replace />} />
 
           {/* Find Care */}
           <Route path="/find_care" element={<Navigate to="/find-care" replace />} />

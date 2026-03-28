@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -32,6 +32,7 @@ import { toast } from 'sonner'
 
 export default function ProviderProfile() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const [provider, setProvider] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -212,7 +213,11 @@ export default function ProviderProfile() {
                     Request Treatment
                   </Link>
                 </Button>
-                <Button variant="outline" className="w-full gap-2">
+                <Button
+                  variant="outline"
+                  className="w-full gap-2"
+                  onClick={() => navigate(`/messages?new=true&providerId=${id}&providerName=${encodeURIComponent(provider.name)}`)}
+                >
                   <MessageSquare className="h-4 w-4" />
                   Send Message
                 </Button>

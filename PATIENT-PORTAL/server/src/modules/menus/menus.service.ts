@@ -40,7 +40,7 @@ export class MenusService {
     // Super Admin API URL
     this.superAdminUrl = this.configService.get<string>(
       'SUPER_ADMIN_API_URL',
-      'http://localhost:3005/api/v1/admin',
+      'http://localhost:3005/api/v1',
     );
   }
 

@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Link } from 'react-router-dom'
 import { cn, formatDate, truncateHash } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -7,6 +6,10 @@ import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import UploadRecordModal from '@/components/health-wallet/UploadRecordModal'
+import RecordDetailsModal from '@/components/health-wallet/RecordDetailsModal'
+import ShareRecordsModal from '@/components/health-wallet/ShareRecordsModal'
+import ConsentLogModal from '@/components/health-wallet/ConsentLogModal'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -150,6 +153,30 @@ export default function HealthWallet() {
   const [statistics, setStatistics] = useState<Statistics | null>(null)
   const [loading, setLoading] = useState(true)
   const [selectedRecords, setSelectedRecords] = useState<string[]>([])
+
+  // Modal states
+  const [uploadModalOpen, setUploadModalOpen] = useState(false)
+  const [uploadMethod, setUploadMethod] = useState<'file' | 'camera' | 'fhir'>('file')
+  const [recordDetailsModalOpen, setRecordDetailsModalOpen] = useState(false)
+  const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null)
+  const [shareModalOpen, setShareModalOpen] = useState(false)
+  const [shareRecordIds, setShareRecordIds] = useState<string[]>([])
+  const [consentLogModalOpen, setConsentLogModalOpen] = useState(false)
+
+  const openUploadModal = (method: 'file' | 'camera' | 'fhir' = 'file') => {
+    setUploadMethod(method)
+    setUploadModalOpen(true)
+  }
+
+  const openRecordDetails = (recordId: string) => {
+    setSelectedRecordId(recordId)
+    setRecordDetailsModalOpen(true)
+  }
+
+  const openShareModal = (recordIds: string[]) => {
+    setShareRecordIds(recordIds)
+    setShareModalOpen(true)
+  }
 
   const handleDownload = async (recordId: string) => {
     try {
@@ -322,25 +349,19 @@ export default function HealthWallet() {
 
             {/* Right side - Action buttons */}
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" asChild className="gap-2">
-                <Link to="/health-wallet/consent-log">
-                  <History className="h-4 w-4" />
-                  Consent Log
-                </Link>
+              <Button variant="outline" size="sm" className="gap-2" onClick={() => setConsentLogModalOpen(true)}>
+                <History className="h-4 w-4" />
+                Consent Log
               </Button>
               {selectedRecords.length > 0 && (
-                <Button variant="secondary" size="sm" asChild className="gap-2">
-                  <Link to={`/health-wallet/share?records=${selectedRecords.join(',')}`}>
-                    <Share2 className="h-4 w-4" />
-                    Share {selectedRecords.length} Selected
-                  </Link>
+                <Button variant="secondary" size="sm" className="gap-2" onClick={() => openShareModal(selectedRecords)}>
+                  <Share2 className="h-4 w-4" />
+                  Share {selectedRecords.length} Selected
                 </Button>
               )}
-              <Button size="sm" asChild className="gap-2 btn-glow">
-                <Link to="/health-wallet/upload">
-                  <Upload className="h-4 w-4" />
-                  Upload Record
-                </Link>
+              <Button size="sm" className="gap-2 btn-glow" onClick={() => openUploadModal()}>
+                <Upload className="h-4 w-4" />
+                Upload Record
               </Button>
             </div>
           </div>
@@ -406,13 +427,13 @@ export default function HealthWallet() {
             </div>
             <h2 className="font-semibold">Quick Upload</h2>
           </div>
-          <Link to="/health-wallet/upload" className="text-xs text-primary hover:underline flex items-center gap-1">
+          <button onClick={() => openUploadModal()} className="text-xs text-primary hover:underline flex items-center gap-1">
             All upload options <ChevronRight className="h-3 w-3" />
-          </Link>
+          </button>
         </div>
         <div className="grid grid-cols-3 gap-3">
-          <Link
-            to="/health-wallet/upload?method=camera"
+          <button
+            onClick={() => openUploadModal('camera')}
             className="group flex flex-col items-center gap-2 p-4 rounded-xl border border-border/50 hover:border-primary/30 hover:bg-primary/5 transition-all"
           >
             <div className="p-3 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 text-white group-hover:scale-110 transition-transform">
@@ -420,9 +441,9 @@ export default function HealthWallet() {
             </div>
             <span className="text-sm font-medium">Scan Document</span>
             <span className="text-[10px] text-muted-foreground">Use camera</span>
-          </Link>
-          <Link
-            to="/health-wallet/upload?method=file"
+          </button>
+          <button
+            onClick={() => openUploadModal('file')}
             className="group flex flex-col items-center gap-2 p-4 rounded-xl border border-border/50 hover:border-primary/30 hover:bg-primary/5 transition-all"
           >
             <div className="p-3 rounded-xl bg-gradient-to-br from-purple-500 to-purple-600 text-white group-hover:scale-110 transition-transform">
@@ -430,9 +451,9 @@ export default function HealthWallet() {
             </div>
             <span className="text-sm font-medium">Upload File</span>
             <span className="text-[10px] text-muted-foreground">PDF, images</span>
-          </Link>
-          <Link
-            to="/health-wallet/upload?method=fhir"
+          </button>
+          <button
+            onClick={() => openUploadModal('fhir')}
             className="group flex flex-col items-center gap-2 p-4 rounded-xl border border-border/50 hover:border-primary/30 hover:bg-primary/5 transition-all"
           >
             <div className="p-3 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 text-white group-hover:scale-110 transition-transform">
@@ -440,7 +461,7 @@ export default function HealthWallet() {
             </div>
             <span className="text-sm font-medium">FHIR Import</span>
             <span className="text-[10px] text-muted-foreground">From hospital</span>
-          </Link>
+          </button>
         </div>
       </div>
 
@@ -535,11 +556,9 @@ export default function HealthWallet() {
               ? 'Try adjusting your search terms or select a different category'
               : 'Upload your first medical record to get started with your digital health wallet'}
           </p>
-          <Button asChild className="btn-glow">
-            <Link to="/health-wallet/upload">
-              <Upload className="h-4 w-4 mr-2" />
-              Upload Your First Record
-            </Link>
+          <Button className="btn-glow" onClick={() => openUploadModal()}>
+            <Upload className="h-4 w-4 mr-2" />
+            Upload Your First Record
           </Button>
         </div>
       ) : viewMode === 'list' ? (
@@ -625,15 +644,11 @@ export default function HealthWallet() {
 
                 {/* Actions */}
                 <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                  <Button variant="ghost" size="icon" asChild className="h-9 w-9">
-                    <Link to={`/health-wallet/record/${record.id}`}>
-                      <Eye className="h-4 w-4" />
-                    </Link>
+                  <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => openRecordDetails(record.id)}>
+                    <Eye className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" asChild className="h-9 w-9">
-                    <Link to={`/health-wallet/share?record=${record.id}`}>
-                      <Share2 className="h-4 w-4" />
-                    </Link>
+                  <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => openShareModal([record.id])}>
+                    <Share2 className="h-4 w-4" />
                   </Button>
                   {record.verificationStatus === 'pending' && (
                     <Button
@@ -702,14 +717,17 @@ export default function HealthWallet() {
                       <CategoryIcon className="h-5 w-5" />
                     </div>
 
-                    <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                    <div className="relative z-20 flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                       {/* Selection checkbox */}
-                      <div className={cn(
-                        'w-5 h-5 rounded border-2 flex items-center justify-center transition-all',
-                        isSelected
-                          ? 'bg-primary border-primary'
-                          : 'border-muted-foreground/20 group-hover:border-primary/40'
-                      )}>
+                      <div
+                        className={cn(
+                          'w-5 h-5 rounded border-2 flex items-center justify-center transition-all cursor-pointer',
+                          isSelected
+                            ? 'bg-primary border-primary'
+                            : 'border-muted-foreground/20 group-hover:border-primary/40'
+                        )}
+                        onClick={() => toggleRecordSelection(record.id)}
+                      >
                         {isSelected && <CheckCircle className="h-3 w-3 text-white" />}
                       </div>
 
@@ -720,17 +738,13 @@ export default function HealthWallet() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem asChild>
-                            <Link to={`/health-wallet/record/${record.id}`}>
-                              <Eye className="h-4 w-4 mr-2" />
-                              View Details
-                            </Link>
+                          <DropdownMenuItem onClick={() => openRecordDetails(record.id)}>
+                            <Eye className="h-4 w-4 mr-2" />
+                            View Details
                           </DropdownMenuItem>
-                          <DropdownMenuItem asChild>
-                            <Link to={`/health-wallet/share?record=${record.id}`}>
-                              <Share2 className="h-4 w-4 mr-2" />
-                              Share Record
-                            </Link>
+                          <DropdownMenuItem onClick={() => openShareModal([record.id])}>
+                            <Share2 className="h-4 w-4 mr-2" />
+                            Share Record
                           </DropdownMenuItem>
                           {record.verificationStatus === 'pending' && (
                             <DropdownMenuItem onClick={() => handleVerifyRecord(record.id)}>
@@ -805,21 +819,17 @@ export default function HealthWallet() {
                 </div>
 
                 {/* Hover overlay with quick actions */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center pb-4"
+                <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center pb-4"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="flex gap-2">
-                    <Button size="sm" variant="secondary" asChild>
-                      <Link to={`/health-wallet/record/${record.id}`}>
-                        <Eye className="h-3.5 w-3.5 mr-1" />
-                        View
-                      </Link>
+                    <Button size="sm" variant="secondary" onClick={() => openRecordDetails(record.id)}>
+                      <Eye className="h-3.5 w-3.5 mr-1" />
+                      View
                     </Button>
-                    <Button size="sm" variant="secondary" asChild>
-                      <Link to={`/health-wallet/share?record=${record.id}`}>
-                        <Share2 className="h-3.5 w-3.5 mr-1" />
-                        Share
-                      </Link>
+                    <Button size="sm" variant="secondary" onClick={() => openShareModal([record.id])}>
+                      <Share2 className="h-3.5 w-3.5 mr-1" />
+                      Share
                     </Button>
                   </div>
                 </div>
@@ -837,11 +847,9 @@ export default function HealthWallet() {
               {selectedRecords.length} record{selectedRecords.length > 1 ? 's' : ''} selected
             </span>
             <div className="w-px h-6 bg-border" />
-            <Button size="sm" variant="secondary" asChild>
-              <Link to={`/health-wallet/share?records=${selectedRecords.join(',')}`}>
-                <Share2 className="h-4 w-4 mr-1.5" />
-                Share Selected
-              </Link>
+            <Button size="sm" variant="secondary" onClick={() => openShareModal(selectedRecords)}>
+              <Share2 className="h-4 w-4 mr-1.5" />
+              Share Selected
             </Button>
             <Button
               size="sm"
@@ -854,6 +862,34 @@ export default function HealthWallet() {
           </div>
         </div>
       )}
+
+      {/* Modals */}
+      <UploadRecordModal
+        open={uploadModalOpen}
+        onOpenChange={setUploadModalOpen}
+        defaultMethod={uploadMethod}
+        onSuccess={() => { loadRecords(); loadStatistics() }}
+      />
+
+      <RecordDetailsModal
+        open={recordDetailsModalOpen}
+        onOpenChange={setRecordDetailsModalOpen}
+        recordId={selectedRecordId}
+        onShare={(id) => openShareModal([id])}
+        onDeleted={() => { loadRecords(); loadStatistics() }}
+      />
+
+      <ShareRecordsModal
+        open={shareModalOpen}
+        onOpenChange={setShareModalOpen}
+        preSelectedRecordIds={shareRecordIds}
+        onSuccess={() => { loadRecords(); loadStatistics(); setSelectedRecords([]) }}
+      />
+
+      <ConsentLogModal
+        open={consentLogModalOpen}
+        onOpenChange={setConsentLogModalOpen}
+      />
     </div>
   )
 }

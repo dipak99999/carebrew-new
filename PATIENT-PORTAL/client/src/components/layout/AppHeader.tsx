@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useSocket } from '@/contexts/SocketContext'
+import { notificationsService } from '@/services/notifications.service'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -50,41 +52,17 @@ interface AppHeaderProps {
   sidebarCollapsed: boolean
 }
 
-// Mock notifications
-const notifications = [
-  {
-    id: 1,
-    type: 'appointment',
-    title: 'Appointment Reminder',
-    message: 'Your consultation with Dr. Patel is tomorrow at 10 AM',
-    time: '2h ago',
-    unread: true,
-  },
-  {
-    id: 2,
-    type: 'document',
-    title: 'Document Request',
-    message: 'Apollo Hospital needs your CT scan report',
-    time: '5h ago',
-    unread: true,
-  },
-  {
-    id: 3,
-    type: 'insurance',
-    title: 'Insurance Approved',
-    message: 'Your claim #INS-2024-001 has been approved',
-    time: '1 day ago',
-    unread: false,
-  },
-]
+// Notification type will be loaded from API
 
 export function AppHeader({ sidebarCollapsed }: AppHeaderProps) {
   const { theme, setTheme } = useTheme()
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const { unreadCount: socketUnreadCount, lastNotification } = useSocket()
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedLanguage, setSelectedLanguage] = useState('en')
   const [selectedCurrency, setSelectedCurrency] = useState('USD')
+  const [notifications, setNotifications] = useState<any[]>([])
 
   useEffect(() => {
     const savedLanguage = localStorage.getItem('language')
@@ -92,6 +70,50 @@ export function AppHeader({ sidebarCollapsed }: AppHeaderProps) {
     if (savedLanguage) setSelectedLanguage(savedLanguage)
     if (savedCurrency) setSelectedCurrency(savedCurrency)
   }, [])
+
+  // Load recent notifications from API
+  useEffect(() => {
+    loadNotifications()
+  }, [])
+
+  // When a new notification arrives via socket, prepend it
+  useEffect(() => {
+    if (lastNotification) {
+      setNotifications(prev => [
+        { ...lastNotification, id: lastNotification.id, unread: true, time: 'Just now' },
+        ...prev.slice(0, 9), // keep max 10
+      ])
+    }
+  }, [lastNotification])
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      const data = await notificationsService.getNotifications()
+      setNotifications(
+        (data || []).slice(0, 5).map((n: any) => ({
+          id: n.id,
+          type: n.type,
+          title: n.title,
+          message: n.description || n.message,
+          time: n.timestamp ? getRelativeTime(n.timestamp) : '',
+          unread: n.unread ?? n.status === 'unread',
+        }))
+      )
+    } catch {
+      // Silently fail — header should not block on notification errors
+    }
+  }, [])
+
+  const getRelativeTime = (timestamp: string) => {
+    const diff = Date.now() - new Date(timestamp).getTime()
+    const mins = Math.floor(diff / 60000)
+    if (mins < 1) return 'Just now'
+    if (mins < 60) return `${mins}m ago`
+    const hrs = Math.floor(mins / 60)
+    if (hrs < 24) return `${hrs}h ago`
+    const days = Math.floor(hrs / 24)
+    return `${days}d ago`
+  }
 
   const handleLanguageChange = (code: string) => {
     setSelectedLanguage(code)
@@ -106,7 +128,7 @@ export function AppHeader({ sidebarCollapsed }: AppHeaderProps) {
   const currentLanguage = languages.find(l => l.code === selectedLanguage) || languages[0]
   const currentCurrency = currencies.find(c => c.code === selectedCurrency) || currencies[0]
 
-  const unreadCount = notifications.filter(n => n.unread).length
+  const unreadCount = socketUnreadCount || notifications.filter((n: any) => n.unread).length
 
   // Get user display name
   const userName = user ? `${user.firstName} ${user.lastName}` : 'Guest'
@@ -233,7 +255,17 @@ export function AppHeader({ sidebarCollapsed }: AppHeaderProps) {
             <DropdownMenuContent align="end" className="w-80">
               <DropdownMenuLabel className="flex items-center justify-between">
                 <span>Notifications</span>
-                <Button variant="ghost" size="sm" className="h-auto p-0 text-xs text-primary">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-auto p-0 text-xs text-primary"
+                  onClick={async () => {
+                    try {
+                      await notificationsService.markAllAsRead()
+                      setNotifications(prev => prev.map(n => ({ ...n, unread: false })))
+                    } catch {}
+                  }}
+                >
                   Mark all read
                 </Button>
               </DropdownMenuLabel>
