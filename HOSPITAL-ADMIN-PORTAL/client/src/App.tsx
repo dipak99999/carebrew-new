@@ -49,6 +49,7 @@ import HospitalCredentials from '@/pages/compliance/HospitalCredentials'
 import VerificationStatus from '@/pages/compliance/VerificationStatus'
 import ComplianceChecklist from '@/pages/compliance/ComplianceChecklist'
 import AuditReports from '@/pages/compliance/AuditReports'
+import ComplianceCredentials from '@/pages/compliance/ComplianceCredentials'
 
 // Analytics
 import PatientAnalytics from '@/pages/analytics/PatientAnalytics'
@@ -131,6 +132,7 @@ function App() {
 
         {/* Compliance */}
         <Route path="compliance" element={<HospitalCredentials />} />
+        <Route path="compliance_and_credentials" element={<ComplianceCredentials />} />
         <Route path="compliance/verification" element={<VerificationStatus />} />
         <Route path="compliance/checklist" element={<ComplianceChecklist />} />
         <Route path="compliance/audit" element={<AuditReports />} />

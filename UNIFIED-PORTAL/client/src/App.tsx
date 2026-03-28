@@ -29,12 +29,8 @@ const DoctorSettings = lazy(() => import('@doctor-pages/Settings'));
 // HOSPITAL ADMIN PAGES — imported from HOSPITAL-ADMIN-PORTAL/client/src/pages/
 // =====================================================================
 const HospitalDashboard = lazy(() => import('@hospital-pages/Dashboard'));
-// Patients
-const AllPatients = lazy(() => import('@hospital-pages/patients/AllPatients'));
-const NewInquiries = lazy(() => import('@hospital-pages/patients/NewInquiries'));
-const ActiveAdmissions = lazy(() => import('@hospital-pages/patients/ActiveAdmissions'));
-const PatientDetails = lazy(() => import('@hospital-pages/patients/PatientDetails'));
-const PatientJourney = lazy(() => import('@hospital-pages/patients/PatientJourney'));
+// Patients - Unified Patient Management Page
+const PatientManagement = lazy(() => import('@hospital-pages/patients/PatientManagement'));
 // Doctors
 const DoctorDirectory = lazy(() => import('@hospital-pages/doctors/DoctorDirectory'));
 const AddDoctor = lazy(() => import('@hospital-pages/doctors/AddDoctor'));
@@ -59,6 +55,7 @@ const InsuranceClaims = lazy(() => import('@hospital-pages/billing/InsuranceClai
 const RevenueReports = lazy(() => import('@hospital-pages/billing/RevenueReports'));
 // Compliance
 const HospitalCredentials = lazy(() => import('@hospital-pages/compliance/HospitalCredentials'));
+const ComplianceCredentials = lazy(() => import('@hospital-pages/compliance/ComplianceCredentials'));
 const VerificationStatus = lazy(() => import('@hospital-pages/compliance/VerificationStatus'));
 const ComplianceChecklist = lazy(() => import('@hospital-pages/compliance/ComplianceChecklist'));
 const AuditReports = lazy(() => import('@hospital-pages/compliance/AuditReports'));
@@ -212,27 +209,36 @@ export default function App() {
         {/* =============== HOSPITAL ADMIN PORTAL =============== */}
         <Route path="/hospital" element={<ProtectedRoute requiredAccess="hospital-admin"><AppLayout /></ProtectedRoute>}>
           <Route index element={<LazyPage><HospitalDashboard /></LazyPage>} />
-          {/* Patients */}
-          <Route path="patients" element={<LazyPage><AllPatients /></LazyPage>} />
-          <Route path="patients/inquiries" element={<LazyPage><NewInquiries /></LazyPage>} />
-          <Route path="patients/admissions" element={<LazyPage><ActiveAdmissions /></LazyPage>} />
-          <Route path="patients/:id" element={<LazyPage><PatientDetails /></LazyPage>} />
-          <Route path="patients/:id/journey" element={<LazyPage><PatientJourney /></LazyPage>} />
+          {/* Patients - All patient routes now go to unified Patient Management page */}
+          <Route path="patients" element={<LazyPage><PatientManagement /></LazyPage>} />
+          <Route path="patients/inquiries" element={<LazyPage><PatientManagement /></LazyPage>} />
+          <Route path="patients/admissions" element={<LazyPage><PatientManagement /></LazyPage>} />
+          {/* Catch-all routes for Super Admin underscore variations */}
+          <Route path="patient_management" element={<LazyPage><PatientManagement /></LazyPage>} />
+          <Route path="patients_management" element={<LazyPage><PatientManagement /></LazyPage>} />
           {/* Doctors */}
           <Route path="doctors" element={<LazyPage><DoctorDirectory /></LazyPage>} />
           <Route path="doctors/add" element={<LazyPage><AddDoctor /></LazyPage>} />
           <Route path="doctors/:id" element={<LazyPage><DoctorDetails /></LazyPage>} />
+          {/* Catch-all routes for doctor management variations */}
+          <Route path="doctor_management" element={<LazyPage><DoctorDirectory /></LazyPage>} />
+          <Route path="doctor" element={<LazyPage><DoctorDirectory /></LazyPage>} />
           {/* Treatments */}
           <Route path="treatments" element={<LazyPage><TreatmentProposals /></LazyPage>} />
           <Route path="treatments/create" element={<LazyPage><CreateProposal /></LazyPage>} />
           <Route path="treatments/:id" element={<LazyPage><ProposalDetails /></LazyPage>} />
           <Route path="treatments/pipeline" element={<LazyPage><ApprovalPipeline /></LazyPage>} />
           <Route path="treatments/costs" element={<LazyPage><CostConfiguration /></LazyPage>} />
+          {/* Catch-all routes for treatment management variations */}
+          <Route path="treatment_management" element={<LazyPage><TreatmentProposals /></LazyPage>} />
+          <Route path="treatment" element={<LazyPage><TreatmentProposals /></LazyPage>} />
           {/* Records */}
           <Route path="records" element={<LazyPage><RecordRequests /></LazyPage>} />
           <Route path="records/upload" element={<LazyPage><UploadRecords /></LazyPage>} />
           <Route path="records/fhir" element={<LazyPage><FHIRIntegration /></LazyPage>} />
           <Route path="records/audit" element={<LazyPage><AuditTrail /></LazyPage>} />
+          {/* Catch-all routes for medical records variations */}
+          <Route path="medical_records" element={<LazyPage><RecordRequests /></LazyPage>} />
           {/* Billing */}
           <Route path="billing" element={<LazyPage><Invoices /></LazyPage>} />
           <Route path="billing/create" element={<LazyPage><CreateInvoice /></LazyPage>} />
@@ -242,6 +248,7 @@ export default function App() {
           <Route path="billing/reports" element={<LazyPage><RevenueReports /></LazyPage>} />
           {/* Compliance */}
           <Route path="compliance" element={<LazyPage><HospitalCredentials /></LazyPage>} />
+          <Route path="compliance_and_credentials" element={<LazyPage><ComplianceCredentials /></LazyPage>} />
           <Route path="compliance/verification" element={<LazyPage><VerificationStatus /></LazyPage>} />
           <Route path="compliance/checklist" element={<LazyPage><ComplianceChecklist /></LazyPage>} />
           <Route path="compliance/audit" element={<LazyPage><AuditReports /></LazyPage>} />
