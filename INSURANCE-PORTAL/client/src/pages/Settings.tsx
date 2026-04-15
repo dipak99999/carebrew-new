@@ -301,23 +301,7 @@ export default function Settings() {
                   </div>
                   <Button variant="outline" size="sm">Regenerate</Button>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Input
-                    value="sk_live_PLACEHOLDER_KEY"
-                    readOnly
-                    className="font-mono"
-                  />
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => {
-                      navigator.clipboard.writeText('sk_live_PLACEHOLDER_KEY')
-                      toast.success('API key copied!')
-                    }}
-                  >
-                    <Check className="h-4 w-4" />
-                  </Button>
-                </div>
+            
               </div>
 
               <Separator />
