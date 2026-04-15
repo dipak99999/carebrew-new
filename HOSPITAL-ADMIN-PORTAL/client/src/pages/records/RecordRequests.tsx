@@ -1,23 +1,30 @@
-import { useState, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState } from 'react'
 import {
   Search,
   Filter,
   Download,
-  MoreHorizontal,
+  Upload,
   Eye,
   CheckCircle,
   Clock,
   XCircle,
   FileText,
+  FolderOpen,
+  Shield,
+  Database,
+  Activity,
+  AlertCircle,
+  ArrowUpRight,
+  ArrowDownRight,
+  MoreHorizontal,
   Send,
-  Loader2,
+  FileCheck,
+  History,
 } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   Select,
   SelectContent,
@@ -26,12 +33,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import {
   Table,
   TableBody,
   TableCell,
@@ -39,147 +40,260 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { cn, formatDate, getInitials } from '@/lib/utils'
-import { useDocuments } from '@/hooks/useRecords'
+import { cn } from '@/lib/utils'
 
-const statusConfig = {
-  pending: { label: 'Pending', className: 'bg-warning/15 text-warning', icon: Clock },
-  in_progress: { label: 'In Progress', className: 'bg-info/15 text-info', icon: FileText },
-  completed: { label: 'Completed', className: 'bg-success/15 text-success', icon: CheckCircle },
-  failed: { label: 'Failed', className: 'bg-destructive/15 text-destructive', icon: XCircle },
-}
+// Mock data for demonstration
+const recordRequestsData = [
+  {
+    id: 'RR001',
+    patientName: 'Sarah Johnson',
+    patientId: 'P1001',
+    requestType: 'Medical History',
+    requestedBy: 'Dr. Michael Chen',
+    requestDate: '2024-03-20',
+    priority: 'high',
+    status: 'pending',
+    dueDate: '2024-03-25',
+  },
+  {
+    id: 'RR002',
+    patientName: 'James Smith',
+    patientId: 'P1002',
+    requestType: 'Lab Results',
+    requestedBy: 'Dr. Sarah Williams',
+    requestDate: '2024-03-18',
+    priority: 'medium',
+    status: 'in_progress',
+    dueDate: '2024-03-23',
+  },
+  {
+    id: 'RR003',
+    patientName: 'Emily Davis',
+    patientId: 'P1003',
+    requestType: 'Imaging Reports',
+    requestedBy: 'Dr. Robert Brown',
+    requestDate: '2024-03-15',
+    priority: 'low',
+    status: 'completed',
+    dueDate: '2024-03-20',
+  },
+]
 
-const priorityConfig = {
-  high: { label: 'High', className: 'bg-destructive/15 text-destructive' },
-  medium: { label: 'Medium', className: 'bg-warning/15 text-warning' },
-  low: { label: 'Low', className: 'bg-muted text-muted-foreground' },
-}
+const uploadedRecordsData = [
+  {
+    id: 'UR001',
+    fileName: 'patient_lab_results_march.pdf',
+    category: 'Lab Results',
+    uploadedBy: 'Admin User',
+    uploadDate: '2024-03-20',
+    fileSize: '2.4 MB',
+    status: 'verified',
+    patientCount: 15,
+  },
+  {
+    id: 'UR002',
+    fileName: 'xray_reports_batch_1.zip',
+    category: 'Imaging',
+    uploadedBy: 'Dr. Michael Chen',
+    uploadDate: '2024-03-19',
+    fileSize: '45.2 MB',
+    status: 'pending_review',
+    patientCount: 8,
+  },
+]
+
+const fhirIntegrationData = [
+  {
+    id: 'FH001',
+    source: 'External Hospital A',
+    resourceType: 'Patient Records',
+    lastSync: '2024-03-20 14:30',
+    status: 'synced',
+    recordsCount: 124,
+    successRate: 98,
+  },
+  {
+    id: 'FH002',
+    source: 'Lab System B',
+    resourceType: 'Observations',
+    lastSync: '2024-03-20 12:15',
+    status: 'syncing',
+    recordsCount: 456,
+    successRate: 95,
+  },
+]
+
+const auditTrailData = [
+  {
+    id: 'AT001',
+    action: 'Record Accessed',
+    user: 'Dr. Michael Chen',
+    patientId: 'P1001',
+    recordType: 'Medical History',
+    timestamp: '2024-03-20 15:45:00',
+    ipAddress: '192.168.1.100',
+    result: 'success',
+  },
+  {
+    id: 'AT002',
+    action: 'Record Downloaded',
+    user: 'Dr. Sarah Williams',
+    patientId: 'P1002',
+    recordType: 'Lab Results',
+    timestamp: '2024-03-20 14:30:00',
+    ipAddress: '192.168.1.101',
+    result: 'success',
+  },
+  {
+    id: 'AT003',
+    action: 'Record Modified',
+    user: 'Admin User',
+    patientId: 'P1003',
+    recordType: 'Imaging Reports',
+    timestamp: '2024-03-20 13:15:00',
+    ipAddress: '192.168.1.102',
+    result: 'failed',
+  },
+]
 
 export default function RecordRequests() {
-  const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
-  const [categoryFilter, setCategoryFilter] = useState('all')
 
-  // Fetch documents with filters
-  const { data: documentsRaw, isLoading, error } = useDocuments({
-    category: categoryFilter !== 'all' ? categoryFilter : undefined,
-  })
-  const documents = Array.isArray(documentsRaw) ? documentsRaw : Array.isArray((documentsRaw as any)?.data) ? (documentsRaw as any).data : []
-
-  // Filter documents based on search and status
-  const filteredRequests = useMemo(() => {
-    if (!documents || !Array.isArray(documents)) return []
-
-    return documents.filter((doc: any) => {
-      const matchesSearch =
-        doc.fileName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        doc.originalName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        doc.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        doc.description?.toLowerCase().includes(searchQuery.toLowerCase())
-
-      // Since documents don't have status, we'll use this as a placeholder
-      const matchesStatus = statusFilter === 'all' || true
-
-      return matchesSearch && matchesStatus
-    })
-  }, [documents, searchQuery, statusFilter])
-
-  const counts = useMemo(() => {
-    if (!documents) return { all: 0, pending: 0, inProgress: 0, completed: 0 }
-
-    return {
-      all: documents.length,
-      pending: 0, // Documents don't have status - using placeholder
-      inProgress: 0,
-      completed: documents.length,
+  const getStatusConfig = (status: string) => {
+    const configs: Record<string, { label: string; className: string; icon: any }> = {
+      pending: { label: 'Pending', className: 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20', icon: Clock },
+      in_progress: { label: 'In Progress', className: 'bg-blue-500/10 text-blue-600 border-blue-500/20', icon: Activity },
+      completed: { label: 'Completed', className: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', icon: CheckCircle },
+      synced: { label: 'Synced', className: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', icon: CheckCircle },
+      syncing: { label: 'Syncing', className: 'bg-blue-500/10 text-blue-600 border-blue-500/20', icon: Activity },
+      verified: { label: 'Verified', className: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', icon: FileCheck },
+      pending_review: { label: 'Pending Review', className: 'bg-orange-500/10 text-orange-600 border-orange-500/20', icon: AlertCircle },
+      failed: { label: 'Failed', className: 'bg-red-500/10 text-red-600 border-red-500/20', icon: XCircle },
+      success: { label: 'Success', className: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', icon: CheckCircle },
     }
-  }, [documents])
+    return configs[status] || configs.pending
+  }
+
+  const getPriorityBadge = (priority: string) => {
+    const configs: Record<string, string> = {
+      high: 'bg-red-500/10 text-red-600 border-red-500/20',
+      medium: 'bg-orange-500/10 text-orange-600 border-orange-500/20',
+      low: 'bg-green-500/10 text-green-600 border-green-500/20',
+    }
+    return configs[priority] || configs.medium
+  }
+
+  const stats = [
+    {
+      title: 'Total Requests',
+      value: '3',
+      change: '+12%',
+      trend: 'up',
+      icon: FileText,
+      color: 'text-blue-500',
+      bgColor: 'bg-blue-500/10',
+    },
+    {
+      title: 'Pending Requests',
+      value: '1',
+      change: '-5%',
+      trend: 'down',
+      icon: Clock,
+      color: 'text-yellow-500',
+      bgColor: 'bg-yellow-500/10',
+    },
+    {
+      title: 'FHIR Integrations',
+      value: '2',
+      change: '+20%',
+      trend: 'up',
+      icon: Database,
+      color: 'text-purple-500',
+      bgColor: 'bg-purple-500/10',
+    },
+    {
+      title: 'Audit Entries',
+      value: '3',
+      change: '+8%',
+      trend: 'up',
+      icon: Shield,
+      color: 'text-emerald-500',
+      bgColor: 'bg-emerald-500/10',
+    },
+  ]
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6 p-6 animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Record Requests</h1>
-          <p className="text-muted-foreground">Manage medical record transfer requests</p>
+          <h1 className="text-3xl font-bold tracking-tight">Medical Records Management</h1>
+          <p className="text-muted-foreground mt-1">
+            Manage record requests, uploads, FHIR integration, and audit trail
+          </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline">
             <Download className="h-4 w-4 mr-2" />
             Export
           </Button>
-          <Button onClick={() => navigate('/records/upload')}>
+          <Button>
             <Send className="h-4 w-4 mr-2" />
             New Request
           </Button>
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="card-stats">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Requests</p>
-                <p className="text-2xl font-bold">{counts.all}</p>
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {stats.map((stat, index) => (
+          <Card key={index} className="border-border/50 bg-card/50 backdrop-blur-sm">
+            <CardContent className="pt-6">
+              <div className="flex items-start justify-between">
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-muted-foreground">{stat.title}</p>
+                  <p className="text-3xl font-bold">{stat.value}</p>
+                  <div className="flex items-center gap-1 text-xs">
+                    {stat.trend === 'up' ? (
+                      <ArrowUpRight className="h-3 w-3 text-emerald-500" />
+                    ) : (
+                      <ArrowDownRight className="h-3 w-3 text-red-500" />
+                    )}
+                    <span className={stat.trend === 'up' ? 'text-emerald-500' : 'text-red-500'}>
+                      {stat.change}
+                    </span>
+                    <span className="text-muted-foreground">vs last month</span>
+                  </div>
+                </div>
+                <div className={cn('p-3 rounded-xl', stat.bgColor)}>
+                  <stat.icon className={cn('h-6 w-6', stat.color)} />
+                </div>
               </div>
-              <div className="p-3 rounded-xl bg-primary/10">
-                <FileText className="h-5 w-5 text-primary" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="card-stats">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Pending</p>
-                <p className="text-2xl font-bold">{counts.pending}</p>
-              </div>
-              <div className="p-3 rounded-xl bg-warning/10">
-                <Clock className="h-5 w-5 text-warning" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="card-stats">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">In Progress</p>
-                <p className="text-2xl font-bold">{counts.inProgress}</p>
-              </div>
-              <div className="p-3 rounded-xl bg-info/10">
-                <FileText className="h-5 w-5 text-info" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="card-stats">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Completed</p>
-                <p className="text-2xl font-bold">{counts.completed}</p>
-              </div>
-              <div className="p-3 rounded-xl bg-success/10">
-                <CheckCircle className="h-5 w-5 text-success" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
-      {/* Filters */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col md:flex-row gap-4">
+      {/* Record Requests Section */}
+      <Card className="border-border/50">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-xl">Record Requests</CardTitle>
+              <p className="text-sm text-muted-foreground mt-1">
+                Incoming medical record transfer requests
+              </p>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {/* Filters */}
+          <div className="flex flex-col md:flex-row gap-4 mb-6">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Search by patient, ID, or type..."
+                placeholder="Search by patient, request type, or ID..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10"
@@ -194,7 +308,6 @@ export default function RecordRequests() {
                 <SelectItem value="pending">Pending</SelectItem>
                 <SelectItem value="in_progress">In Progress</SelectItem>
                 <SelectItem value="completed">Completed</SelectItem>
-                <SelectItem value="failed">Failed</SelectItem>
               </SelectContent>
             </Select>
             <Button variant="outline">
@@ -202,115 +315,280 @@ export default function RecordRequests() {
               More Filters
             </Button>
           </div>
-        </CardContent>
-      </Card>
 
-      {/* Requests Table */}
-      <Card>
-        <CardContent className="p-0">
-          {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-            </div>
-          ) : error ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <XCircle className="h-12 w-12 text-destructive mb-4" />
-              <p className="text-lg font-medium">Failed to load records</p>
-              <p className="text-sm text-muted-foreground">Please try again later</p>
-            </div>
-          ) : filteredRequests.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <FileText className="h-12 w-12 text-muted-foreground mb-4" />
-              <p className="text-lg font-medium">No records found</p>
-              <p className="text-sm text-muted-foreground">Try adjusting your search filters</p>
-            </div>
-          ) : (
+          {/* Requests Table */}
+          <div className="border rounded-lg">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Document ID</TableHead>
-                  <TableHead>File Name</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>File Size</TableHead>
-                  <TableHead>Uploaded By</TableHead>
-                  <TableHead>Access Level</TableHead>
+                  <TableHead>Request ID</TableHead>
+                  <TableHead>Patient Name</TableHead>
+                  <TableHead>Request Type</TableHead>
+                  <TableHead>Requested By</TableHead>
+                  <TableHead>Request Date</TableHead>
+                  <TableHead>Due Date</TableHead>
+                  <TableHead>Priority</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Upload Date</TableHead>
-                  <TableHead className="w-[50px]"></TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredRequests.map((doc) => {
-                  const StatusIcon = CheckCircle
-                  const formatBytes = (bytes: number) => {
-                    if (bytes === 0) return '0 Bytes'
-                    const k = 1024
-                    const sizes = ['Bytes', 'KB', 'MB', 'GB']
-                    const i = Math.floor(Math.log(bytes) / Math.log(k))
-                    return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i]
-                  }
-
+                {recordRequestsData.map((request) => {
+                  const statusConfig = getStatusConfig(request.status)
+                  const StatusIcon = statusConfig.icon
                   return (
-                    <TableRow key={doc.id} className="cursor-pointer hover:bg-muted/50">
-                      <TableCell className="font-medium">{doc.id.slice(0, 8)}</TableCell>
+                    <TableRow key={request.id}>
+                      <TableCell className="font-medium">{request.id}</TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          <FileText className="h-4 w-4 text-muted-foreground" />
-                          <div>
-                            <p className="font-medium">{doc.originalName}</p>
-                            {doc.description && (
-                              <p className="text-xs text-muted-foreground truncate max-w-[200px]">
-                                {doc.description}
-                              </p>
-                            )}
-                          </div>
+                        <div>
+                          <div className="font-medium">{request.patientName}</div>
+                          <div className="text-xs text-muted-foreground">{request.patientId}</div>
                         </div>
                       </TableCell>
-                      <TableCell className="capitalize">{doc.category.replace('_', ' ')}</TableCell>
-                      <TableCell className="text-muted-foreground">{formatBytes(doc.fileSize)}</TableCell>
-                      <TableCell className="text-muted-foreground">{doc.uploadedById.slice(0, 8)}</TableCell>
+                      <TableCell>{request.requestType}</TableCell>
+                      <TableCell className="text-muted-foreground">{request.requestedBy}</TableCell>
+                      <TableCell className="text-muted-foreground">{request.requestDate}</TableCell>
+                      <TableCell className="text-muted-foreground">{request.dueDate}</TableCell>
                       <TableCell>
-                        <Badge className={cn('font-medium',
-                          doc.accessLevel === 'public' ? 'bg-success/15 text-success' :
-                          doc.accessLevel === 'internal' ? 'bg-info/15 text-info' :
-                          doc.accessLevel === 'restricted' ? 'bg-warning/15 text-warning' :
-                          'bg-destructive/15 text-destructive'
-                        )}>
-                          {doc.accessLevel}
+                        <Badge className={getPriorityBadge(request.priority)}>
+                          {request.priority.toUpperCase()}
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <Badge className={cn('gap-1', 'bg-success/15 text-success')}>
+                        <Badge className={cn('gap-1.5', statusConfig.className)}>
                           <StatusIcon className="h-3 w-3" />
-                          Completed
+                          {statusConfig.label}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-muted-foreground">{formatDate(doc.createdAt)}</TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem>
-                              <Eye className="h-4 w-4 mr-2" />
-                              View Details
-                            </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <Download className="h-4 w-4 mr-2" />
-                              Download
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="icon">
+                          <Eye className="h-4 w-4" />
+                        </Button>
                       </TableCell>
                     </TableRow>
                   )
                 })}
               </TableBody>
             </Table>
-          )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Upload Records Section */}
+      <Card className="border-border/50">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-xl">Upload Records</CardTitle>
+              <p className="text-sm text-muted-foreground mt-1">
+                Batch upload and manage medical records
+              </p>
+            </div>
+            <Button variant="outline">
+              <Upload className="h-4 w-4 mr-2" />
+              Upload New Records
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="border rounded-lg">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>File ID</TableHead>
+                  <TableHead>File Name</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Uploaded By</TableHead>
+                  <TableHead>Upload Date</TableHead>
+                  <TableHead>File Size</TableHead>
+                  <TableHead>Patient Count</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {uploadedRecordsData.map((record) => {
+                  const statusConfig = getStatusConfig(record.status)
+                  const StatusIcon = statusConfig.icon
+                  return (
+                    <TableRow key={record.id}>
+                      <TableCell className="font-medium">{record.id}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <FileText className="h-4 w-4 text-muted-foreground" />
+                          <span className="font-medium">{record.fileName}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>{record.category}</TableCell>
+                      <TableCell className="text-muted-foreground">{record.uploadedBy}</TableCell>
+                      <TableCell className="text-muted-foreground">{record.uploadDate}</TableCell>
+                      <TableCell className="text-muted-foreground">{record.fileSize}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{record.patientCount} patients</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={cn('gap-1.5', statusConfig.className)}>
+                          <StatusIcon className="h-3 w-3" />
+                          {statusConfig.label}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="icon">
+                          <Download className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* FHIR Integration Section */}
+      <Card className="border-border/50">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-xl">FHIR Integration</CardTitle>
+              <p className="text-sm text-muted-foreground mt-1">
+                Health information exchange via FHIR standard
+              </p>
+            </div>
+            <Button variant="outline">
+              <Database className="h-4 w-4 mr-2" />
+              Configure Integration
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="border rounded-lg">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Integration ID</TableHead>
+                  <TableHead>Source</TableHead>
+                  <TableHead>Resource Type</TableHead>
+                  <TableHead>Last Sync</TableHead>
+                  <TableHead>Records Count</TableHead>
+                  <TableHead>Success Rate</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {fhirIntegrationData.map((integration) => {
+                  const statusConfig = getStatusConfig(integration.status)
+                  const StatusIcon = statusConfig.icon
+                  return (
+                    <TableRow key={integration.id}>
+                      <TableCell className="font-medium">{integration.id}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Database className="h-4 w-4 text-purple-500" />
+                          <span className="font-medium">{integration.source}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>{integration.resourceType}</TableCell>
+                      <TableCell className="text-muted-foreground">{integration.lastSync}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{integration.recordsCount} records</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <div className="w-20 bg-muted rounded-full h-2">
+                            <div
+                              className="bg-emerald-500 h-2 rounded-full"
+                              style={{ width: `${integration.successRate}%` }}
+                            />
+                          </div>
+                          <span className="text-sm font-medium">{integration.successRate}%</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={cn('gap-1.5', statusConfig.className)}>
+                          <StatusIcon className="h-3 w-3" />
+                          {statusConfig.label}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="icon">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Audit Trail Section */}
+      <Card className="border-border/50">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-xl">Audit Trail</CardTitle>
+              <p className="text-sm text-muted-foreground mt-1">
+                Track all record access and modifications for compliance
+              </p>
+            </div>
+            <Button variant="outline">
+              <History className="h-4 w-4 mr-2" />
+              View Full Log
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="border rounded-lg">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Audit ID</TableHead>
+                  <TableHead>Action</TableHead>
+                  <TableHead>User</TableHead>
+                  <TableHead>Patient ID</TableHead>
+                  <TableHead>Record Type</TableHead>
+                  <TableHead>Timestamp</TableHead>
+                  <TableHead>IP Address</TableHead>
+                  <TableHead>Result</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {auditTrailData.map((audit) => {
+                  const resultConfig = getStatusConfig(audit.result)
+                  const ResultIcon = resultConfig.icon
+                  return (
+                    <TableRow key={audit.id}>
+                      <TableCell className="font-medium">{audit.id}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Shield className="h-4 w-4 text-blue-500" />
+                          <span className="font-medium">{audit.action}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{audit.user}</TableCell>
+                      <TableCell className="font-mono text-sm">{audit.patientId}</TableCell>
+                      <TableCell>{audit.recordType}</TableCell>
+                      <TableCell className="text-muted-foreground text-sm">{audit.timestamp}</TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
+                        {audit.ipAddress}
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={cn('gap-1.5', resultConfig.className)}>
+                          <ResultIcon className="h-3 w-3" />
+                          {resultConfig.label}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
     </div>

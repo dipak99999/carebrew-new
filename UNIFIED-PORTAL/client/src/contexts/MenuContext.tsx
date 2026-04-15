@@ -35,20 +35,86 @@ const DOCTOR_BOTTOM: MenuItem[] = [
   { label: 'Settings', icon: 'Settings', path: '/doctor/settings' },
 ];
 
-// Hospital Admin static fallback menus
+// Hospital Admin static fallback menus - Order matches Super Admin sequence EXACTLY
 const HOSPITAL_MENUS: MenuItem[] = [
   { label: 'Dashboard', icon: 'LayoutDashboard', path: '/hospital' },
-  { label: 'Patients', icon: 'Users', path: '/hospital/patients' },
-  { label: 'Doctors', icon: 'Stethoscope', path: '/hospital/doctors' },
-  { label: 'Treatments', icon: 'ClipboardList', path: '/hospital/treatments' },
-  { label: 'Records', icon: 'FileText', path: '/hospital/records' },
-  { label: 'Billing', icon: 'CreditCard', path: '/hospital/billing' },
-  { label: 'Compliance', icon: 'Shield', path: '/hospital/compliance' },
-  { label: 'Analytics', icon: 'BarChart3', path: '/hospital/analytics' },
+  {
+    label: 'Doctor Management',
+    icon: 'Stethoscope',
+    path: '/hospital/doctors',
+    children: [
+      { label: 'Doctor Directory', icon: 'Users', path: '/hospital/doctors' },
+      { label: 'Add Doctor', icon: 'UserPlus', path: '/hospital/doctors/add' },
+    ]
+  },
+  {
+    label: 'Patients Management',
+    icon: 'Users',
+    path: '/hospital/patients',
+    children: [
+      { label: 'All Patients', icon: 'Users', path: '/hospital/patients' },
+      { label: 'New Inquiries', icon: 'UserPlus', path: '/hospital/patients/inquiries' },
+      { label: 'Active Admissions', icon: 'Activity', path: '/hospital/patients/admissions' },
+    ]
+  },
+  { label: 'Settings', icon: 'Settings', path: '/hospital/settings' },
+  {
+    label: 'Analytics',
+    icon: 'BarChart3',
+    path: '/hospital/analytics',
+    children: [
+      { label: 'Patient Analytics', icon: 'Users', path: '/hospital/analytics' },
+      { label: 'Conversion Funnel', icon: 'TrendingUp', path: '/hospital/analytics/funnel' },
+      { label: 'Revenue Analytics', icon: 'DollarSign', path: '/hospital/analytics/revenue' },
+      { label: 'Satisfaction Scores', icon: 'Star', path: '/hospital/analytics/satisfaction' },
+    ]
+  },
+  {
+    label: 'Compliance & Credentials',
+    icon: 'ShieldCheck',
+    path: '/hospital/compliance',
+    children: [
+      { label: 'Hospital Credentials', icon: 'Shield', path: '/hospital/compliance' },
+      { label: 'Verification Status', icon: 'CheckCircle', path: '/hospital/compliance/verification' },
+      { label: 'Compliance Checklist', icon: 'ClipboardList', path: '/hospital/compliance/checklist' },
+      { label: 'Audit Reports', icon: 'FileText', path: '/hospital/compliance/audit' },
+    ]
+  },
+  {
+    label: 'Treatment Management',
+    icon: 'ClipboardList',
+    path: '/hospital/treatments',
+    children: [
+      { label: 'Treatment Proposals', icon: 'FileText', path: '/hospital/treatments' },
+      { label: 'Approval Pipeline', icon: 'Activity', path: '/hospital/treatments/pipeline' },
+      { label: 'Cost Configuration', icon: 'DollarSign', path: '/hospital/treatments/costs' },
+    ]
+  },
+  {
+    label: 'Medical Records',
+    icon: 'FolderOpen',
+    path: '/hospital/records',
+    children: [
+      { label: 'Record Requests', icon: 'FileText', path: '/hospital/records' },
+      { label: 'Upload Records', icon: 'Upload', path: '/hospital/records/upload' },
+      { label: 'FHIR Integration', icon: 'Database', path: '/hospital/records/fhir' },
+      { label: 'Audit Trail', icon: 'Eye', path: '/hospital/records/audit' },
+    ]
+  },
+  {
+    label: 'Billing & Finance',
+    icon: 'Receipt',
+    path: '/hospital/billing',
+    children: [
+      { label: 'Invoices', icon: 'Receipt', path: '/hospital/billing' },
+      { label: 'Payment Tracking', icon: 'CreditCard', path: '/hospital/billing/payments' },
+      { label: 'Insurance Claims', icon: 'ClipboardCheck', path: '/hospital/billing/insurance' },
+      { label: 'Revenue Reports', icon: 'FileBarChart', path: '/hospital/billing/reports' },
+    ]
+  },
 ];
 const HOSPITAL_BOTTOM: MenuItem[] = [
-  { label: 'Settings', icon: 'Settings', path: '/hospital/settings' },
-  { label: 'Help', icon: 'HelpCircle', path: '/hospital/settings/help' },
+  { label: 'Help Center', icon: 'HelpCircle', path: '/hospital/settings/help' },
 ];
 
 // Hospital Management static menus (no dynamic backend)
@@ -88,53 +154,8 @@ const PATIENT_BOTTOM: MenuItem[] = [
   { label: 'Help', icon: 'HelpCircle', path: '/patient/help' },
 ];
 
-const BOTTOM_KW = ['settings', 'credential', 'profile', 'help', 'support'];
-
-// Define the correct order for Doctor Portal menu items
-const DOCTOR_MENU_ORDER = [
-  'dashboard',
-  'patient cases', 'patient_cases', 'cases',
-  'treatment plans', 'treatment_plans', 'treatments',
-  'patient records', 'patient_records', 'records',
-  'communication', 'messages',
-  'schedule', 'shedule',
-  'notifications',
-];
-
-// Define the correct order for bottom items (Credentials first, then Settings)
-const DOCTOR_BOTTOM_ORDER = ['credential', 'credentials', 'setting', 'settings'];
-
-// Define the correct order for Hospital Admin menu items
-const HOSPITAL_MENU_ORDER = [
-  'dashboard',
-  'patients',
-  'doctors',
-  'treatments',
-  'records',
-  'billing',
-  'compliance',
-  'analytics',
-];
-
-const HOSPITAL_BOTTOM_ORDER = ['settings', 'help'];
-
-// Sort menu items based on predefined order
-function sortMenuItems(items: MenuItem[], orderList: string[]): MenuItem[] {
-  return [...items].sort((a, b) => {
-    const aLabel = a.label.toLowerCase();
-    const bLabel = b.label.toLowerCase();
-
-    // Find index in order list (check for partial matches)
-    let aIndex = orderList.findIndex(o => aLabel.includes(o) || o.includes(aLabel));
-    let bIndex = orderList.findIndex(o => bLabel.includes(o) || o.includes(bLabel));
-
-    // If not found in order list, put at the end
-    if (aIndex === -1) aIndex = 999;
-    if (bIndex === -1) bIndex = 999;
-
-    return aIndex - bIndex;
-  });
-}
+// Keywords to identify bottom menu items (removed 'credential' to avoid matching 'Compliance & Credentials')
+const BOTTOM_KW = ['settings', 'profile', 'help', 'support'];
 
 // Map Super Admin menu paths → actual unified portal routes
 const PATH_MAP: Record<string, Record<string, string>> = {
@@ -157,6 +178,7 @@ const PATH_MAP: Record<string, Record<string, string>> = {
     '/doctor': '/hospital/doctors',
     '/doctor_management': '/hospital/doctors',
     '/doctor/directory': '/hospital/doctors',
+    '/doctor_management': '/hospital/doctors',
     '/doctors/add_doctors': '/hospital/doctors/add',
     '/doctors/credentials': '/hospital/compliance',
     // Patients (both old and new path formats)
@@ -262,31 +284,42 @@ export function MenuProvider({ children }: { children: ReactNode }) {
         } else {
           const { apiKey, prefix, fallbackMain, fallbackBottom } = config;
 
-          // Get the correct order lists based on portal
-          const menuOrder = activePortal === 'doctor' ? DOCTOR_MENU_ORDER : HOSPITAL_MENU_ORDER;
-          const bottomOrder = activePortal === 'doctor' ? DOCTOR_BOTTOM_ORDER : HOSPITAL_BOTTOM_ORDER;
-
           try {
             const res = await axios.get(`${SA_API}/menus/active/${encodeURIComponent(apiKey)}`);
             const structure = res.data?.data || res.data?.menuStructure || null;
+            console.log('[MenuContext] API Response for', apiKey, ':', structure);
+            console.log('[MenuContext] Object.keys order:', structure ? Object.keys(structure) : 'null');
+
             if (structure && typeof structure === 'object' && Object.keys(structure).length > 0) {
               const all = flattenMenus(structure, prefix);
-              const main = all.filter(i => !BOTTOM_KW.some(k => i.label.toLowerCase().includes(k)));
-              const bottom = all.filter(i => BOTTOM_KW.some(k => i.label.toLowerCase().includes(k)));
+              console.log('[MenuContext] Flattened menus:', all.map(m => m.label));
 
-              // Sort menu items according to predefined order
-              const sortedMain = sortMenuItems(main, menuOrder);
-              const sortedBottom = sortMenuItems(bottom, bottomOrder);
+              // For Hospital Admin and Patient portals, use ALL items from API in main menu
+              // Super Admin controls the complete menu structure, no need to filter
+              if (activePortal === 'hospital-admin' || activePortal === 'patient') {
+                setMenuItems(all.length > 0 ? all : fallbackMain);
+                setBottomItems([]); // No bottom menu for these portals when using API
+                console.log('[MenuContext] Using all items from API (no filtering)');
+              } else {
+                // For other portals, keep the keyword-based filtering
+                const main = all.filter(i => !BOTTOM_KW.some(k => i.label.toLowerCase().includes(k)));
+                const bottom = all.filter(i => BOTTOM_KW.some(k => i.label.toLowerCase().includes(k)));
 
-              setMenuItems(sortedMain.length > 0 ? sortedMain : fallbackMain);
-              setBottomItems(sortedBottom.length > 0 ? sortedBottom : fallbackBottom);
+                console.log('[MenuContext] Main menu items:', main.map(m => m.label));
+                console.log('[MenuContext] Bottom menu items:', bottom.map(m => m.label));
+
+                setMenuItems(main.length > 0 ? main : fallbackMain);
+                setBottomItems(bottom.length > 0 ? bottom : fallbackBottom);
+              }
             } else {
               // API returned null/empty — use static fallback
+              console.log('[MenuContext] Using fallback - API returned null/empty');
               setMenuItems(fallbackMain);
               setBottomItems(fallbackBottom);
             }
-          } catch {
+          } catch (err) {
             // API failed — use static fallback
+            console.error('[MenuContext] API failed, using fallback:', err);
             setMenuItems(fallbackMain);
             setBottomItems(fallbackBottom);
           }

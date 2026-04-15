@@ -21,6 +21,7 @@ import {
   Blocks,
   CreditCard,
   ShieldCheck,
+  HeartPulse,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -57,33 +58,38 @@ export function AppLayout() {
     }
   };
 
-  const sidebarClasses = `fixed inset-y-0 left-0 z-50 w-64 transform bg-[#0a1a0f] transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
+  const sidebarClasses = `fixed inset-y-0 left-0 z-50 w-64 transform transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 bg-white dark:bg-[#0a1a0f] border-r border-border ${
     sidebarOpen ? 'translate-x-0' : '-translate-x-full'
   }`;
 
   return (
-    <div className="flex h-screen bg-gray-100 dark:bg-[#0a1a0f]">
+    <div className="flex h-screen bg-background">
       <div className={sidebarClasses}>
         <div className="flex h-full flex-col">
-          <div className="flex h-16 items-center justify-between px-4">
-            <h1 className="text-xl font-bold text-white">CareBrew Admin</h1>
+          <div className="flex h-16 items-center justify-between px-4 border-b border-border">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+                <HeartPulse className="w-5 h-5 text-primary-foreground" />
+              </div>
+              <h1 className="text-xl font-bold text-foreground">CareBrew Admin</h1>
+            </div>
             <button
               onClick={() => setSidebarOpen(false)}
-              className="text-gray-400 hover:text-white lg:hidden"
+              className="text-muted-foreground hover:text-foreground lg:hidden"
             >
               <X className="h-6 w-6" />
             </button>
           </div>
 
-          <nav className="flex-1 space-y-1 px-2 py-4">
+          <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto scrollbar-hide">
             {navigation.map((item) => (
               <Link
                 key={item.name}
                 to={item.href}
-                className={`group flex items-center rounded-md px-2 py-2 text-sm font-medium transition-colors ${
+                className={`group flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                   location.pathname.startsWith(item.href)
-                    ? 'bg-emerald-600 text-white'
-                    : 'text-gray-300 hover:bg-[#122a1a] hover:text-white'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
                 onClick={() => setSidebarOpen(false)}
               >
@@ -94,24 +100,24 @@ export function AppLayout() {
           </nav>
 
           {/* Theme Toggle */}
-          <div className="px-4 py-3 border-t border-emerald-900/50">
+          <div className="px-3 py-3 border-t border-border">
             <button
               onClick={toggleTheme}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-[#122a1a] hover:bg-emerald-900/50 transition-colors"
+              className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg bg-muted hover:bg-muted/80 transition-colors"
             >
-              <span className="text-sm text-gray-300">
+              <span className="text-sm text-muted-foreground">
                 {theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
               </span>
-              <div className="relative w-12 h-6 rounded-full bg-[#0f2518] transition-colors">
+              <div className="relative w-12 h-6 rounded-full bg-background border border-border transition-colors">
                 <div
                   className={`absolute top-1 w-4 h-4 rounded-full transition-all duration-300 flex items-center justify-center ${
                     theme === 'dark'
-                      ? 'left-7 bg-emerald-500'
+                      ? 'left-7 bg-primary'
                       : 'left-1 bg-yellow-400'
                   }`}
                 >
                   {theme === 'dark' ? (
-                    <Moon className="w-2.5 h-2.5 text-white" />
+                    <Moon className="w-2.5 h-2.5 text-primary-foreground" />
                   ) : (
                     <Sun className="w-2.5 h-2.5 text-yellow-900" />
                   )}
@@ -120,22 +126,22 @@ export function AppLayout() {
             </button>
           </div>
 
-          <div className="border-t border-emerald-900/50 p-4">
+          <div className="border-t border-border p-4">
             <div className="flex items-center">
               <div className="flex-shrink-0">
-                <div className="h-10 w-10 rounded-full bg-emerald-600 flex items-center justify-center text-white font-semibold">
+                <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold">
                   {user?.firstName?.[0]}{user?.lastName?.[0]}
                 </div>
               </div>
               <div className="ml-3 flex-1">
-                <p className="text-sm font-medium text-white">
+                <p className="text-sm font-medium text-foreground">
                   {user?.firstName} {user?.lastName}
                 </p>
-                <p className="text-xs text-gray-400">{user?.role}</p>
+                <p className="text-xs text-muted-foreground">{user?.role}</p>
               </div>
               <button
                 onClick={handleLogout}
-                className="text-gray-400 hover:text-white"
+                className="text-muted-foreground hover:text-foreground transition-colors"
                 title="Logout"
               >
                 <LogOut className="h-5 w-5" />
@@ -153,34 +159,29 @@ export function AppLayout() {
       )}
 
       <div className="flex flex-1 flex-col overflow-hidden">
-        <header className="bg-white dark:bg-[#0f2518] shadow-sm dark:shadow-emerald-900/20">
-          <div className="flex h-16 items-center justify-between px-4">
+        {/* Mobile header - only visible on small screens */}
+        <header className="bg-card border-b border-border lg:hidden">
+          <div className="flex h-14 items-center justify-between px-4">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 lg:hidden"
+              className="text-muted-foreground hover:text-foreground transition-colors"
             >
               <Menu className="h-6 w-6" />
             </button>
-            <div className="flex-1 lg:ml-0">
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-                {navigation.find((item) => location.pathname.startsWith(item.href))?.name || 'Dashboard'}
-              </h2>
-            </div>
-            {/* Header Theme Toggle for Mobile */}
             <button
               onClick={toggleTheme}
-              className="p-2 rounded-lg bg-gray-100 dark:bg-emerald-900/30 hover:bg-gray-200 dark:hover:bg-emerald-900/50 transition-colors lg:hidden"
+              className="p-2 rounded-lg bg-muted hover:bg-muted/80 transition-colors"
             >
               {theme === 'dark' ? (
                 <Sun className="w-5 h-5 text-yellow-500" />
               ) : (
-                <Moon className="w-5 h-5 text-gray-600" />
+                <Moon className="w-5 h-5 text-muted-foreground" />
               )}
             </button>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-6 bg-gray-100 dark:bg-[#0a1a0f]">
+        <main className="flex-1 overflow-y-auto p-6 bg-background">
           <Outlet />
         </main>
       </div>

@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { cn, formatDate, getRelativeTime } from '@/lib/utils'
+import { Link } from 'react-router-dom'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
@@ -23,147 +24,271 @@ import {
   MessageSquare,
   Globe,
   Calendar,
-  Loader2,
+  MapPin,
+  Activity,
+  Eye,
+  ChevronRight,
+  Filter,
+  Download,
+  Share2,
 } from 'lucide-react'
-import { useCases, useCaseStats } from '@/hooks/useCases'
 
-const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
-  new: { label: 'New Request', color: 'info', icon: Clock },
-  under_review: { label: 'Under Review', color: 'warning', icon: FileText },
-  in_progress: { label: 'Active', color: 'success', icon: CheckCircle },
-  completed: { label: 'Completed', color: 'secondary', icon: CheckCircle },
-  on_hold: { label: 'On Hold', color: 'destructive', icon: AlertCircle },
-  cancelled: { label: 'Cancelled', color: 'destructive', icon: AlertCircle },
+// Mock Data
+const mockCases = [
+  {
+    id: '1',
+    patientName: 'Sarah Johnson',
+    age: 45,
+    gender: 'Female',
+    location: 'New York, USA',
+    inquiry: 'Cardiac Surgery Consultation',
+    description: 'Patient requires urgent cardiac surgery consultation. History of hypertension.',
+    status: 'new',
+    urgency: 'high',
+    createdAt: '2 hours ago',
+    recordsCount: 3,
+    consentGranted: true,
+    unreadMessages: 2,
+  },
+  {
+    id: '2',
+    patientName: 'Mohammed Al-Rashid',
+    age: 52,
+    gender: 'Male',
+    location: 'Dubai, UAE',
+    inquiry: 'Orthopedic Surgery - Knee Replacement',
+    description: 'Chronic knee pain, requiring knee replacement evaluation.',
+    status: 'new',
+    urgency: 'medium',
+    createdAt: '5 hours ago',
+    recordsCount: 5,
+    consentGranted: true,
+    unreadMessages: 0,
+  },
+  {
+    id: '3',
+    patientName: 'Emily Chen',
+    age: 38,
+    gender: 'Female',
+    location: 'Singapore',
+    inquiry: 'Oncology Consultation',
+    description: 'Follow-up consultation for cancer treatment plan.',
+    status: 'new',
+    urgency: 'high',
+    createdAt: '1 day ago',
+    recordsCount: 0,
+    consentGranted: false,
+    unreadMessages: 1,
+  },
+  {
+    id: '4',
+    patientName: 'John Smith',
+    age: 60,
+    gender: 'Male',
+    location: 'London, UK',
+    inquiry: 'Hip Replacement Surgery',
+    description: 'Patient undergoing hip replacement procedure.',
+    status: 'active',
+    urgency: 'medium',
+    createdAt: '3 days ago',
+    recordsCount: 8,
+    consentGranted: true,
+    unreadMessages: 0,
+    progress: 65,
+    stage: 'Treatment Plan Submitted',
+  },
+  {
+    id: '5',
+    patientName: 'Maria Garcia',
+    age: 47,
+    gender: 'Female',
+    location: 'Madrid, Spain',
+    inquiry: 'Spinal Fusion',
+    description: 'Spinal fusion surgery in progress.',
+    status: 'active',
+    urgency: 'high',
+    createdAt: '1 week ago',
+    recordsCount: 12,
+    consentGranted: true,
+    unreadMessages: 1,
+    progress: 40,
+    stage: 'Pre-operative Assessment',
+  },
+  {
+    id: '6',
+    patientName: 'Robert Taylor',
+    age: 55,
+    gender: 'Male',
+    location: 'Toronto, Canada',
+    inquiry: 'Cardiac Bypass',
+    description: 'Post-operative care following cardiac bypass surgery.',
+    status: 'active',
+    urgency: 'medium',
+    createdAt: '2 weeks ago',
+    recordsCount: 15,
+    consentGranted: true,
+    unreadMessages: 0,
+    progress: 85,
+    stage: 'Post-operative Care',
+  },
+]
+
+const statusConfig = {
+  new: { label: 'New Request', color: 'bg-blue-500/10 text-blue-600 border-blue-200', icon: Clock },
+  active: { label: 'Active', color: 'bg-green-500/10 text-green-600 border-green-200', icon: Activity },
+  completed: { label: 'Completed', color: 'bg-gray-500/10 text-gray-600 border-gray-200', icon: CheckCircle },
 }
 
-const urgencyConfig: Record<string, { label: string; color: string }> = {
-  high: { label: 'High', color: 'destructive' },
-  medium: { label: 'Medium', color: 'warning' },
-  low: { label: 'Low', color: 'secondary' },
+const urgencyConfig = {
+  high: { label: 'High', color: 'bg-red-500/10 text-red-600 border-red-200' },
+  medium: { label: 'Medium', color: 'bg-yellow-500/10 text-yellow-600 border-yellow-200' },
+  low: { label: 'Low', color: 'bg-blue-500/10 text-blue-600 border-blue-200' },
 }
 
 export default function PatientCases() {
-  const location = useLocation()
-  const isNewCasesRoute = location.pathname === '/cases/new'
-
   const [searchQuery, setSearchQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState<string>(isNewCasesRoute ? 'new' : 'all')
+  const [statusFilter, setStatusFilter] = useState<string>('all')
   const [urgencyFilter, setUrgencyFilter] = useState<string>('all')
-  const [activeTab, setActiveTab] = useState(isNewCasesRoute ? 'new' : 'all')
+  const [activeTab, setActiveTab] = useState('all')
 
-  // Fetch cases from API
-  const { data: casesData, isLoading, error } = useCases({
-    status: statusFilter === 'all' ? undefined : statusFilter,
-    urgency: urgencyFilter === 'all' ? undefined : urgencyFilter,
-    search: searchQuery || undefined,
-    limit: 50,
+  const filteredCases = mockCases.filter((caseItem) => {
+    const matchesSearch =
+      caseItem.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      caseItem.inquiry.toLowerCase().includes(searchQuery.toLowerCase())
+    const matchesStatus = statusFilter === 'all' || caseItem.status === statusFilter
+    const matchesUrgency = urgencyFilter === 'all' || caseItem.urgency === urgencyFilter
+    const matchesTab =
+      activeTab === 'all' ||
+      (activeTab === 'new' && caseItem.status === 'new') ||
+      (activeTab === 'active' && caseItem.status === 'active') ||
+      (activeTab === 'completed' && caseItem.status === 'completed')
+    return matchesSearch && matchesStatus && matchesUrgency && matchesTab
   })
 
-  // Fetch case statistics
-  const { data: statsData } = useCaseStats()
+  const newCases = mockCases.filter((c) => c.status === 'new')
+  const activeCases = mockCases.filter((c) => c.status === 'active')
+  const completedCases = mockCases.filter((c) => c.status === 'completed')
 
-  const cases = (() => { const d = casesData?.data; return Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []; })()
-
-  // Filter cases based on active tab
-  const filteredCases = cases.filter((c: any) => {
-    if (activeTab === 'all') return true
-    if (activeTab === 'new') return c.status === 'new'
-    if (activeTab === 'active') return c.status === 'in_progress' || c.status === 'under_review'
-    if (activeTab === 'completed') return c.status === 'completed'
-    return true
-  })
-
-  const newCases = cases.filter((c: any) => c.status === 'new')
-  const activeCases = cases.filter((c: any) => c.status === 'in_progress' || c.status === 'under_review')
-  const completedCases = cases.filter((c: any) => c.status === 'completed')
-
-  // Stats from API or calculated
   const stats = {
-    new: statsData?.newCases || newCases.length,
-    underReview: statsData?.underReview || cases.filter((c: any) => c.status === 'under_review').length,
-    active: statsData?.activeCases || cases.filter((c: any) => c.status === 'in_progress').length,
-    completed: statsData?.completedCases || completedCases.length,
+    total: mockCases.length,
+    new: newCases.length,
+    active: activeCases.length,
+    completed: completedCases.length,
   }
 
-  const CaseCard = ({ caseData }: { caseData: any }) => {
-    const status = statusConfig[caseData.status] || statusConfig.new
-    const urgency = urgencyConfig[caseData.urgency] || urgencyConfig.medium
+  const CaseCard = ({ caseData }: { caseData: typeof mockCases[0] }) => {
+    const status = statusConfig[caseData.status as keyof typeof statusConfig]
+    const urgency = urgencyConfig[caseData.urgency as keyof typeof urgencyConfig]
     const StatusIcon = status.icon
 
     return (
-      <Link
-        to={`/cases/${caseData.id}`}
-        className="card-dashboard p-4 hover:border-primary/50 transition-colors block"
-      >
-        <div className="flex items-start gap-4">
-          <Avatar className="h-12 w-12">
-            <AvatarFallback>
-              {caseData.patientName?.split(' ').map((n: string) => n[0]).join('') || 'PT'}
-            </AvatarFallback>
-          </Avatar>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
-              <h3 className="font-semibold truncate">{caseData.patientName}</h3>
-              <Badge variant={urgency.color as any} className="shrink-0">
-                {urgency.label}
-              </Badge>
-              <Badge variant={status.color as any} className="gap-1 shrink-0">
-                <StatusIcon className="h-3 w-3" />
-                {status.label}
-              </Badge>
-            </div>
-            <p className="text-sm text-muted-foreground truncate">
-              {caseData.caseTitle || caseData.chiefComplaint || 'No description'}
-            </p>
-            <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <Globe className="h-3 w-3" />
-                {caseData.patientCountry || 'Unknown'}
-              </span>
-              <span className="flex items-center gap-1">
-                <Calendar className="h-3 w-3" />
-                {formatDate(caseData.createdAt)}
-              </span>
-              {caseData.recordsCount > 0 && (
-                <span className="flex items-center gap-1">
-                  <FileText className="h-3 w-3" />
-                  {caseData.recordsCount} records
-                </span>
-              )}
-            </div>
-          </div>
-          <div className="flex flex-col items-end gap-2">
-            <span className="text-xs text-muted-foreground">
-              {getRelativeTime(caseData.updatedAt || caseData.createdAt)}
-            </span>
-            <div className="flex items-center gap-2">
-              {caseData.unreadMessages > 0 && (
-                <Badge variant="destructive" className="gap-1">
-                  <MessageSquare className="h-3 w-3" />
-                  {caseData.unreadMessages}
-                </Badge>
-              )}
-              {caseData.recordsCount === 0 && (
-                <Badge variant="warning" className="gap-1">
-                  <AlertCircle className="h-3 w-3" />
-                  No Records
-                </Badge>
-              )}
-            </div>
-          </div>
-        </div>
-      </Link>
-    )
-  }
+      <Link to={`/doctor/cases/${caseData.id}`} className="block">
+        <Card className="hover:shadow-lg hover:border-primary/50 transition-all">
+          <CardContent className="pt-6">
+            <div className="flex items-start gap-4">
+              {/* Avatar */}
+              <Avatar className="h-14 w-14 ring-2 ring-primary/10">
+                <AvatarFallback className="text-base font-semibold bg-gradient-to-br from-primary/20 to-primary/10">
+                  {caseData.patientName
+                    .split(' ')
+                    .map((n) => n[0])
+                    .join('')}
+                </AvatarFallback>
+              </Avatar>
 
-  if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center h-[60vh]">
-        <AlertCircle className="h-12 w-12 text-destructive mb-4" />
-        <h3 className="text-lg font-semibold mb-2">Failed to load cases</h3>
-        <p className="text-muted-foreground mb-4">Please try again later</p>
-        <Button onClick={() => window.location.reload()}>Retry</Button>
-      </div>
+              {/* Content */}
+              <div className="flex-1 min-w-0">
+                {/* Header */}
+                <div className="flex items-start justify-between gap-4 mb-2">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="font-semibold text-lg">{caseData.patientName}</h3>
+                      <Badge className={cn('text-xs border', urgency.color)}>{urgency.label}</Badge>
+                    </div>
+                    <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                      <span>
+                        {caseData.age} years • {caseData.gender}
+                      </span>
+                      <span>•</span>
+                      <div className="flex items-center gap-1">
+                        <MapPin className="h-3 w-3" />
+                        <span>{caseData.location}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <Badge className={cn('text-xs border gap-1', status.color)}>
+                    <StatusIcon className="h-3 w-3" />
+                    {status.label}
+                  </Badge>
+                </div>
+
+                {/* Inquiry */}
+                <div className="mb-3">
+                  <h4 className="font-medium text-sm mb-1">{caseData.inquiry}</h4>
+                  <p className="text-sm text-muted-foreground line-clamp-2">{caseData.description}</p>
+                </div>
+
+                {/* Progress Bar (for active cases) */}
+                {caseData.status === 'active' && caseData.progress !== undefined && (
+                  <div className="mb-3">
+                    <div className="flex items-center justify-between text-xs mb-1.5">
+                      <span className="text-muted-foreground">{caseData.stage}</span>
+                      <span className="font-medium">{caseData.progress}%</span>
+                    </div>
+                    <div className="h-2 bg-muted rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-primary to-success transition-all"
+                        style={{ width: `${caseData.progress}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Footer */}
+                <div className="flex items-center justify-between pt-3 border-t">
+                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-1">
+                      <Clock className="h-3 w-3" />
+                      <span>{caseData.createdAt}</span>
+                    </div>
+                    {caseData.recordsCount > 0 ? (
+                      <div className="flex items-center gap-1">
+                        <FileText className="h-3 w-3" />
+                        <span>{caseData.recordsCount} records</span>
+                      </div>
+                    ) : (
+                      <Badge variant="outline" className="text-xs gap-1">
+                        <AlertCircle className="h-3 w-3" />
+                        No records
+                      </Badge>
+                    )}
+                    {caseData.consentGranted ? (
+                      <div className="flex items-center gap-1 text-success">
+                        <CheckCircle className="h-3 w-3" />
+                        <span>Consent granted</span>
+                      </div>
+                    ) : (
+                      <Badge variant="outline" className="text-xs gap-1 border-warning text-warning">
+                        <AlertCircle className="h-3 w-3" />
+                        No consent
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {caseData.unreadMessages > 0 && (
+                      <Badge className="bg-red-500/10 text-red-600 border-red-200 border text-xs gap-1">
+                        <MessageSquare className="h-3 w-3" />
+                        {caseData.unreadMessages}
+                      </Badge>
+                    )}
+                    <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </Link>
     )
   }
 
@@ -172,171 +297,168 @@ export default function PatientCases() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Patient Cases</h1>
-          <p className="text-muted-foreground">Manage patient inquiries and active cases</p>
+          <h1 className="text-3xl font-bold">Patient Cases</h1>
+          <p className="text-muted-foreground mt-1">Manage patient inquiries and active cases</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" size="lg">
+            <Download className="h-4 w-4 mr-2" />
+            Export
+          </Button>
+          <Button variant="outline" size="lg">
+            <Filter className="h-4 w-4 mr-2" />
+            Advanced Filters
+          </Button>
         </div>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-4">
-        <div className="card-stats p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-info/10">
-              <Clock className="h-5 w-5 text-info" />
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div className="flex-1">
+                <p className="text-sm font-medium text-muted-foreground">New Requests</p>
+                <p className="text-3xl font-bold mt-2">{stats.new}</p>
+                <p className="text-xs text-info mt-1">Incoming treatment inquiries</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-info/10">
+                <Clock className="h-6 w-6 text-info" />
+              </div>
             </div>
-            <div>
-              <p className="text-2xl font-bold">{stats.new}</p>
-              <p className="text-sm text-muted-foreground">New Requests</p>
+          </CardContent>
+        </Card>
+
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div className="flex-1">
+                <p className="text-sm font-medium text-muted-foreground">Active Cases</p>
+                <p className="text-3xl font-bold mt-2">{stats.active}</p>
+                <p className="text-xs text-success mt-1">Patients currently under care</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-success/10">
+                <Activity className="h-6 w-6 text-success" />
+              </div>
             </div>
-          </div>
-        </div>
-        <div className="card-stats p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-warning/10">
-              <FileText className="h-5 w-5 text-warning" />
+          </CardContent>
+        </Card>
+
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div className="flex-1">
+                <p className="text-sm font-medium text-muted-foreground">Total Cases</p>
+                <p className="text-3xl font-bold mt-2">{stats.total}</p>
+                <p className="text-xs text-primary mt-1">All time patient cases</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-primary/10">
+                <Users className="h-6 w-6 text-primary" />
+              </div>
             </div>
-            <div>
-              <p className="text-2xl font-bold">{stats.underReview}</p>
-              <p className="text-sm text-muted-foreground">Under Review</p>
+          </CardContent>
+        </Card>
+
+        <Card className="hover:shadow-lg transition-shadow">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div className="flex-1">
+                <p className="text-sm font-medium text-muted-foreground">Completed</p>
+                <p className="text-3xl font-bold mt-2">{stats.completed}</p>
+                <p className="text-xs text-muted-foreground mt-1">Successfully completed</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-muted">
+                <CheckCircle className="h-6 w-6 text-muted-foreground" />
+              </div>
             </div>
-          </div>
-        </div>
-        <div className="card-stats p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-success/10">
-              <Users className="h-5 w-5 text-success" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{stats.active}</p>
-              <p className="text-sm text-muted-foreground">Active Cases</p>
-            </div>
-          </div>
-        </div>
-        <div className="card-stats p-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <CheckCircle className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{stats.completed}</p>
-              <p className="text-sm text-muted-foreground">Completed</p>
-            </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Search and Filters */}
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Search patients or procedures..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
-          />
-        </div>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="All Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Status</SelectItem>
-            <SelectItem value="new">New Requests</SelectItem>
-            <SelectItem value="under_review">Under Review</SelectItem>
-            <SelectItem value="in_progress">Active</SelectItem>
-            <SelectItem value="completed">Completed</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={urgencyFilter} onValueChange={setUrgencyFilter}>
-          <SelectTrigger className="w-[150px]">
-            <SelectValue placeholder="All Priority" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Priority</SelectItem>
-            <SelectItem value="high">High</SelectItem>
-            <SelectItem value="medium">Medium</SelectItem>
-            <SelectItem value="low">Low</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <Card>
+        <CardContent className="pt-6">
+          <div className="flex flex-col md:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                placeholder="Search patients, procedures, or location..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-full md:w-[180px]">
+                <SelectValue placeholder="All Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="new">New Requests</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="completed">Completed</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={urgencyFilter} onValueChange={setUrgencyFilter}>
+              <SelectTrigger className="w-full md:w-[150px]">
+                <SelectValue placeholder="All Priority" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Priority</SelectItem>
+                <SelectItem value="high">High</SelectItem>
+                <SelectItem value="medium">Medium</SelectItem>
+                <SelectItem value="low">Low</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="all">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="all" className="gap-2">
             All Cases
-            <Badge variant="secondary" className="ml-2 h-5 px-1.5">{cases.length}</Badge>
+            <Badge variant="secondary" className="h-5 px-2">
+              {stats.total}
+            </Badge>
           </TabsTrigger>
-          <TabsTrigger value="new">
+          <TabsTrigger value="new" className="gap-2">
             New Requests
-            {newCases.length > 0 && (
-              <Badge variant="info" className="ml-2 h-5 px-1.5">{newCases.length}</Badge>
+            {stats.new > 0 && (
+              <Badge className="h-5 px-2 bg-info/10 text-info border-info/20 border">{stats.new}</Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="active">
+          <TabsTrigger value="active" className="gap-2">
             Active
-            {activeCases.length > 0 && (
-              <Badge variant="success" className="ml-2 h-5 px-1.5">{activeCases.length}</Badge>
+            {stats.active > 0 && (
+              <Badge className="h-5 px-2 bg-success/10 text-success border-success/20 border">{stats.active}</Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="completed">Completed</TabsTrigger>
+          <TabsTrigger value="completed" className="gap-2">
+            Completed
+            {stats.completed > 0 && <Badge variant="secondary" className="h-5 px-2">{stats.completed}</Badge>}
+          </TabsTrigger>
         </TabsList>
 
-        {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        ) : (
-          <>
-            <TabsContent value="all" className="space-y-4 mt-6">
-              {filteredCases.length === 0 ? (
-                <div className="card-dashboard p-12 text-center">
-                  <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No cases found</h3>
-                  <p className="text-muted-foreground">Try adjusting your search or filters</p>
-                </div>
-              ) : (
-                filteredCases.map((c: any) => <CaseCard key={c.id} caseData={c} />)
-              )}
-            </TabsContent>
-
-            <TabsContent value="new" className="space-y-4 mt-6">
-              {newCases.length === 0 ? (
-                <div className="card-dashboard p-12 text-center">
-                  <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No new requests</h3>
-                  <p className="text-muted-foreground">All caught up!</p>
-                </div>
-              ) : (
-                newCases.map((c: any) => <CaseCard key={c.id} caseData={c} />)
-              )}
-            </TabsContent>
-
-            <TabsContent value="active" className="space-y-4 mt-6">
-              {activeCases.length === 0 ? (
-                <div className="card-dashboard p-12 text-center">
-                  <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No active cases</h3>
-                </div>
-              ) : (
-                activeCases.map((c: any) => <CaseCard key={c.id} caseData={c} />)
-              )}
-            </TabsContent>
-
-            <TabsContent value="completed" className="space-y-4 mt-6">
-              {completedCases.length === 0 ? (
-                <div className="card-dashboard p-12 text-center">
-                  <CheckCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No completed cases yet</h3>
-                </div>
-              ) : (
-                completedCases.map((c: any) => <CaseCard key={c.id} caseData={c} />)
-              )}
-            </TabsContent>
-          </>
-        )}
+        <TabsContent value={activeTab} className="space-y-4 mt-6">
+          {filteredCases.length === 0 ? (
+            <Card>
+              <CardContent className="pt-12 pb-12 text-center">
+                <Users className="h-16 w-16 text-muted-foreground mx-auto mb-4 opacity-50" />
+                <h3 className="text-xl font-semibold mb-2">No cases found</h3>
+                <p className="text-muted-foreground">Try adjusting your search or filters</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 gap-4">
+              {filteredCases.map((caseItem) => (
+                <CaseCard key={caseItem.id} caseData={caseItem} />
+              ))}
+            </div>
+          )}
+        </TabsContent>
       </Tabs>
     </div>
   )
