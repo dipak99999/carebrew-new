@@ -303,7 +303,6 @@ export default function Settings() {
                 </div>
             
               </div>
-
               <Separator />
 
               <div className="space-y-4">
